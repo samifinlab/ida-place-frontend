@@ -85,6 +85,24 @@ construit par le backend à partir des claims du jeton vérifié.
 - Durées : jeton d'accès court (5 min), rotation des jetons de
   rafraîchissement (*Revoke refresh token* activé).
 
+### Keycloak en local
+
+Le dépôt backend fournit un Keycloak de développement déjà configuré (realm,
+clients, rôles, comptes de test) : `docker-compose up -d keycloak` dans
+`ida-place-backend`, détails et comptes dans son README (« Keycloak en local »).
+Côté frontend, dans `.env` :
+
+```
+NEXT_PUBLIC_AUTH_MODE=keycloak
+NEXT_PUBLIC_KEYCLOAK_URL=http://localhost:8080
+NEXT_PUBLIC_KEYCLOAK_REALM=ida-place
+NEXT_PUBLIC_KEYCLOAK_CLIENT_ID=ida-place-web
+# NEXT_PUBLIC_DEV_USER retiré
+```
+
+puis redémarrer `npm run dev`. Le frontend doit tourner sur
+`http://localhost:3000` (seule adresse de redirection déclarée sur le client).
+
 ## En-têtes de sécurité (SEC-22)
 
 - `src/proxy.ts` : `Content-Security-Policy` par requête avec nonce
