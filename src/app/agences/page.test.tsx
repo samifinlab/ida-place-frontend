@@ -99,7 +99,7 @@ function extraAgencies(n: number): AgencyStatsResponse['agencies'] {
 
 /** Retour client 24/11 (convention IDA : confrontation par les agences), refonte d'après la vidéo du 29/11. */
 describe('AgencesPage : « Mes agences »', () => {
-  it('correspondant : tuiles, tableau de la vidéo (code, agence et wilaya, comptes, dossiers, recours, dossiers IDA, statut) ; une ligne ouvre la fiche, au clic comme au clavier', async () => {
+  it('correspondant : vue épurée (sans tuiles), tableau (code, agence et wilaya, comptes, dossiers, recours, dossiers IDA, statut) ; une ligne ouvre la fiche, au clic comme au clavier', async () => {
     const asked: URLSearchParams[] = [];
     mockFetchRouter((pathname, url) => {
       if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
@@ -120,15 +120,13 @@ describe('AgencesPage : « Mes agences »', () => {
     expect(asked[0].get('company')).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Compagnie' })).not.toBeInTheDocument();
 
-    // Tuiles : 2 agences, 4 comptes, 21 dossiers (dont 6 sans agence), 3 recours en cours.
-    const kpi = (label: string) => screen.getByText(label, { selector: '.kpi-label' }).closest('.kpi') as HTMLElement;
-    expect(within(kpi('Agences')).getByText('2')).toBeInTheDocument();
-    expect(within(kpi('Comptes')).getByText('4')).toBeInTheDocument();
-    expect(within(kpi('Dossiers')).getByText('21')).toBeInTheDocument();
-    expect(within(kpi('Recours en cours')).getByText('3')).toBeInTheDocument();
+    // Vue compagnie épurée : ni tuiles de synthèse, ni note sur les dossiers sans agence.
+    expect(document.querySelector('.kpi')).toBeNull();
+    expect(document.querySelector('.ag-unassigned-note')).toBeNull();
 
     const headers = within(screen.getByRole('table')).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(headers).toEqual(['Code', 'Agence', 'Comptes', 'Dossiers', 'Recours en cours', 'Dossiers IDA', 'Statut', 'Ouvrir']);
+    // « Actions » (Modifier) : le correspondant a le privilège `refedit`.
+    expect(headers).toEqual(['Code', 'Agence', 'Comptes', 'Dossiers', 'Recours en cours', 'Dossiers IDA', 'Statut', 'Actions', 'Ouvrir']);
 
     await waitFor(() => expect(within(screen.getByRole('row', { name: /AG-19-01 · SAA Sétif/ })).getByText('19 · Sétif')).toBeInTheDocument());
     const row = screen.getByRole('row', { name: /AG-19-01 · SAA Sétif/ });
@@ -145,9 +143,6 @@ describe('AgencesPage : « Mes agences »', () => {
     expect(pushMock).toHaveBeenCalledWith('/agences/DR-16');
     expect(screen.getByRole('row', { name: /DR-16/ })).toHaveAttribute('tabindex', '0');
 
-    // Dossiers antérieurs sans agence : toujours accessibles, sous la liste.
-    expect(screen.getByText(/6 dossier\(s\) sans agence/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voir ces dossiers' })).toHaveAttribute('href', '/dossiers?agency=NONE');
     expect(screen.getByText('1-2 sur 2 · Page 1 / 1')).toBeInTheDocument();
   });
 
@@ -212,22 +207,42 @@ describe('AgencesPage : « Mes agences »', () => {
     expect(screen.getByText('1-6 sur 6 · Page 1 / 1')).toBeInTheDocument();
   });
 
-  it('aucune agence : message et liens vers le Référentiel et le Paramétrage (selon les privilèges)', async () => {
+  it('compagnie sans agence : état vide avec appel « Créer votre première agence » (seul bouton de création), sans tableau', async () => {
     mockFetchRouter((pathname) => {
       if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
       if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [], unassigned: { claims: 0, claimsEligible: 0 } });
+      if (pathname === '/api/v1/referential/companies') return { items: [{ id: 'c-saa', code: 'SAA', name: 'SAA', status: 'ACTIF' }], total: 1, page: 1, pageSize: 100 };
+      if (pathname.startsWith('/api/v1/referential/wilayas')) return [];
       return undefined;
     });
 
     renderWithProviders(<AgencesPage />);
 
-    await waitFor(() => expect(screen.getByText('Aucune agence n’est encore déclarée pour cette compagnie.')).toBeInTheDocument());
-    expect(screen.getByRole('link', { name: 'Déclarer les agences (Référentiel)' })).toHaveAttribute('href', '/referential');
-    expect(screen.getByRole('link', { name: 'Créer les comptes des agences (Paramétrage)' })).toHaveAttribute('href', '/params');
+    expect(await screen.findByText('Aucune agence pour le moment')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Créer une agence' })).not.toBeInTheDocument();
+    const cta = screen.getByRole('button', { name: 'Créer votre première agence' });
+    await waitFor(() => expect(cta).toBeEnabled());
+    fireEvent.click(cta);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
-  it('aucune agence, sans privilège de référentiel ni de création de compte : message seul', async () => {
+  it('compagnie absente du référentiel : appel de l’état vide désactivé, avec explication', async () => {
+    mockFetchRouter((pathname) => {
+      if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
+      if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [], unassigned: { claims: 0, claimsEligible: 0 } });
+      if (pathname === '/api/v1/referential/companies') return { items: [], total: 0, page: 1, pageSize: 100 };
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+
+    const cta = await screen.findByRole('button', { name: 'Créer votre première agence' });
+    await waitFor(() => expect(cta).toHaveAttribute('title', expect.stringMatching(/n’existe pas encore dans le référentiel/)));
+    expect(cta).toBeDisabled();
+  });
+
+  it('aucune agence, sans privilège de référentiel : état vide sans appel à l’action', async () => {
     mockFetchRouter((pathname) => {
       if (pathname === '/api/v1/me') return { ...ME_CORRESPONDANT, privileges: ['synth'] };
       if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [], unassigned: { claims: 0, claimsEligible: 0 } });
@@ -236,10 +251,11 @@ describe('AgencesPage : « Mes agences »', () => {
 
     renderWithProviders(<AgencesPage />);
 
-    await waitFor(() => expect(screen.getByText('Aucune agence n’est encore déclarée pour cette compagnie.')).toBeInTheDocument());
-    expect(screen.queryByRole('link', { name: /Référentiel/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Paramétrage/ })).not.toBeInTheDocument();
+    expect(await screen.findByText('Aucune agence pour le moment')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Créer/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Référentiel|Paramétrage/ })).not.toBeInTheDocument();
   });
+
 
   it('rôle de place : choisit la compagnie (`?company=`), la fiche garde la compagnie', async () => {
     const asked: URLSearchParams[] = [];
@@ -317,7 +333,9 @@ describe('AgencesPage — création d’une agence par la compagnie', () => {
     const posted: unknown[] = [];
     route(ME_CORRESPONDANT, posted);
     renderWithProviders(<AgencesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Créer une agence/ }));
+    const createBtn = await screen.findByRole('button', { name: /Créer une agence/ });
+    await waitFor(() => expect(createBtn).toBeEnabled()); // activé une fois l'identifiant de la compagnie connu
+    fireEvent.click(createBtn);
     const dialog = await screen.findByRole('dialog');
     const code = within(dialog).getByLabelText(/Code agence/);
     const name = within(dialog).getByLabelText(/^Nom/);
@@ -337,7 +355,9 @@ describe('AgencesPage — création d’une agence par la compagnie', () => {
     const posted: unknown[] = [];
     route(ME_CORRESPONDANT, posted);
     renderWithProviders(<AgencesPage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Créer une agence/ }));
+    const createBtn = await screen.findByRole('button', { name: /Créer une agence/ });
+    await waitFor(() => expect(createBtn).toBeEnabled()); // activé une fois l'identifiant de la compagnie connu
+    fireEvent.click(createBtn);
     const dialog = await screen.findByRole('dialog');
     // Champs restants : code, nom, wilaya, téléphone, e-mail, adresse (compagnie imposée, non affichée).
     for (const label of [/Code agence/, /^Nom/, 'Wilaya', 'Téléphone', 'E-mail', 'Adresse']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
@@ -366,5 +386,35 @@ describe('AgencesPage — création d’une agence par la compagnie', () => {
     renderWithProviders(<AgencesPage />);
     await screen.findByText('SAA Sétif');
     expect(screen.queryByRole('button', { name: /Créer une agence/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Modifier l'agence/ })).not.toBeInTheDocument();
+  });
+
+  it('correspondant (refedit) : « Modifier » ouvre le formulaire de l’agence (sans ouvrir sa fiche) et envoie la modification', async () => {
+    const updates: unknown[] = [];
+    mockFetchRequests(({ method, pathname, body }) => {
+      const ok = (b: unknown) => ({ body: b });
+      if (pathname === '/api/v1/me') return ok(ME_CORRESPONDANT);
+      if (pathname === '/api/v1/stats/agencies') return ok(stats());
+      if (pathname === '/api/v1/referential/companies') return ok({ items: [SAA], total: 1, page: 1, pageSize: 100 });
+      if (pathname === '/api/v1/referential/agencies/a1' && method === 'PUT') {
+        updates.push(body);
+        return ok({ id: 'a1', companyId: SAA.id, code: 'AG-19-01', name: 'SAA Sétif Centre', type: 'AG', status: 'ACTIF' });
+      }
+      if (pathname === '/api/v1/referential/agencies') return ok({ items: [{ id: 'a1', companyId: SAA.id, code: 'AG-19-01', name: 'SAA Sétif', type: 'AG', status: 'ACTIF' }], total: 1, page: 1, pageSize: 100 });
+      if (pathname.startsWith('/api/v1/referential/wilayas')) return ok([]);
+      return undefined;
+    });
+    pushMock.mockReset();
+    renderWithProviders(<AgencesPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: "Modifier l'agence AG-19-01" }));
+    expect(pushMock).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    const name = within(dialog).getByLabelText(/^Nom/);
+    expect(name).toHaveValue('SAA Sétif');
+    fireEvent.change(name, { target: { value: 'SAA Sétif Centre' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(updates).toHaveLength(1));
+    expect(updates[0]).toMatchObject({ name: 'SAA Sétif Centre' });
   });
 });

@@ -4,12 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { AgencyDialog, AgencyDialogTarget } from '@/components/referential/AgencyDialog';
-import { LabeledSelect } from '@/components/referential/fields';
+import { LabeledSelect, RowAction } from '@/components/referential/fields';
 import { homePath } from '@/components/shell/nav-items';
 import { agencyStatusTone } from '@/components/agences/agency-ui';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Kpi, KpiRow } from '@/components/ui/Kpi';
 import { SearchField } from '@/components/ui/SearchField';
 import { Tag } from '@/components/ui/Tag';
@@ -21,7 +22,7 @@ import { useAuth } from '@/lib/auth-context';
 import { isAgencyScoped } from '@/lib/auth/roles';
 import { companyDisplayLabel } from '@/lib/company-label';
 import { isCompanyActor } from '@/lib/recours-actions';
-import { AgencyActivity, AgencyStatsResponse, CompanyListItem, Paginated } from '@/lib/types';
+import { AgencyActivity, AgencyStatsResponse, AgencyView, CompanyListItem, Paginated } from '@/lib/types';
 import { useWilayaNames, wilayaLabel } from '@/lib/wilaya-names';
 
 /** Pagination fixe (vidéo du client 29/11 : « 1-6 sur 12 · Page 1 / 2 »), comme le tableau transverse (A.5). */
@@ -80,6 +81,17 @@ export default function AgencesPage() {
     enabled: !!me && !agencyScoped && (companyActor || !!placeCompany),
   });
   const wilayaNames = useWilayaNames(!!me && !agencyScoped);
+
+  // Modification d'une agence (privilège `refedit`) : les lignes viennent des statistiques (sans identifiant),
+  // la fiche complète attendue par le formulaire est lue au référentiel et retrouvée par son code.
+  const canRefEdit = hasPrivilege('refedit');
+  const companyId = (companiesQuery.data?.items ?? []).find((c) => c.code === company)?.id;
+  const recordsQuery = useQuery({
+    queryKey: ['referential', 'agencies', 'mes-agences', companyId ?? null],
+    queryFn: () => apiGet<Paginated<AgencyView>>('/referential/agencies', { page: 1, pageSize: 100, companyId }),
+    enabled: !!me && !agencyScoped && canRefEdit && !!companyId,
+  });
+  const recordByCode = useMemo(() => new Map((recordsQuery.data?.items ?? []).map((a) => [a.code, a])), [recordsQuery.data]);
 
   const data = statsQuery.data;
   const agencies = useMemo(() => [...(data?.agencies ?? [])].sort((a, b) => a.code.localeCompare(b.code)), [data]);
@@ -144,8 +156,6 @@ export default function AgencesPage() {
   }
 
   const unassigned = data?.unassigned ?? { claims: 0, claimsEligible: 0 };
-  const canRefEdit = hasPrivilege('refedit');
-  const companyId = (companiesQuery.data?.items ?? []).find((c) => c.code === company)?.id;
   const canCreateAccounts = hasPrivilege('accountCreate') || hasPrivilege('admin');
   const from = filtered.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
   const to = Math.min(current * PAGE_SIZE, filtered.length);
@@ -156,8 +166,16 @@ export default function AgencesPage() {
         title={title}
         subtitle={t('agx.subtitle')}
         actions={
-          canRefEdit && companyId ? (
-            <button type="button" className="btn-primary" onClick={() => setAgencyTarget({ mode: 'create' })}>
+          // Compagnie : bouton en haut à droite (désactivé, avec explication, si sa compagnie manque au référentiel) —
+          // sauf quand l'état vide porte déjà l'appel « Créer votre première agence ».
+          canRefEdit && (companyId || companyActor) && !(companyActor && data && agencies.length === 0) ? (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={!companyId}
+              title={companyId ? undefined : t('agencies.actions.create.noCompany')}
+              onClick={() => setAgencyTarget({ mode: 'create' })}
+            >
               <Plus size={15} strokeWidth={2} aria-hidden="true" />
               {t('agencies.actions.create')}
             </button>
@@ -218,6 +236,8 @@ export default function AgencesPage() {
         </div>
       ) : (
         <>
+          {/* Vue compagnie épurée : le tableau seul (ni tuiles, ni encadré d'aide), comme les autres écrans de gestion. */}
+          {companyActor ? null : (
           <KpiRow>
             <Kpi value={int(kpis.agencies, locale)} label={t('agencies.kpi.agencies')} />
             <Kpi
@@ -228,8 +248,18 @@ export default function AgencesPage() {
             <Kpi value={int(kpis.claims, locale)} label={t('agencies.kpi.claims')} />
             <Kpi value={int(kpis.recoursOpen, locale)} label={t('agencies.kpi.recoursOpen')} />
           </KpiRow>
+          )}
 
-          {agencies.length === 0 ? (
+          {agencies.length === 0 && companyActor ? (
+            <section className="sheet" aria-label={t('agx.table.caption')}>
+              <EmptyState
+                icon={Building2}
+                title={t('agencies.empty.company.title')}
+                description={t('agencies.empty.company.body')}
+                action={canRefEdit ? { label: t('agencies.empty.cta'), onClick: () => setAgencyTarget({ mode: 'create' }), disabledReason: companyId ? undefined : t('agencies.actions.create.noCompany') } : undefined}
+              />
+            </section>
+          ) : agencies.length === 0 ? (
             <div className="note warn ag-empty" role="status">
               <div>
                 <strong>{t('agencies.empty.title')}</strong>
@@ -289,6 +319,11 @@ export default function AgencesPage() {
                       <th scope="col" className="num">{t('agx.col.recoursOpen')}</th>
                       <th scope="col" className="num">{t('agx.col.claimsIda')}</th>
                       <th scope="col">{t('agx.col.status')}</th>
+                      {canRefEdit ? (
+                        <th scope="col">
+                          <span className="ag-sr">{t('referential.col.actions')}</span>
+                        </th>
+                      ) : null}
                       <th scope="col" className="ag-chev-col">
                         <span className="ag-sr">{t('agx.col.open')}</span>
                       </th>
@@ -297,8 +332,8 @@ export default function AgencesPage() {
                   <tbody>
                     {pageRows.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="ag-nomatch">
-                          <span>{t('agx.noMatch')}</span>{' '}
+                        <td colSpan={canRefEdit ? 9 : 8} className="ag-nomatch">
+                          <span>{agencies.length === 0 ? t('agencies.empty.title') : t('agx.noMatch')}</span>{' '}
                           {filtering ? (
                             <button
                               type="button"
@@ -347,6 +382,16 @@ export default function AgencesPage() {
                           <td>
                             <Tag tone={agencyStatusTone(a.status)}>{labelOr(t, `referential.status.${a.status}`, a.status)}</Tag>
                           </td>
+                          {canRefEdit ? (
+                            // « Modifier » sans ouvrir la fiche de l'agence (clic et clavier arrêtés avant la ligne).
+                            <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                              {recordByCode.get(a.code) ? (
+                                <RowAction ariaLabel={`${t('referential.agency.edit.title')} ${a.code}`} onClick={() => setAgencyTarget({ mode: 'edit', agency: recordByCode.get(a.code)! })}>
+                                  {t('referential.action.edit')}
+                                </RowAction>
+                              ) : null}
+                            </td>
+                          ) : null}
                           <td className="ag-chev-col" aria-hidden="true">
                             <ChevronRight size={16} className="ag-chev" />
                           </td>
@@ -372,7 +417,7 @@ export default function AgencesPage() {
             </section>
           )}
 
-          {unassigned.claims > 0 ? (
+          {unassigned.claims > 0 && !companyActor ? (
             <p className="ag-unassigned-note">
               <span>{t('agx.unassigned').replace('{n}', int(unassigned.claims, locale))}</span>{' '}
               <Link href={agencyDossiersHref(NO_AGENCY, linkCompany)}>{t('agx.unassigned.open')}</Link>
