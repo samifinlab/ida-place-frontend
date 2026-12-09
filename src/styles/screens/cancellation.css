@@ -1,0 +1,36 @@
+/* Retours client 2026-11-22 — annulation directe (fenêtre « Annuler le dossier / le recours »). */
+.cx-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.cx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--k-fs-s);
+  color: var(--ink-2);
+}
+
+.cx-field textarea {
+  font: inherit;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-s);
+  background: var(--paper);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.cx-dialog .note ul {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+/* Bouton d'action d'une ligne de tableau : compact, sur une ligne. */
+.btn-outline.cx-row-btn {
+  padding: 4px 12px;
+  font-size: var(--k-fs-s);
+  white-space: nowrap;
+}

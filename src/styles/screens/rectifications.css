@@ -1,0 +1,165 @@
+/*
+ * Écran « Rectifications » (retours client 30/11) : liste filtrée par statut et page de détail d'une
+ * demande. Classes préfixées `rx-` ; jetons existants uniquement (couleur principale, règles, encre).
+ */
+
+.rx-screen {
+  display: grid;
+  gap: var(--s-3);
+}
+
+/* Onglets de statut et recherche sur une même ligne, repliés sur deux lignes en largeur étroite. */
+.rx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.rx-toolbar .tabs {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.rx-toolbar .search-field {
+  flex: 0 1 300px;
+}
+
+.rx-table .t tbody td:first-child,
+.rx-table .t thead th:first-child {
+  padding-inline-start: 20px;
+}
+
+/* Le lien du dossier porte la navigation au clavier ; la ligne entière s'éclaire quand il a le focus. */
+.rx-row-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rx-row-link:hover {
+  color: var(--k-pri);
+  text-decoration: underline;
+}
+
+.rx-row-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rx-table .t tbody tr:focus-within {
+  background: var(--k-mint);
+}
+
+.rx-changes {
+  max-width: 360px;
+  font-size: var(--k-fs-s);
+}
+
+.rx-muted {
+  color: var(--ink-3);
+}
+
+/* --- Page de détail --- */
+
+.rx-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.rx-back-link:hover {
+  color: var(--ink);
+}
+
+.rx-back-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rx-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.rx-detail-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rx-detail-changes {
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--s-3);
+  font-size: var(--k-fs-s);
+}
+
+.rx-decision {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--rule);
+}
+
+.rx-decision-title {
+  margin: 0 0 10px;
+  font-size: var(--k-fs-m);
+  font-weight: 700;
+}
+
+/* Boutons côte à côte (« Accepter » / « Refuser », puis « Envoyer » / « Annuler »). */
+.rx-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rx-decision-actions .btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rx-refuse {
+  display: grid;
+  gap: 6px;
+  max-width: 640px;
+  margin-top: var(--s-3);
+}
+
+.rx-refuse label {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rx-refuse textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.rx-refuse textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .rx-toolbar .search-field {
+    flex-basis: 100%;
+  }
+}

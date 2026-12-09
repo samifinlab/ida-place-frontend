@@ -1,0 +1,1218 @@
+/* Écran Échanges Annexes 2/3/4 (écran 4, Module B §6.4) — styles propres à l'écran (maquette de référence). */
+
+/* --- En-tête : « Registre filtré » (indication SEC-43, non cliquable) --- */
+.ex-register {
+  cursor: default;
+}
+
+.ex-register:hover {
+  background: var(--paper);
+}
+
+/* --- Sous-onglets REGLE, sous les onglets principaux --- */
+.ex-subtabs .tabs {
+  margin-top: -4px;
+}
+
+.ex-subtabs .tab {
+  height: 32px;
+  font-size: 13px;
+}
+
+/* --- Recherche pleine largeur (pilule grise + loupe) --- */
+.ex-search {
+  position: relative;
+  margin-bottom: 14px;
+  color: var(--ink-3);
+}
+
+.ex-search svg {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ex-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  padding-inline-start: 42px;
+  border: 1px solid transparent;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.ex-search input::placeholder {
+  color: var(--ink-3);
+}
+
+.ex-search input:focus {
+  outline: none;
+  border-color: var(--k-pri);
+  background: var(--paper);
+}
+
+/* --- Registre (`/exchanges`) : un seul tableau plein écran — le détail d'un
+   recours a sa propre page (`/exchanges/[id]`, `.ex-detail` ci-dessous), il
+   n'y a donc plus de grille à deux colonnes sur cet écran (retrait
+   2026-11-04). --- */
+
+/* Lien « Retour à la liste » en haut de la fiche recours (`/exchanges/[id]`). */
+.ex-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ex-back-link:hover {
+  color: var(--ink);
+}
+
+/* --- Registre des recours --- */
+.ex-table .t thead th:first-child,
+.ex-table .t tbody td:first-child {
+  padding-inline-start: 20px;
+}
+
+.ex-table .t thead th,
+.ex-table .t tbody td {
+  padding-inline: 10px;
+}
+
+.ex-table .t tbody td {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.ex-table .t thead th:nth-child(3),
+.ex-table .t tbody td:nth-child(3) {
+  text-align: end;
+}
+
+.ex-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ex-ref-id,
+.ex-ref-sub {
+  display: block;
+  max-width: 104px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-ref-id {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.ex-ref-sub {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.ex-pair {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.ex-arrow {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.ex-pair .co-chip {
+  min-width: 46px;
+  height: 24px;
+  font-size: 11.5px;
+}
+
+.ex-amount-cell {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.ex-none {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+/* Pastille d'état « • EN COMMISSION » : majuscules + point. */
+.ex-state {
+  text-transform: uppercase;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  gap: 6px;
+  padding: 2px 10px;
+}
+
+.ex-state::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.ex-state.a {
+  color: var(--ink);
+}
+
+/* --- Jauge d'échéance --- */
+.ex-meter {
+  --meter: var(--ok);
+  margin: 14px 0 4px;
+}
+
+.ex-meter.warn {
+  --meter: var(--warn);
+}
+
+.ex-meter.ko {
+  --meter: var(--ko);
+}
+
+.ex-meter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ex-meter-label {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ex-meter-left {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--meter);
+  white-space: nowrap;
+}
+
+.ex-meter-track {
+  height: 5px;
+  margin-top: 5px;
+  border-radius: var(--k-r-pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.ex-meter-fill {
+  height: 100%;
+  border-radius: var(--k-r-pill);
+  background: var(--meter);
+}
+
+.ex-meter-dates {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+/* Variante cellule de tableau : libellé, barre, temps restant empilés. */
+.ex-meter.compact {
+  margin: 0;
+  min-width: 120px;
+  max-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ex-meter.compact .ex-meter-label {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+
+.ex-meter.compact .ex-meter-track {
+  margin-top: 0;
+}
+
+.ex-meter.compact .ex-meter-left {
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+/* --- Blocs partagés avec `RecoursActionsPanel` (fiche recours et fiche rapprochement). --- */
+.ex-gap {
+  margin: 12px 0 0;
+}
+
+.ex-block {
+  margin-top: 18px;
+}
+
+.ex-label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ex-label-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ex-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Précision écrite du motif d'opposition/contestation (retour client 2026-11-08) : zone de texte. */
+.ex-input.ex-textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 8px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.ex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+
+.btn-outline.ex-action,
+.btn-primary.ex-action {
+  height: 34px;
+  font-size: 13px;
+  padding: 0 14px;
+}
+
+.btn-outline.ex-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ex-oppose {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ex-attest {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.ex-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+/* Historique d'audit (rôles place, SEC-17). */
+.ex-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ex-history li {
+  font-size: 12px;
+  color: var(--ink-2);
+  border-inline-start: 2px solid var(--rule-strong);
+  padding-inline-start: 10px;
+  line-height: 1.5;
+}
+
+.ex-history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ex-history-head strong {
+  color: var(--ink);
+}
+
+/* --- Fil d'échanges (bulles) — maquette 2026-11-17 : pastille de date centrée, compagnie émettrice
+   au-dessus de la bulle, autre compagnie à gauche (rose pâle), la nôtre à droite (vert plein, texte
+   blanc), visiteur place : bulles neutres (`sideToneFor`). --- */
+.ex-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ex-thread-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.ex-day {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ex-day-pill {
+  align-self: center;
+  padding: 4px 12px;
+  border-radius: var(--k-r-pill);
+  background: var(--rule);
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.ex-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+  gap: 6px;
+}
+
+.ex-msg.left {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.ex-msg.right {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.ex-msg-author {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ex-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--k-r-s);
+  background: var(--k-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ex-msg.self .ex-bubble {
+  background: var(--k-pri);
+  color: var(--k-on-pri);
+}
+
+.ex-msg.party .ex-bubble {
+  background: var(--ko-soft);
+}
+
+.ex-bubble-title {
+  font-family: var(--f-display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ex-bubble-body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Pastilles de la bulle : montant (`meta`) et « n pièces jointes ». */
+.ex-bubble-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-feature-settings: 'tnum';
+}
+
+.ex-msg.party .ex-bubble-chip {
+  color: var(--ko);
+}
+
+.ex-msg.self .ex-bubble-chip {
+  background: color-mix(in srgb, var(--k-head-ink) 90%, transparent);
+  color: var(--k-pri);
+}
+
+.ex-msg-foot {
+  font-size: 12px;
+  color: var(--ink-2);
+  font-feature-settings: 'tnum';
+}
+
+/* Évènement de place/système (transmission en commission, délai) : ligne centrée discrète. */
+.ex-sys {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 92%;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.ex-sys strong {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ex-sys time {
+  color: var(--ink-2);
+}
+
+/* --- Nouveau recours (Annexe 2) --- */
+.ex-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(480px, 80vw);
+}
+
+.ex-new-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.ex-new-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ex-new-field {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.ex-new-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.ex-new-hint.ko {
+  color: var(--ko);
+}
+
+.ex-new-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Retour client 2026-11-12 : bouton de téléchargement rond à côté de chaque bulle d'annexe
+   (à droite d'une bulle de gauche, à gauche d'une bulle de droite). */
+.ex-msg-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.ex-msg.right .ex-msg-line {
+  flex-direction: row-reverse;
+}
+
+.ex-msg-line .ex-bubble {
+  min-width: 0;
+}
+
+.ex-dl-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.ex-dl-btn:hover,
+.ex-dl-btn:focus-visible {
+  color: var(--k-pri);
+  border-color: var(--k-pri);
+  background: var(--k-mint);
+}
+
+.ex-dl-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ex-dl-btn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* --- Fiche recours (`/exchanges/[id]`) — maquette client « recours-detail » (2026-11-17) :
+   fil d'Ariane, carte d'en-tête (référence, état, montant, parties, métadonnées, délai),
+   puis deux colonnes (fil d'échanges + décision | pièces jointes), une colonne sous 960 px. --- */
+.ex-fiche {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ex-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ex-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ex-crumbs li + li::before {
+  content: '/';
+  color: var(--ink-3);
+}
+
+.ex-crumbs a {
+  color: var(--k-pri);
+  text-decoration: none;
+}
+
+.ex-crumbs a:hover {
+  text-decoration: underline;
+}
+
+.ex-crumbs .mono {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+/* Carte de la fiche : `.sheet` + rembourrage de la maquette. */
+.ex-card {
+  padding: 22px 24px 24px;
+  min-width: 0;
+}
+
+.ex-fiche .sheet + .sheet {
+  margin-top: 0;
+}
+
+.ex-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ex-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.ex-card-head .ex-card-title {
+  margin: 0;
+}
+
+.ex-card > .ex-card-title {
+  margin-bottom: 16px;
+}
+
+/* Compteur « Pièces jointes (3) ». */
+.ex-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-family: var(--f-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* En-tête : « Recours » + référence + état | « Montant du recours » + montant. */
+.ex-kicker {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ex-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ex-hero-ref-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.ex-hero-ref {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* Pastille d'état de la maquette : casse normale, point, plus aérée. */
+.ex-hero .ex-state {
+  text-transform: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  padding: 3px 10px;
+}
+
+.ex-hero-ref-pending {
+  margin-bottom: 12px;
+  font-size: 22px;
+}
+
+.ex-hero-amount {
+  text-align: end;
+}
+
+.ex-hero-amount-value {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--f-display);
+  font-size: 29px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-feature-settings: 'tnum';
+}
+
+/* Créancier → Débiteur. */
+.ex-parties {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.ex-party {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-s);
+  background: var(--paper);
+}
+
+.ex-party .co-chip {
+  min-width: 44px;
+  height: 34px;
+}
+
+.ex-party-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ex-party-role {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ex-party-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ex-party-agency {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ex-parties-arrow {
+  color: var(--ink-2);
+}
+
+[dir='rtl'] .ex-parties-arrow {
+  transform: scaleX(-1);
+}
+
+/* Ligne des métadonnées, sous un filet. */
+.ex-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px 20px;
+  margin: 20px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.ex-meta > div {
+  min-width: 0;
+}
+
+.ex-meta dt {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ex-meta dd {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ex-meta dd.mono,
+.ex-meta .mono {
+  font-size: 13px;
+}
+
+.ex-meta-link {
+  color: var(--k-pri);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ex-meta-link:hover {
+  color: var(--ink);
+}
+
+/* Délai conventionnel (absent de la maquette, conservé) : sous les métadonnées, même filet. */
+.ex-hero-deadline {
+  margin-top: 18px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Deux colonnes : fil + saisine + décision + historique | pièces jointes (colonne qui couvre toutes
+   les lignes ; la dernière ligne `1fr` absorbe sa hauteur sans espacer les cartes de gauche). */
+.ex-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 468px);
+  grid-template-rows: auto auto auto auto 1fr;
+  column-gap: 20px;
+  row-gap: 0;
+  align-items: start;
+}
+
+.ex-layout > .ex-area-thread,
+.ex-layout > .ex-area-main {
+  grid-column: 1;
+  margin-bottom: 20px;
+}
+
+.ex-layout > .ex-area-side {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  margin-bottom: 20px;
+}
+
+.ex-layout > .ex-area-main:last-child {
+  margin-bottom: 0;
+}
+
+/* Garde-fou : annexe téléchargeable sans bulle dans le fil. */
+.ex-annexe-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.ex-annexe-action {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+/* Carte « Décision » : actions de la maquette (pilules hautes). */
+.ex-decision .ex-block {
+  margin-top: 0;
+}
+
+.ex-decision .ex-gap {
+  margin: 0 0 12px;
+}
+
+.ex-decision .ex-actions {
+  margin-top: 0;
+  gap: 12px;
+}
+
+.ex-decision .btn-outline.ex-action,
+.ex-decision .btn-primary.ex-action {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+.ex-commission .note {
+  margin: 0;
+}
+
+.ex-history-card .ex-card-title {
+  margin-bottom: 14px;
+}
+
+@media (max-width: 960px) {
+  .ex-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .ex-layout > .ex-area-thread,
+  .ex-layout > .ex-area-main,
+  .ex-layout > .ex-area-side {
+    margin-bottom: 0;
+  }
+
+  .ex-fiche {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ex-card {
+    padding: 18px 16px 20px;
+  }
+
+  .ex-hero-amount {
+    text-align: start;
+  }
+
+  .ex-hero-ref {
+    font-size: 23px;
+  }
+
+  .ex-hero-amount-value {
+    font-size: 24px;
+  }
+
+  .ex-parties {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .ex-parties-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  [dir='rtl'] .ex-parties-arrow {
+    transform: rotate(90deg);
+  }
+
+  .ex-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ex-decision .btn-outline.ex-action,
+  .ex-decision .btn-primary.ex-action {
+    height: 42px;
+    padding: 0 16px;
+    font-size: 14px;
+    white-space: normal;
+  }
+}
+
+/* ===================== Recours croisés, responsabilité partagée (retour client 01/12, cas 50/50) ===================== */
+
+/* Badge « Responsabilité partagée · 50 % / 50 % » : orangé clair de la maquette, texte encre (contraste AA). */
+.ex-split-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--k-acc-2);
+  border-radius: var(--k-r-pill);
+  background: var(--k-mint);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Registre : badge compact « 50 / 50 » sous la référence du recours. */
+.ex-split-mini {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--k-acc-2);
+  border-radius: var(--k-r-pill);
+  background: var(--k-mint);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* En-tête de la fiche croisée : référence + badge, hors carte (maquette). */
+.ex-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Sélecteur à deux segments : le segment choisi est plein (couleur principale), l'autre clair. */
+.ex-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--k-r-s);
+  background: var(--paper-2);
+}
+
+.ex-switch-seg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ex-switch-seg:hover {
+  background: var(--paper);
+}
+
+.ex-switch-seg:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ex-switch-seg.is-active {
+  background: var(--k-pri);
+  color: var(--k-on-pri);
+  cursor: default;
+}
+
+.ex-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ex-switch-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ex-switch-detail {
+  font-size: 12px;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.ex-switch-seg .ex-state {
+  flex: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Pastille d'état sur le segment plein : fond clair pour rester lisible. */
+.ex-switch-seg.is-active .ex-state {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ex-crossed-panel {
+  min-width: 0;
+}
+
+.ex-crossed-panel > .ex-parties {
+  margin-top: 16px;
+}
+
+/* Fil de la demande choisie, dans un encart (maquette). */
+.ex-crossed-thread {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-s);
+  background: var(--paper-2);
+}
+
+.ex-crossed-panel .ex-commission {
+  margin-top: 18px;
+}
+
+/* Décision (« Votre réponse ») de la demande choisie, encadrée sous le fil. */
+.ex-crossed-decision {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-s);
+}
+
+.ex-crossed-decision > .ex-card-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  /* Segments empilés sur téléphone (≈ 400 px). */
+  .ex-switch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ex-crossed-thread {
+    padding: 12px 10px;
+  }
+
+  .ex-crossed-decision {
+    padding: 14px 12px;
+  }
+}
+
+/* Retour client 01/12 : recours inter-agences (même compagnie des deux côtés), étiquette discrète. */
+.ex-interagency {
+  margin: 12px 0 0;
+}
+
+.ex-interagency-mini .tag {
+  font-size: 11px;
+}
+
+/* ===== Avis expert 01/12 (volet B) : litige commun ===== */
+.ex-dispute {
+  margin: 12px 0 0;
+}
+.ex-decided-share {
+  margin-bottom: 8px;
+}
+.ex-field-err {
+  font-size: 12px;
+  color: var(--ko);
+}
+
+/* Client 06/12 : décision de la Commission dans le fil — entrée distincte des actes des parties, au centre,
+   teinte neutre de la place (jetons --neutral / --neutral-soft), bordure appuyée. */
+.ex-msg.center {
+  align-self: center;
+  align-items: center;
+}
+
+.ex-msg.commission .ex-bubble {
+  align-items: center;
+  text-align: center;
+  background: var(--neutral-soft);
+  border: 2px solid var(--neutral);
+  color: var(--ink);
+}
+
+.ex-msg.commission .ex-msg-author {
+  color: var(--neutral);
+}

@@ -1,0 +1,169 @@
+/*
+ * Design tokens — IDA Place, Partie A.2 du dossier technique.
+ * Source unique de vérité visuelle. Valeurs EXACTES, ne pas modifier sans
+ * mettre à jour le dossier technique en conséquence (palette orange : retour client 28/11).
+ */
+
+:root {
+  /* --- Couleurs — thème clair --- */
+  --k-head: #000e08;
+  --k-head-ink: #ffffff;
+  --k-head-line: #363f3b;
+  /*
+   * Retour client 30/11 : couleur principale = orange EXACT du logo et de la page d'accueil, #DE6A0C
+   * (avant : teinte foncée #ad4f09, jugée différente du logo). Texte blanc sur cet orange : 3,4:1 (lisible
+   * pour les boutons et libellés en gras ; sous le seuil AA 4,5:1 du texte courant — choix du client, même
+   * rendu que la page d'accueil). Le vert reste la couleur SÉMANTIQUE des états positifs (`--ok`).
+   */
+  --k-pri: #de6a0c;
+  --k-pri-2: #de6a0c;
+  --k-acc: #f59a52;
+  --k-acc-2: #fac69b;
+  --k-grad: linear-gradient(135deg, #de6a0c 0%, #ef7515 100%);
+  /* Texte posé sur un fond `--k-pri` (bouton plein, onglet actif…) : blanc en clair, encre sombre en sombre. */
+  --k-on-pri: #ffffff;
+  --k-soft: #f2f7fb;
+  --k-soft-2: #f3f6f6;
+  --k-mint: #fff3e8;
+  --k-line: #cdd1d0;
+  --k-line-2: #e6ebea;
+  --k-red: #ea3736;
+  --k-red-2: #f04a4c;
+  --k-yellow: #ffc746;
+  --k-canvas: #e7ecea;
+
+  --paper: #ffffff;
+  --paper-2: #f3f6f6;
+  --sheet: #f2f7fb;
+  --ink: #000e08;
+  --ink-2: #6a6e6d;
+  --ink-3: #8c908f;
+  --rule: #e6ebea;
+  --rule-strong: #cdd1d0;
+  /* Vert sémantique (Réglé, Éligible IDA, succès, Actif) : 5,41:1 sur blanc, 4,78:1 sur --ok-soft. */
+  --ok: #18794c;
+  --ok-soft: #e3f5ec;
+  --ko: #d92f2e;
+  --ko-soft: #fdecec;
+  /* Avertissement en ambre-olive (et non plus orange) pour rester distinct de l'orange principal
+     (teinte 54° contre 26°) et du violet de contestation : 5,48:1 sur blanc, 4,97:1 sur --warn-soft. */
+  --warn: #766a00;
+  --warn-soft: #fbf5cc;
+  /* Texte posé sur un fond --warn (pastille pleine) : blanc 5,48:1 en clair, encre 10,99:1 en sombre. */
+  --on-warn: #ffffff;
+  /* Contestation (état de recours) : violet, distinct de l'ambre --warn et de l'orange --k-pri —
+     5,93:1 sur --contest-soft (clair), 7,18:1 (sombre). */
+  --contest: #7b3f98;
+  --contest-soft: #f3e9f8;
+  --neutral: #6a6e6d;
+  --neutral-soft: #f3f6f6;
+  --focus: #de6a0c;
+
+  /* Parties A/B d'un accident (hérité du socle) */
+  --party-a: #1f4fa3;
+  --party-a-soft: #e3ecfa;
+  --party-b: #c99a06;
+  --party-b-fill: #f6c90e;
+  --party-b-soft: #fdf4cf;
+
+  /* --- Typographie --- */
+  --f-display: 'Urbanist Variable', 'Urbanist', 'IBM Plex Sans Arabic', 'Readex Pro', system-ui, sans-serif;
+  --f-text: 'DM Sans Variable', 'DM Sans', 'IBM Plex Sans Arabic', 'Readex Pro', system-ui, sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --k-fs-xs: 0.74rem;
+  --k-fs-s: 0.82rem;
+  --k-fs-m: 0.92rem;
+  --k-fs-b: 1rem;
+  --k-fs-l: 1.12rem;
+  --k-fs-xl: 1.4rem;
+  --k-fs-2xl: 1.8rem;
+
+  /* --- Rayons, espacements, ombres --- */
+  --k-r-xs: 5px;
+  --k-r-s: 12px;
+  --k-r-m: 16px;
+  --k-r-l: 20px;
+  --k-r-xl: 40px;
+  --k-r-pill: 100px;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  --shadow-sheet: none;
+}
+
+/* --- Couleurs — thème sombre : préférence système --- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #0f1524;
+    --paper-2: #151d30;
+    --sheet: #1a2338;
+    --ink: #e6eaf2;
+    --ink-2: #aeb7ca;
+    --ink-3: #7d88a0;
+    --rule: #2a3550;
+    --rule-strong: #3b4866;
+    --ok: #4cc38a;
+    --ko: #f2766b;
+    --warn: #e3c84a;
+    /* Surfaces douces (tuiles, pastilles) */
+    --k-soft: #172036;
+    --k-soft-2: #182136;
+    --k-mint: #3a2414;
+    /* Orange du logo #DE6A0C aussi en sombre (retour client 30/11) ; le texte posé dessus reste en encre
+       sombre (--k-on-pri, 5,6:1). */
+    --k-pri: #de6a0c;
+    --k-pri-2: #de6a0c;
+    --k-acc: #f59a52;
+    --k-acc-2: #f9b27a;
+    --k-grad: linear-gradient(135deg, #de6a0c 0%, #ef7515 100%);
+    --k-on-pri: #1b0f05;
+    --focus: #de6a0c;
+    --ok-soft: #12352a;
+    --ko-soft: #3a1c22;
+    --warn-soft: #35300f;
+  --on-warn: #1b1405;
+  --contest: #d3a6ec;
+  --contest-soft: #33233f;
+    --neutral-soft: #182136;
+  }
+}
+
+/* --- Couleurs — thème sombre : forcé explicitement --- */
+:root[data-theme='dark'] {
+  --paper: #0f1524;
+  --paper-2: #151d30;
+  --sheet: #1a2338;
+  --ink: #e6eaf2;
+  --ink-2: #aeb7ca;
+  --ink-3: #7d88a0;
+  --rule: #2a3550;
+  --rule-strong: #3b4866;
+  --ok: #4cc38a;
+  --ko: #f2766b;
+  --warn: #e3c84a;
+  /* Surfaces douces (tuiles, pastilles) */
+  --k-soft: #172036;
+  --k-soft-2: #182136;
+  --k-mint: #3a2414;
+  --k-pri: #de6a0c;
+  --k-pri-2: #de6a0c;
+  --k-acc: #f59a52;
+  --k-acc-2: #f9b27a;
+  --k-grad: linear-gradient(135deg, #de6a0c 0%, #ef7515 100%);
+  --k-on-pri: #1b0f05;
+  --focus: #de6a0c;
+  --ok-soft: #12352a;
+  --ko-soft: #3a1c22;
+  --warn-soft: #35300f;
+  --on-warn: #1b1405;
+  --contest: #d3a6ec;
+  --contest-soft: #33233f;
+  --neutral-soft: #182136;
+}

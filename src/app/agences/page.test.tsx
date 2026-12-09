@@ -1,0 +1,370 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockFetchRequests, mockFetchRouter, renderWithProviders } from '@/test/render';
+import { AgencyStatsResponse, MeResponse } from '@/lib/types';
+import AgencesPage from './page';
+
+const pushMock = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/agences',
+  useRouter: () => ({ push: pushMock, replace: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const ME_CORRESPONDANT: MeResponse = {
+  user: { id: 'u-corr', name: 'Correspondant SAA', email: 'c@saa.dz' },
+  role: 'CORRESPONDANT_IDA',
+  privileges: ['accountCreate', 'refedit', 'synth'],
+  company: 'SAA',
+};
+const ME_OPERATEUR: MeResponse = { user: { id: 'u-op', name: 'Opérateur', email: 'op@finlab.dz' }, role: 'OPERATEUR_PLACE', privileges: [] };
+const ME_AGENCE: MeResponse = {
+  user: { id: 'u-ag', name: 'Agent Sétif', email: 'a@saa.dz' },
+  role: 'AGENCE',
+  privileges: ['matchDecide', 'exchange', 'insert', 'import', 'remind'],
+  company: 'SAA',
+  agency: 'AG-19-01',
+};
+
+function stats(overrides: Partial<AgencyStatsResponse> = {}): AgencyStatsResponse {
+  return {
+    company: 'SAA',
+    generatedAt: '2026-11-24T08:00:00.000Z',
+    agencies: [
+      {
+        code: 'AG-19-01',
+        name: 'SAA Sétif',
+        type: 'AG',
+        wilaya: '19',
+        status: 'ACTIF',
+        accounts: 3,
+        activeAccounts: 2,
+        claims: 12,
+        claimsEligible: 9,
+        claimsLast30d: 4,
+        matched: 7,
+        recoursOpen: 2,
+        recoursClosed: 5,
+        amountClaimed: 1_250_000,
+        lastActivityAt: '2026-11-20T10:00:00.000Z',
+      },
+      {
+        code: 'DR-16',
+        name: 'SAA Direction régionale Alger',
+        type: 'DR',
+        status: 'SUSPENDU',
+        accounts: 1,
+        activeAccounts: 1,
+        claims: 3,
+        claimsEligible: 1,
+        claimsLast30d: 0,
+        matched: 1,
+        recoursOpen: 1,
+        recoursClosed: 0,
+        amountClaimed: 0,
+      },
+    ],
+    unassigned: { claims: 6, claimsEligible: 2 },
+    ...overrides,
+  };
+}
+
+beforeEach(() => pushMock.mockReset());
+afterEach(() => vi.unstubAllGlobals());
+
+const WILAYAS = [
+  { code: '16', name: 'Alger' },
+  { code: '19', name: 'Sétif' },
+];
+
+/** Agences supplémentaires (pagination, filtres). */
+function extraAgencies(n: number): AgencyStatsResponse['agencies'] {
+  return Array.from({ length: n }, (_, i) => ({
+    code: `AG-16-${String(i + 1).padStart(2, '0')}`,
+    name: `SAA Alger ${i + 1}`,
+    type: 'AG' as const,
+    wilaya: '16',
+    status: 'ACTIF',
+    accounts: 1,
+    activeAccounts: 1,
+    claims: 0,
+    claimsEligible: 0,
+    claimsLast30d: 0,
+    matched: 0,
+    recoursOpen: 0,
+    recoursClosed: 0,
+    amountClaimed: 0,
+  }));
+}
+
+/** Retour client 24/11 (convention IDA : confrontation par les agences), refonte d'après la vidéo du 29/11. */
+describe('AgencesPage : « Mes agences »', () => {
+  it('correspondant : tuiles, tableau de la vidéo (code, agence et wilaya, comptes, dossiers, recours, dossiers IDA, statut) ; une ligne ouvre la fiche, au clic comme au clavier', async () => {
+    const asked: URLSearchParams[] = [];
+    mockFetchRouter((pathname, url) => {
+      if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
+      if (pathname === '/api/v1/referential/wilayas') return WILAYAS;
+      if (pathname === '/api/v1/stats/agencies') {
+        asked.push(url.searchParams);
+        return stats();
+      }
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+
+    await waitFor(() => expect(screen.getByText('SAA Sétif')).toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Mes agences' })).toBeInTheDocument();
+    expect(screen.getByText('Agences de la compagnie et leur activité.')).toBeInTheDocument();
+    // Compagnie imposée par le jeton : aucun paramètre, aucun sélecteur de compagnie.
+    expect(asked[0].get('company')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Compagnie' })).not.toBeInTheDocument();
+
+    // Tuiles : 2 agences, 4 comptes, 21 dossiers (dont 6 sans agence), 3 recours en cours.
+    const kpi = (label: string) => screen.getByText(label, { selector: '.kpi-label' }).closest('.kpi') as HTMLElement;
+    expect(within(kpi('Agences')).getByText('2')).toBeInTheDocument();
+    expect(within(kpi('Comptes')).getByText('4')).toBeInTheDocument();
+    expect(within(kpi('Dossiers')).getByText('21')).toBeInTheDocument();
+    expect(within(kpi('Recours en cours')).getByText('3')).toBeInTheDocument();
+
+    const headers = within(screen.getByRole('table')).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(['Code', 'Agence', 'Comptes', 'Dossiers', 'Recours en cours', 'Dossiers IDA', 'Statut', 'Ouvrir']);
+
+    await waitFor(() => expect(within(screen.getByRole('row', { name: /AG-19-01 · SAA Sétif/ })).getByText('19 · Sétif')).toBeInTheDocument());
+    const row = screen.getByRole('row', { name: /AG-19-01 · SAA Sétif/ });
+    const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
+    // Agence (nom + « 19 · Sétif », point médian, jamais de tiret cadratin), comptes, dossiers, recours en cours, dossiers IDA, statut.
+    expect(cells.slice(0, 6)).toEqual(['SAA Sétif19 · Sétif', '3', '12', '2', '9', 'Actif']);
+    expect(row.textContent).not.toContain('—');
+    expect(within(screen.getByRole('row', { name: /DR-16/ })).getByText('Suspendu')).toBeInTheDocument();
+
+    fireEvent.click(row);
+    expect(pushMock).toHaveBeenCalledWith('/agences/AG-19-01');
+    pushMock.mockReset();
+    fireEvent.keyDown(screen.getByRole('row', { name: /DR-16/ }), { key: 'Enter' });
+    expect(pushMock).toHaveBeenCalledWith('/agences/DR-16');
+    expect(screen.getByRole('row', { name: /DR-16/ })).toHaveAttribute('tabindex', '0');
+
+    // Dossiers antérieurs sans agence : toujours accessibles, sous la liste.
+    expect(screen.getByText(/6 dossier\(s\) sans agence/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir ces dossiers' })).toHaveAttribute('href', '/dossiers?agency=NONE');
+    expect(screen.getByText('1-2 sur 2 · Page 1 / 1')).toBeInTheDocument();
+  });
+
+  it('filtres : recherche par code ou nom (sans accents), wilaya, statut ; aucun résultat, puis « Effacer les filtres »', async () => {
+    mockFetchRouter((pathname) => {
+      if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
+      if (pathname === '/api/v1/referential/wilayas') return WILAYAS;
+      if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [...stats().agencies, ...extraAgencies(2)] });
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+    await screen.findByText('SAA Sétif');
+    const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    const search = () => screen.getByRole('searchbox', { name: 'Rechercher une agence' });
+    expect(rows()).toHaveLength(4);
+
+    fireEvent.change(search(), { target: { value: 'setif' } });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveAccessibleName(/AG-19-01/);
+    fireEvent.change(search(), { target: { value: 'ag-16' } });
+    expect(rows()).toHaveLength(2);
+    fireEvent.change(search(), { target: { value: '' } });
+
+    const wilaya = screen.getByRole('combobox', { name: 'Wilaya' });
+    await waitFor(() => expect(within(wilaya).getAllByRole('option').map((o) => o.textContent)).toEqual(['Toutes les wilayas', '16 · Alger', '19 · Sétif']));
+    fireEvent.change(wilaya, { target: { value: '16' } });
+    expect(rows()).toHaveLength(2);
+    fireEvent.change(wilaya, { target: { value: '' } });
+
+    const status = screen.getByRole('combobox', { name: 'Statut' });
+    fireEvent.change(status, { target: { value: 'SUSPENDU' } });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveAccessibleName(/DR-16/);
+
+    fireEvent.change(search(), { target: { value: 'introuvable' } });
+    expect(screen.getByText('Aucune agence ne correspond à ces critères.')).toBeInTheDocument();
+    expect(screen.getByText('0-0 sur 0 · Page 1 / 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('pagination : 6 agences par page, « 1-6 sur 8 · Page 1 / 2 », précédent / suivant', async () => {
+    mockFetchRouter((pathname) => {
+      if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
+      if (pathname === '/api/v1/referential/wilayas') return WILAYAS;
+      if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [...stats().agencies, ...extraAgencies(6)] });
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+    await screen.findByText('1-6 sur 8 · Page 1 / 2');
+    const previous = screen.getByRole('button', { name: 'Précédent' });
+    const next = screen.getByRole('button', { name: 'Suivant' });
+    expect(previous).toBeDisabled();
+    fireEvent.click(next);
+    expect(screen.getByText('7-8 sur 8 · Page 2 / 2')).toBeInTheDocument();
+    expect(next).toBeDisabled();
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+    // Un filtre ramène à la première page.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Wilaya' }), { target: { value: '16' } });
+    expect(screen.getByText('1-6 sur 6 · Page 1 / 1')).toBeInTheDocument();
+  });
+
+  it('aucune agence : message et liens vers le Référentiel et le Paramétrage (selon les privilèges)', async () => {
+    mockFetchRouter((pathname) => {
+      if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
+      if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [], unassigned: { claims: 0, claimsEligible: 0 } });
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+
+    await waitFor(() => expect(screen.getByText('Aucune agence n’est encore déclarée pour cette compagnie.')).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'Déclarer les agences (Référentiel)' })).toHaveAttribute('href', '/referential');
+    expect(screen.getByRole('link', { name: 'Créer les comptes des agences (Paramétrage)' })).toHaveAttribute('href', '/params');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('aucune agence, sans privilège de référentiel ni de création de compte : message seul', async () => {
+    mockFetchRouter((pathname) => {
+      if (pathname === '/api/v1/me') return { ...ME_CORRESPONDANT, privileges: ['synth'] };
+      if (pathname === '/api/v1/stats/agencies') return stats({ agencies: [], unassigned: { claims: 0, claimsEligible: 0 } });
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+
+    await waitFor(() => expect(screen.getByText('Aucune agence n’est encore déclarée pour cette compagnie.')).toBeInTheDocument());
+    expect(screen.queryByRole('link', { name: /Référentiel/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Paramétrage/ })).not.toBeInTheDocument();
+  });
+
+  it('rôle de place : choisit la compagnie (`?company=`), la fiche garde la compagnie', async () => {
+    const asked: URLSearchParams[] = [];
+    mockFetchRouter((pathname, url) => {
+      if (pathname === '/api/v1/me') return ME_OPERATEUR;
+      if (pathname === '/api/v1/referential/companies') return { page: 1, total: 1, items: [{ id: 'co-saa', code: 'SAA', name: 'Société Algérienne d’Assurance', status: 'ACTIF' }] };
+      if (pathname === '/api/v1/stats/agencies') {
+        asked.push(url.searchParams);
+        return stats();
+      }
+      return undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+
+    expect(await screen.findByText('Choisissez une compagnie pour afficher l’activité de ses agences.')).toBeInTheDocument();
+    expect(asked).toHaveLength(0);
+    const select = screen.getByRole('combobox', { name: 'Compagnie' });
+    await waitFor(() => expect(within(select).getByRole('option', { name: /SAA/ })).toBeInTheDocument());
+    fireEvent.change(select, { target: { value: 'SAA' } });
+
+    await waitFor(() => expect(screen.getByText('SAA Sétif')).toBeInTheDocument());
+    expect(asked[0].get('company')).toBe('SAA');
+    fireEvent.click(screen.getByRole('row', { name: /AG-19-01/ }));
+    expect(pushMock).toHaveBeenCalledWith('/agences/AG-19-01?company=SAA');
+    expect(screen.getByRole('link', { name: 'Voir ces dossiers' })).toHaveAttribute('href', '/dossiers?company=SAA&agency=NONE');
+  });
+
+  it('erreur de chargement : message et « Réessayer »', async () => {
+    mockFetchRouter((pathname) => (pathname === '/api/v1/me' ? ME_CORRESPONDANT : undefined));
+
+    renderWithProviders(<AgencesPage />);
+
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it('compte AGENCE (moindre privilège) : ni liste ni statistiques de la compagnie, seulement un lien vers SA fiche', async () => {
+    const paths: string[] = [];
+    mockFetchRouter((pathname) => {
+      paths.push(pathname);
+      return pathname === '/api/v1/me' ? ME_AGENCE : undefined;
+    });
+
+    renderWithProviders(<AgencesPage />);
+
+    await waitFor(() => expect(screen.getByText(/réservé à la supervision de la compagnie/)).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'Ouvrir la fiche de mon agence' })).toHaveAttribute('href', '/agences/AG-19-01');
+    expect(screen.getByRole('link', { name: 'Aller à mon accueil' })).toHaveAttribute('href', '/matching');
+    expect(screen.queryByRole('button', { name: /Créer une agence/ })).not.toBeInTheDocument();
+    expect(paths).not.toContain('/api/v1/stats/agencies');
+  });
+});
+
+/** Retour client 26/11 — « Mes agences » : bouton « Créer une agence », code agence obligatoire et propre à chaque agence. */
+describe('AgencesPage — création d’une agence par la compagnie', () => {
+  const SAA = { id: '11111111-1111-4111-8111-111111111111', code: 'SAA', name: 'SAA Assurances', status: 'ACTIF' };
+  function route(me: MeResponse, posted: unknown[] = []) {
+    mockFetchRequests(({ method, pathname, body }) => {
+      const ok = (b: unknown) => ({ body: b });
+      if (pathname === '/api/v1/me') return ok(me);
+      if (pathname === '/api/v1/stats/agencies') return ok(stats());
+      if (pathname === '/api/v1/referential/companies') return ok({ items: [SAA], total: 1, page: 1, pageSize: 100 });
+      if (pathname === '/api/v1/referential/agencies' && method === 'POST') {
+        posted.push(body);
+        return ok({ id: 'new', companyId: SAA.id, code: 'AG-19-02', name: 'SAA El Eulma', type: 'AG', status: 'ACTIF' });
+      }
+      if (pathname === '/api/v1/referential/agencies') return ok({ items: [{ id: 'a1', companyId: SAA.id, code: 'AG-19-01', name: 'SAA Sétif', type: 'AG', status: 'ACTIF' }], total: 1, page: 1, pageSize: 100 });
+      if (pathname.startsWith('/api/v1/referential/wilayas')) return ok([]);
+      return undefined;
+    });
+  }
+
+  it('correspondant (refedit) : le bouton ouvre le formulaire, compagnie verrouillée ; un code déjà pris bloque l’enregistrement', async () => {
+    const posted: unknown[] = [];
+    route(ME_CORRESPONDANT, posted);
+    renderWithProviders(<AgencesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Créer une agence/ }));
+    const dialog = await screen.findByRole('dialog');
+    const code = within(dialog).getByLabelText(/Code agence/);
+    const name = within(dialog).getByLabelText(/^Nom/);
+    fireEvent.change(name, { target: { value: 'SAA El Eulma' } });
+    fireEvent.change(code, { target: { value: 'ag-19-01' } });
+    expect(await within(dialog).findByText(/déjà utilisé dans votre compagnie/)).toBeInTheDocument();
+    const save = within(dialog).getByRole('button', { name: /Enregistrer/ });
+    expect(save).toBeDisabled();
+    fireEvent.change(code, { target: { value: 'AG-19-02' } });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ companyId: SAA.id, code: 'AG-19-02', name: 'SAA El Eulma' });
+  });
+
+  it('retour client 29/11 : formulaire simple (ni niveau, ni rattachement, ni responsable, ni note), envoi type AG sans parent', async () => {
+    const posted: unknown[] = [];
+    route(ME_CORRESPONDANT, posted);
+    renderWithProviders(<AgencesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Créer une agence/ }));
+    const dialog = await screen.findByRole('dialog');
+    // Champs restants : code, nom, wilaya, téléphone, e-mail, adresse (compagnie imposée, non affichée).
+    for (const label of [/Code agence/, /^Nom/, 'Wilaya', 'Téléphone', 'E-mail', 'Adresse']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Compagnie')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('Niveau dans l’organisation')).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Rattachement')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Position/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Responsable')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/une seule Direction générale/)).not.toBeInTheDocument();
+    // Bouton « Enregistrer » du design system (arrondi, comme « Créer une agence »).
+    const save = within(dialog).getByRole('button', { name: /Enregistrer/ });
+    expect(save).toHaveClass('btn-primary');
+
+    fireEvent.change(within(dialog).getByLabelText(/Code agence/), { target: { value: '0444' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Nom/), { target: { value: 'SAA Bordj' } });
+    fireEvent.change(within(dialog).getByLabelText('Téléphone'), { target: { value: '035 00 00 00' } });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({ companyId: SAA.id, code: '0444', name: 'SAA Bordj', type: 'AG', phone: '035 00 00 00' });
+  });
+
+  it('sans le privilège refedit : pas de bouton', async () => {
+    route({ ...ME_CORRESPONDANT, privileges: ['accountCreate', 'synth'] });
+    renderWithProviders(<AgencesPage />);
+    await screen.findByText('SAA Sétif');
+    expect(screen.queryByRole('button', { name: /Créer une agence/ })).not.toBeInTheDocument();
+  });
+});

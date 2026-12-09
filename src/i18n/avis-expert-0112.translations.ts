@@ -1,0 +1,172 @@
+/**
+ * Avis expert 01/12 : trois décisions de l'expert métier.
+ *  1. Bloc « Parties au sinistre » de la fiche « Dossiers IDA », agences A/B d'une ligne entre deux agences d'une
+ *     même compagnie ;
+ *  2. Mutation d'un compte « Agence » vers une autre agence de la compagnie par le compte « Compagnie » (motif exigé) ;
+ *  3. Volet B : la partie B présente sa propre demande d'indemnisation sur le dossier de A (responsabilité partagée),
+ *     et part de A retenue (client 06/12 : plus de solde net indicatif). Client 06/12 : la demande de B se présente avec le widget de la partie
+ *     déclarante (clés `matching.recoursDraft.*`), plus d'objet de l'opposition.
+ *
+ * Bloc séparé de `translations.ts` (fusionné dans ses trois dictionnaires), mêmes règles que le dictionnaire
+ * principal (garde-fou `translations.guard.test.ts`) : ni tiret cadratin, ni article ou annexe numérotés.
+ */
+export const AVIS_0112_FR = {
+  // 1. Parties au sinistre
+  'matching.parties.title': 'Parties au sinistre',
+  'matching.parties.a': 'Partie A',
+  'matching.parties.b': 'Partie B',
+  'matching.parties.you': 'Votre côté',
+  'matching.parties.assure': 'Assuré',
+  'matching.parties.police': 'N° de police',
+  'matching.parties.plate': 'Immatriculation',
+  'matching.parties.insurer': 'Assureur',
+  'matching.parties.agency': 'Agence',
+  'matching.parties.canal': 'Canal de déclaration',
+  'matching.parties.declaredByA': 'Déclaré par la partie A',
+  'matching.parties.confirmed': 'Dossier confirmé par la partie B',
+  'matching.parties.unconfirmed': 'En attente de confirmation par la partie B',
+  'matching.agencies.a': 'Agence A : {code}',
+  'matching.agencies.b': 'Agence B : {code}',
+  'matching.agencies.aria': 'Agences de la même compagnie',
+
+  // 2. Mutation d'un compte « Agence »
+  'params.users.detail.motif': 'Motif de la mutation',
+  'params.users.detail.motif.hint': 'Le compte sera rattaché à la nouvelle agence ; ses sessions ouvertes seront fermées.',
+  'params.users.detail.err.motif': 'Saisissez le motif de la mutation.',
+  'params.users.detail.agency.transferHint': 'Mutation vers une autre agence ou succursale de la compagnie (jamais la Direction générale).',
+  'params.users.detail.agency.selfLocked': 'Votre propre agence se modifie par l’administration de la place.',
+  'params.users.detail.transferred': 'Compte rattaché à l’agence {code} : ses sessions ouvertes ont été fermées.',
+  'error.code.MOTIF_MUTATION_REQUIS': 'Indiquez le motif de la mutation du compte vers une autre agence.',
+  'error.code.AGENCE_INCONNUE': 'Cette agence n’existe pas dans le référentiel de la compagnie.',
+  'error.code.AGENCE_DG_INTERDITE': 'Un compte « Agence » ne peut pas être rattaché à la Direction générale : choisissez une agence ou une succursale.',
+  'error.code.MUTATION_AGENCE_ORPHELINE':
+    'Mutation impossible : l’agence d’origine n’aurait plus aucun compte actif alors qu’elle a des dossiers en cours avec un délai qui court ({recours} recours, {matching} dossiers à confirmer, {rectifications} rectifications). Créez ou activez d’abord un autre compte pour cette agence.',
+  'error.code.DERNIER_COMPTE_COMPAGNIE': 'C’est le dernier compte « Compagnie » actif de la compagnie : il ne peut être ni suspendu ni modifié ainsi.',
+  'error.code.CHAMP_RESERVE_ADMIN': 'Ce champ se modifie par l’administration de la place.',
+
+  // 3. Volet B : demande de la partie B sur le dossier de A
+  'voletB.recours.tag': 'Demande de la partie B',
+  'matching.recoursDraft.amountHint.free': 'Montant réclamé, tel que vous le saisissez (deux décimales au plus).',
+  'exchanges.crossed.sameClaim': 'Même dossier',
+  'exchanges.dispute.suspended': 'Demande suspendue : litige commun sur la responsabilité en cours (demande liée {ref}).',
+  'exchanges.dispute.lead': 'Litige commun sur la responsabilité : cette demande porte le litige des deux demandes (demande liée {ref}).',
+  'exchanges.dispute.released': 'Litige commun sur la responsabilité tranché : part de responsabilité de A retenue {pct} %.',
+  'exchanges.dispute.releasedNoPct': 'Litige commun sur la responsabilité tranché.',
+  'exchanges.decidedShare.label': 'Part de responsabilité de A retenue (%)',
+  'exchanges.decidedShare.hint': 'Facultatif : fixe la répartition unique du litige commun, pour information ; les montants saisis restent inchangés.',
+  'exchanges.decidedShare.invalid': 'Saisissez un pourcentage entre 0 et 100.',
+  'error.code.DOSSIER_NON_CONFIRME': 'Le dossier doit d’abord être confirmé par la partie B.',
+  'error.code.PART_A_NULLE': 'La part de responsabilité de A est nulle : aucune demande de la partie B n’est possible.',
+  'error.code.PART_RESPONSABILITE_INCONNUE': 'La part de responsabilité de A n’est pas encore connue (barème du dossier à renseigner).',
+  'error.code.NON_PARTIE_ADVERSE': 'Seule la partie adverse désignée du dossier peut présenter cette demande.',
+  'error.code.DOSSIER_HORS_IDA': 'Ce dossier est hors convention IDA.',
+  'error.code.ACTE_RESERVE_AGENCE': 'Cet acte est réservé à l’agence concernée, pas au compte « Compagnie ».',
+  'error.code.RECOURS_SUSPENDU_LITIGE_COMMUN': 'Demande suspendue : un litige commun sur la responsabilité est en cours sur la demande liée.',
+  'error.code.PART_DECIDEE_INVALIDE': 'La part de responsabilité de A retenue doit être comprise entre 0 et 100 %.',
+} as const;
+
+type Avis0112Key = keyof typeof AVIS_0112_FR;
+
+export const AVIS_0112_AR: Record<Avis0112Key, string> = {
+  'matching.parties.title': 'أطراف الحادث',
+  'matching.parties.a': 'الطرف أ',
+  'matching.parties.b': 'الطرف ب',
+  'matching.parties.you': 'جهتكم',
+  'matching.parties.assure': 'المؤمَّن له',
+  'matching.parties.police': 'رقم وثيقة التأمين',
+  'matching.parties.plate': 'رقم التسجيل',
+  'matching.parties.insurer': 'المؤمِّن',
+  'matching.parties.agency': 'الوكالة',
+  'matching.parties.canal': 'قناة التصريح',
+  'matching.parties.declaredByA': 'مصرَّح به من الطرف أ',
+  'matching.parties.confirmed': 'ملف مؤكَّد من الطرف ب',
+  'matching.parties.unconfirmed': 'في انتظار تأكيد الطرف ب',
+  'matching.agencies.a': 'الوكالة أ: {code}',
+  'matching.agencies.b': 'الوكالة ب: {code}',
+  'matching.agencies.aria': 'وكالات الشركة نفسها',
+
+  'params.users.detail.motif': 'سبب النقل',
+  'params.users.detail.motif.hint': 'سيُلحق الحساب بالوكالة الجديدة وتُغلق جلساته المفتوحة.',
+  'params.users.detail.err.motif': 'أدخلوا سبب النقل.',
+  'params.users.detail.agency.transferHint': 'نقل إلى وكالة أو فرع آخر للشركة (وليس المديرية العامة أبدًا).',
+  'params.users.detail.agency.selfLocked': 'تُعدَّل وكالتكم من طرف إدارة الساحة.',
+  'params.users.detail.transferred': 'أُلحق الحساب بالوكالة {code}: أُغلقت جلساته المفتوحة.',
+  'error.code.MOTIF_MUTATION_REQUIS': 'أدخلوا سبب نقل الحساب إلى وكالة أخرى.',
+  'error.code.AGENCE_INCONNUE': 'هذه الوكالة غير موجودة في مرجع الشركة.',
+  'error.code.AGENCE_DG_INTERDITE': 'لا يمكن إلحاق حساب «وكالة» بالمديرية العامة: اختاروا وكالة أو فرعًا.',
+  'error.code.MUTATION_AGENCE_ORPHELINE':
+    'النقل غير ممكن: لن يبقى للوكالة الأصلية أي حساب نشط بينما لديها ملفات جارية بآجال سارية ({recours} رجوع، {matching} ملفات للتأكيد، {rectifications} تصحيحات). أنشئوا أو فعّلوا أولًا حسابًا آخر لهذه الوكالة.',
+  'error.code.DERNIER_COMPTE_COMPAGNIE': 'هذا آخر حساب «شركة» نشط للشركة: لا يمكن تعليقه ولا تعديله بهذا الشكل.',
+  'error.code.CHAMP_RESERVE_ADMIN': 'يُعدَّل هذا الحقل من طرف إدارة الساحة.',
+
+  'voletB.recours.tag': 'طلب الطرف ب',
+  'matching.recoursDraft.amountHint.free': 'المبلغ المطالَب به، كما تُدخلونه (رقمان عشريان على الأكثر).',
+  'exchanges.crossed.sameClaim': 'الملف نفسه',
+  'exchanges.dispute.suspended': 'طلب معلَّق: نزاع مشترك حول المسؤولية جارٍ (الطلب المرتبط {ref}).',
+  'exchanges.dispute.lead': 'نزاع مشترك حول المسؤولية: هذا الطلب يحمل نزاع الطلبين (الطلب المرتبط {ref}).',
+  'exchanges.dispute.released': 'فُصل في النزاع المشترك حول المسؤولية: حصة مسؤولية الطرف أ المعتمدة {pct} %.',
+  'exchanges.dispute.releasedNoPct': 'فُصل في النزاع المشترك حول المسؤولية.',
+  'exchanges.decidedShare.label': 'حصة مسؤولية الطرف أ المعتمدة (%)',
+  'exchanges.decidedShare.hint': 'اختياري: يحدّد التوزيع الوحيد للنزاع المشترك، على سبيل الإعلام؛ وتبقى المبالغ المُدخلة دون تغيير.',
+  'exchanges.decidedShare.invalid': 'أدخلوا نسبة بين 0 و100.',
+  'error.code.DOSSIER_NON_CONFIRME': 'يجب أولًا أن يؤكد الطرف ب الملف.',
+  'error.code.PART_A_NULLE': 'حصة مسؤولية الطرف أ منعدمة: لا يمكن للطرف ب تقديم أي طلب.',
+  'error.code.PART_RESPONSABILITE_INCONNUE': 'حصة مسؤولية الطرف أ غير معروفة بعد (يجب تحديد جدول الملف).',
+  'error.code.NON_PARTIE_ADVERSE': 'وحده الطرف الخصم المعيَّن في الملف يمكنه تقديم هذا الطلب.',
+  'error.code.DOSSIER_HORS_IDA': 'هذا الملف خارج اتفاقية IDA.',
+  'error.code.ACTE_RESERVE_AGENCE': 'هذا الإجراء محجوز للوكالة المعنية، وليس لحساب «الشركة».',
+  'error.code.RECOURS_SUSPENDU_LITIGE_COMMUN': 'طلب معلَّق: نزاع مشترك حول المسؤولية جارٍ على الطلب المرتبط.',
+  'error.code.PART_DECIDEE_INVALIDE': 'يجب أن تكون حصة مسؤولية الطرف أ المعتمدة بين 0 و100 %.',
+};
+
+export const AVIS_0112_EN: Record<Avis0112Key, string> = {
+  'matching.parties.title': 'Parties to the accident',
+  'matching.parties.a': 'Party A',
+  'matching.parties.b': 'Party B',
+  'matching.parties.you': 'Your side',
+  'matching.parties.assure': 'Insured',
+  'matching.parties.police': 'Policy no.',
+  'matching.parties.plate': 'Registration',
+  'matching.parties.insurer': 'Insurer',
+  'matching.parties.agency': 'Agency',
+  'matching.parties.canal': 'Reporting channel',
+  'matching.parties.declaredByA': 'Reported by party A',
+  'matching.parties.confirmed': 'Case confirmed by party B',
+  'matching.parties.unconfirmed': 'Awaiting confirmation by party B',
+  'matching.agencies.a': 'Agency A: {code}',
+  'matching.agencies.b': 'Agency B: {code}',
+  'matching.agencies.aria': 'Agencies of the same company',
+
+  'params.users.detail.motif': 'Reason for the transfer',
+  'params.users.detail.motif.hint': 'The account will be attached to the new agency; its open sessions will be closed.',
+  'params.users.detail.err.motif': 'Enter the reason for the transfer.',
+  'params.users.detail.agency.transferHint': 'Transfer to another agency or branch of the company (never the head office).',
+  'params.users.detail.agency.selfLocked': 'Your own agency is changed by the marketplace administration.',
+  'params.users.detail.transferred': 'Account attached to agency {code}: its open sessions have been closed.',
+  'error.code.MOTIF_MUTATION_REQUIS': 'Enter the reason for transferring the account to another agency.',
+  'error.code.AGENCE_INCONNUE': 'This agency does not exist in the company’s directory.',
+  'error.code.AGENCE_DG_INTERDITE': 'An “Agency” account cannot be attached to the head office: choose an agency or a branch.',
+  'error.code.MUTATION_AGENCE_ORPHELINE':
+    'Transfer not possible: the original agency would have no active account left while it has open cases with a running deadline ({recours} recourses, {matching} cases to confirm, {rectifications} corrections). First create or activate another account for that agency.',
+  'error.code.DERNIER_COMPTE_COMPAGNIE': 'This is the company’s last active “Company” account: it cannot be suspended or changed this way.',
+  'error.code.CHAMP_RESERVE_ADMIN': 'This field is changed by the marketplace administration.',
+
+  'voletB.recours.tag': 'Party B’s claim',
+  'matching.recoursDraft.amountHint.free': 'Amount claimed, exactly as you enter it (two decimals at most).',
+  'exchanges.crossed.sameClaim': 'Same case',
+  'exchanges.dispute.suspended': 'Claim suspended: a joint dispute on liability is in progress (linked claim {ref}).',
+  'exchanges.dispute.lead': 'Joint dispute on liability: this claim carries the dispute for both claims (linked claim {ref}).',
+  'exchanges.dispute.released': 'Joint dispute on liability settled: party A’s share of liability retained {pct} %.',
+  'exchanges.dispute.releasedNoPct': 'Joint dispute on liability settled.',
+  'exchanges.decidedShare.label': 'Party A’s share of liability retained (%)',
+  'exchanges.decidedShare.hint': 'Optional: sets the single split of the joint dispute, for information; the amounts entered stay unchanged.',
+  'exchanges.decidedShare.invalid': 'Enter a percentage between 0 and 100.',
+  'error.code.DOSSIER_NON_CONFIRME': 'The case must first be confirmed by party B.',
+  'error.code.PART_A_NULLE': 'Party A’s share of liability is zero: party B cannot submit a claim.',
+  'error.code.PART_RESPONSABILITE_INCONNUE': 'Party A’s share of liability is not known yet (the case’s scale must be filled in).',
+  'error.code.NON_PARTIE_ADVERSE': 'Only the designated opposing party of the case can submit this claim.',
+  'error.code.DOSSIER_HORS_IDA': 'This case is outside the IDA agreement.',
+  'error.code.ACTE_RESERVE_AGENCE': 'This action is reserved for the agency concerned, not for the “Company” account.',
+  'error.code.RECOURS_SUSPENDU_LITIGE_COMMUN': 'Claim suspended: a joint dispute on liability is in progress on the linked claim.',
+  'error.code.PART_DECIDEE_INVALIDE': 'Party A’s retained share of liability must be between 0 and 100 %.',
+};

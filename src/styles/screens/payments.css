@@ -1,0 +1,108 @@
+/* Suivi du paiement des assurés — retour client 2026-11-11 (avis UI/UX). Tokens existants uniquement. */
+
+.py-toolbar {
+  display: flex;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.py-screen td .tag {
+  white-space: nowrap;
+}
+
+.py-client {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.py-link {
+  color: var(--k-pri);
+  text-decoration: none;
+}
+
+.py-link:hover {
+  text-decoration: underline;
+}
+
+.py-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  font-size: var(--k-fs-xs);
+}
+
+/* Paiement en retard : liseré rouge (propriété logique, correcte en RTL) + fond teinté ; le texte reste lisible. */
+.py-screen tr.py-late td {
+  background: color-mix(in srgb, var(--ko-soft) 55%, var(--paper));
+}
+
+.py-screen tr.py-late:hover td {
+  background: var(--ko-soft);
+}
+
+.py-screen tr.py-late td:first-child {
+  border-inline-start: 3px solid var(--ko);
+}
+
+.py-paid {
+  color: var(--ink-2);
+  white-space: nowrap;
+  font-size: var(--k-fs-s);
+}
+
+.py-paid-late {
+  color: var(--ko);
+  font-weight: 600;
+}
+
+.py-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.py-recap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 12px;
+  background: var(--paper-2);
+  border-radius: var(--k-r-s);
+}
+
+.py-recap dt {
+  font-size: var(--k-fs-xs);
+  color: var(--ink-3);
+}
+
+.py-recap dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.py-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--k-fs-s);
+  color: var(--ink-2);
+}
+
+.py-field textarea {
+  font: inherit;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-s);
+  background: var(--paper);
+  color: var(--ink);
+  resize: vertical;
+}

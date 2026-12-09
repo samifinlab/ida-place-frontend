@@ -1,0 +1,14 @@
+/node_modules
+/.next/
+/out/
+.env*.local
+.env
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+# Régénéré automatiquement par `next dev` à chaque lancement — pas du contenu projet.
+AGENTS.md
+
+# BFF compilé (npm run build:bff)
+/bff/dist/

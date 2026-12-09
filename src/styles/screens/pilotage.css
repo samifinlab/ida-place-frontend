@@ -1,0 +1,65 @@
+/* Écran Pilotage (revue UX + métier 2026-10-27) — réutilise les classes `.st-*` de /stats
+   (sheet/card/empty/hbars/foot) ; seules les classes propres à cet écran sont ici. */
+
+.pi-dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.pi-dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pi-dl dt {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.pi-dl dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pi-subhead {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin: 0 0 8px;
+}
+
+.pi-global {
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.pi-wilaya-list {
+  margin: 0 0 8px;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pi-wilaya-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pi-see-more {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--k-pri);
+}
+
+.pi-scope-note {
+  margin-bottom: 14px;
+}

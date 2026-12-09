@@ -1,0 +1,1366 @@
+/*
+ * Fiche dossier en page entière (`/dossiers/[id]`) et fenêtre « Rectifier le dossier »
+ * (retour client 2026-11-17, maquettes `dossier-detail.png`, `rectifier-avec-recours.png`,
+ * `rectifier-sans-recours.png`). Jetons de `tokens.css` uniquement (charte fixe), propriétés
+ * logiques pour l'arabe (RTL).
+ */
+
+/* ===================== Page ===================== */
+
+.dd-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Fond gris de la maquette sous les cartes blanches (portée limitée à cette page). */
+.content:has(.dd-screen) {
+  background: var(--paper-2);
+  border-start-end-radius: 28px;
+}
+
+@media (max-width: 860px) {
+  .content:has(.dd-screen) {
+    border-start-start-radius: 20px;
+    border-start-end-radius: 20px;
+  }
+}
+
+.dd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--k-pri);
+  text-decoration: none;
+}
+
+.dd-back:hover {
+  text-decoration: underline;
+}
+
+.dd-back:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+[dir='rtl'] .dd-back svg,
+[dir='rtl'] .dd-amount-arrow,
+[dir='rtl'] .rect-field-arrow {
+  transform: scaleX(-1);
+}
+
+.dd-screen > .note {
+  margin: 0;
+}
+
+.dd-note-title {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.dd-muted {
+  color: var(--ink-3);
+}
+
+.dd-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* --- Cartes blanches arrondies (même famille que la fiche recours) --- */
+.dd-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  padding: 24px;
+  min-width: 0;
+}
+
+.dd-card-title {
+  margin: 0 0 18px;
+  font-family: var(--f-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.dd-card-sub {
+  margin: -14px 0 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* --- Carte d'en-tête --- */
+.dd-head-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dd-head-id {
+  min-width: 0;
+}
+
+.dd-kicker {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.dd-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dd-title-pending {
+  font-size: 24px;
+}
+
+.dd-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dd-pills .tag {
+  font-size: 13px;
+  padding: 3px 10px;
+}
+
+.dd-meta {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.btn-outline.dd-rectify {
+  flex: none;
+  height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+.dd-head .note {
+  margin: 18px 0 0;
+}
+
+/* Montant estimé → montant expertisé (mis en avant) · écart */
+.dd-amounts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dd-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.dd-amount-arrow {
+  align-self: center;
+  color: var(--ink-2);
+}
+
+.dd-amount-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.dd-amount-value {
+  font-family: var(--f-display);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dd-amount-hint {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dd-amount-main {
+  background: color-mix(in srgb, var(--k-pri) 10%, var(--paper));
+  border-color: var(--k-pri);
+}
+
+.dd-amount-main .dd-amount-label {
+  font-weight: 600;
+  color: var(--k-pri);
+}
+
+.dd-amount-main .dd-amount-value {
+  font-size: 29px;
+  font-weight: 700;
+}
+
+.dd-amount-main .dd-amount-hint {
+  color: var(--k-pri);
+}
+
+/* --- Deux colonnes --- */
+.dd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 20px;
+  align-items: start;
+}
+
+.dd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Parties et responsabilité : tableau Assuré déclarant / Tiers */
+.dd-table-wrap {
+  overflow-x: auto;
+}
+
+.dd-parties {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.dd-parties th,
+.dd-parties td {
+  padding: 12px 0;
+  padding-inline-end: 12px;
+  text-align: start;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dd-parties tbody tr:last-child th,
+.dd-parties tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dd-parties thead th {
+  width: 33%;
+  padding-top: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dd-parties thead td {
+  width: 34%;
+  padding-top: 0;
+}
+
+.dd-parties tbody th {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.dd-parties td {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dd-parties td strong {
+  font-weight: 600;
+}
+
+.dd-parties .mono {
+  font-size: 13px;
+}
+
+.dd-parties .dd-strong td {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.dd-agency-select {
+  width: 100%;
+  max-width: 240px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Accident : grille de 3 colonnes */
+.dd-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
+  margin: 0;
+}
+
+.dd-facts dt {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dd-facts dd {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+/* Éligibilité IDA : libellé à gauche, valeur à droite */
+.dd-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.dd-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dd-rows dt {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.dd-rows dd {
+  margin: 0;
+  font-size: 14px;
+  text-align: end;
+  color: var(--ink);
+}
+
+/* Historique des versions */
+.dd-versions {
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-version {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.dd-version:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.dd-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dd-version-at {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.dd-version-changes {
+  margin-bottom: 10px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 960px) {
+  .dd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .dd-card {
+    padding: 18px 16px;
+  }
+
+  .dd-head-top {
+    flex-direction: column;
+  }
+
+  .dd-title {
+    font-size: 23px;
+  }
+
+  .dd-amounts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dd-amount-arrow {
+    transform: rotate(90deg);
+  }
+
+  [dir='rtl'] .dd-amount-arrow {
+    transform: rotate(90deg);
+  }
+
+  .dd-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dd-parties {
+    font-size: 13px;
+  }
+
+  .dd-parties .dd-strong td {
+    font-size: 15px;
+  }
+}
+
+/* ===================== Fenêtre « Rectifier le dossier » ===================== */
+
+/* Le `Modal` partagé garde son comportement (Échap, overlay, `role="dialog"`) ; sa barre de titre
+   standard est remplacée par l'en-tête de la maquette (titre, « i », n° e-constat, fermer). Même
+   procédé que `.dlg:has(.cd-steps)` (fenêtre « Créer un dossier »). */
+.dlg:has(.rect-modal) {
+  max-width: 720px;
+  border-radius: 24px;
+}
+
+.dlg:has(.rect-modal) > .dlg-head {
+  display: none;
+}
+
+.dlg:has(.rect-modal) > .dlg-body {
+  padding: 0;
+}
+
+.dlg:has(.rect-modal) > .dlg-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  gap: 10px;
+  padding: 18px 28px 24px;
+  background: var(--paper);
+}
+
+.dlg:has(.rect-modal) > .dlg-foot .btn-outline,
+.dlg:has(.rect-modal) > .dlg-foot .btn-primary {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+.rect-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.rect-modal-heading {
+  min-width: 0;
+}
+
+.rect-modal-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rect-modal-titlerow h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rect-modal-titlerow .info-tip-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--k-pri);
+}
+
+.rect-modal-titlerow .info-tip-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rect-modal-titlerow .info-tip-pop {
+  max-width: min(440px, 72vw);
+  white-space: pre-line;
+  font-weight: 400;
+}
+
+.rect-modal-ref {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.rect-modal-close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.rect-modal-close:hover {
+  background: var(--paper-2);
+}
+
+.rect-modal-close:focus-visible,
+.rect-field-remove:focus-visible,
+.rect-add select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.rect-modal-body {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px 8px;
+}
+
+.rect-modal-body > .note {
+  margin: 0 0 16px;
+}
+
+/* Encadré orangé (recours ouvert ou réglé) et encadré gris (identité non rectifiable) */
+.rect-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.rect-callout > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.rect-callout p {
+  margin: 0;
+}
+
+.rect-callout-title {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rect-callout ul {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+}
+
+.rect-callout li {
+  margin: 4px 0;
+}
+
+.rect-callout li strong {
+  font-weight: 600;
+}
+
+.rect-callout-warn {
+  border: 1px solid color-mix(in srgb, var(--warn) 25%, var(--paper));
+  background: color-mix(in srgb, var(--warn) 10%, var(--paper));
+  color: color-mix(in srgb, var(--warn) 30%, var(--ink));
+}
+
+.rect-callout-lock {
+  background: var(--paper-2);
+  color: var(--ink-2);
+}
+
+.rect-callout-lock .rect-callout-title {
+  color: var(--ink);
+}
+
+.rect-callout-lock p + p {
+  margin-top: 4px;
+}
+
+.rect-callout + .rect-section-head {
+  margin-top: 12px;
+}
+
+/* « Champs à rectifier » + compteur */
+.rect-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.rect-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rect-count {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rect-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rect-section-head + .rect-hint {
+  margin: 0 0 12px;
+}
+
+/* Carte d'un champ : valeur actuelle → nouvelle valeur */
+.rect-field {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.rect-field-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rect-field-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rect-field-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.rect-field-remove:hover {
+  background: var(--paper-2);
+  color: var(--ko);
+}
+
+.rect-field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.rect-field-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rect-field-label {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rect-field-arrow {
+  margin-bottom: 14px;
+  color: var(--ink-2);
+}
+
+.rect-current {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+.rect-current-unknown {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.rect-input {
+  position: relative;
+  display: block;
+}
+
+.rect-field-col select,
+.rect-input input,
+.rect-control select,
+.rect-control textarea,
+.rect-control input[type='file'] {
+  width: 100%;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.rect-field-col select,
+.rect-input input,
+.rect-control select {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.rect-input-unit input {
+  padding-inline-end: 46px;
+}
+
+.rect-input-suffix {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 14px;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.rect-input input::placeholder {
+  color: var(--ink-3);
+}
+
+.rect-field-col select:focus,
+.rect-input input:focus,
+.rect-control select:focus,
+.rect-control textarea:focus {
+  outline: none;
+  border-color: var(--k-pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-pri) 18%, transparent);
+}
+
+/* « + Ajouter un champ » : liste native habillée en bouton pointillé */
+.rect-add {
+  position: relative;
+  align-self: flex-start;
+  margin-bottom: 26px;
+  color: var(--k-pri);
+}
+
+.rect-add-icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 18px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.rect-add select {
+  height: 44px;
+  padding: 0 20px;
+  padding-inline-start: 41px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+  color: var(--k-pri);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+  /* Largeur du libellé affiché, pas de l'option la plus longue de la liste. */
+  field-sizing: content;
+  max-width: 100%;
+}
+
+.rect-add select:hover {
+  background: color-mix(in srgb, var(--k-pri) 6%, var(--paper));
+}
+
+.rect-add select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rect-add select option,
+.rect-add select optgroup {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.rect-add select optgroup {
+  font-weight: 600;
+}
+
+.rect-hint + .rect-control,
+.rect-field + .rect-hint {
+  margin-top: -14px;
+}
+
+/* Motif, explication, pièce justificative */
+.rect-control {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 22px;
+}
+
+.rect-control > label {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rect-label-soft {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.rect-control textarea {
+  min-height: 84px;
+  padding: 10px 14px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.rect-control textarea[aria-invalid='true'],
+.rect-control select[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.rect-doc-row {
+  display: flex;
+  gap: 10px;
+}
+
+.rect-doc-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-outline.rect-doc-upload {
+  flex: none;
+  height: 46px;
+  padding: 0 18px;
+}
+
+.rect-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 12px;
+}
+
+.rect-upload .rect-control {
+  flex: 1 1 220px;
+  margin-bottom: 0;
+}
+
+.rect-upload .rect-control > label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.rect-control input[type='file'] {
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.rect-upload .btn-primary {
+  height: 46px;
+}
+
+.rect-modal-body > .note.warn[role='status'] {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 600px) {
+  .rect-modal-head {
+    padding: 18px 18px 16px;
+  }
+
+  .rect-modal-body {
+    padding: 18px 18px 4px;
+  }
+
+  .dlg:has(.rect-modal) > .dlg-foot {
+    padding: 14px 18px 18px;
+  }
+
+  .rect-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .rect-field-arrow {
+    margin: 0 auto;
+    transform: rotate(90deg);
+  }
+
+  [dir='rtl'] .rect-field-arrow {
+    transform: rotate(90deg);
+  }
+
+  .rect-doc-row {
+    flex-direction: column;
+  }
+}
+
+/* Envoi en cours : « Rectifier », « Annuler » et la croix restent inactifs jusqu'à l'issue. */
+.btn-outline.dd-rectify:disabled,
+.dlg:has(.rect-modal) > .dlg-foot .btn-outline:disabled,
+.rect-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rect-upload-limits {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* --- Éligibilité IDA (retours 23/11, maquette « Détail du dossier ») --- */
+.dd-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.dd-card-head .dd-card-title {
+  margin: 0;
+}
+
+.dd-elig-alert {
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.dd-elig-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dd-elig-list > li {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dd-elig-n {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dd-elig-body {
+  min-width: 0;
+}
+
+.dd-elig-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.dd-elig-art {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.dd-elig-hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.dd-elig-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.dd-elig-pieces > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.dd-elig-bareme {
+  margin-top: 14px;
+}
+
+.dd-elig-bareme dt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* --- Historique des versions en frise (retours 23/11, maquette « Détail du dossier ») --- */
+.dd-tl-count {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.dd-tl {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dd-tl-item {
+  position: relative;
+  padding: 0 0 12px 24px;
+}
+
+/* Trait vertical de la frise, d'un point au suivant. */
+.dd-tl-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 5px;
+  top: 18px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--rule-strong);
+}
+
+.dd-tl-item.initial {
+  padding-bottom: 0;
+}
+
+.dd-tl-item.initial::before {
+  display: none;
+}
+
+.dd-tl-dot {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 15px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.dd-tl-item.current .dd-tl-dot {
+  border-color: var(--k-pri);
+  background: var(--k-pri);
+}
+
+.dd-tl-item.initial .dd-tl-dot {
+  top: 4px;
+  border-color: var(--rule-strong);
+  background: var(--rule-strong);
+}
+
+.dd-tl-card {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.dd-tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.dd-tl-head:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: -2px;
+}
+
+.dd-tl-summary {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.dd-tl-at {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.dd-tl-chev {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.15s ease;
+}
+
+.dd-tl-head[aria-expanded='true'] .dd-tl-chev {
+  transform: rotate(180deg);
+}
+
+.dd-tl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.dd-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dd-diff > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--paper-2);
+  font-size: 13px;
+}
+
+.dd-diff-field {
+  color: var(--ink-2);
+}
+
+.dd-diff-values {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+}
+
+.dd-diff-before,
+.dd-diff-after {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+
+.dd-diff-before {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.dd-diff-after {
+  background: var(--ok-soft);
+  color: var(--ok);
+  text-decoration: none;
+}
+
+.dd-tl-core {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.dd-tl-core dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.dd-tl-core dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dd-tl-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dd-tl-who small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.dd-tl-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--k-head);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.dd-tl-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.dd-tl-extras {
+  margin: 0;
+}
+
+.dd-tl-initial {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.dd-tl-initial strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .dd-tl-core {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Avis expert 06/12 : demande classée sans suite par la Commission (affaire, motif, PV signé, montant non dû). */
+.dd-classement {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dd-classement .dd-card-title {
+  margin-bottom: 0;
+}
+
+.dd-classement-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.dd-classement-side {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.dd-classement-item s {
+  color: var(--ink-2);
+}
+
+.dd-classement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dd-classement .note {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .dd-classement .dd-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

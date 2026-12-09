@@ -1,0 +1,96 @@
+/**
+ * Avis de l'expert métier 30/11 (validé par le client) : la partie B désignée confirme ou conteste le dossier
+ * unique de A, les cas proches sont signalés à la création, et la fiche de A ne lui montre que ce que son étape
+ * autorise (« Non communiqué » sinon).
+ *
+ * Bloc séparé de `translations.ts` (fusionné dans ses trois dictionnaires), mêmes règles que le dictionnaire
+ * principal (garde-fou `translations.guard.test.ts`) : ni tiret cadratin, ni article ou annexe numérotés.
+ */
+export const ADVERSE_FR = {
+  'common.withheld': 'Non communiqué',
+  'adverseCheck.near': 'Un dossier proche existe : {reference} déclaré par {by} ; vérifiez qu’il ne s’agit pas du même accident.',
+  'adverseCheck.near.hint': 'Ce signalement ne bloque pas la création du dossier.',
+  'adverseCheck.near.open': 'Ouvrir ce dossier',
+  'import.warning.DOSSIER_PROCHE': 'Dossier proche',
+  'matching.adverse.title': 'Dossier déclaré par {company} vous désignant comme partie adverse',
+  'matching.adverse.hint': 'Vous ne créez pas de second dossier : confirmez celui-ci s’il s’agit bien de votre assuré et de cet accident, ou opposez-vous en indiquant le motif. La confirmation n’ouvre aucun délai et n’engage aucun recours.',
+  'matching.adverse.confirm': 'Confirmer',
+  'matching.adverse.object': 'S’opposer',
+  'matching.adverse.send': 'Envoyer',
+  'matching.adverse.motif': 'Motif de l’opposition',
+  'matching.adverse.motif.placeholder': 'Choisir un motif',
+  'matching.adverse.precision': 'Précision',
+  'matching.adverse.precision.required': 'Précision (obligatoire pour ce motif)',
+  'matching.adverse.motifMissing': 'Choisissez un motif d’opposition.',
+  'matching.adverse.precisionMissing': 'Ce motif doit être précisé par écrit.',
+  'matching.adverse.toast.confirmed': 'Dossier confirmé.',
+  'matching.adverse.toast.objected': 'Opposition enregistrée.',
+  'matching.withheld.note': 'Le barème, les taux et les montants de l’autre compagnie ne vous sont communiqués qu’une fois un recours ouvert contre vous.',
+  'dossiers.detail.withheld': 'Vous êtes la partie adverse de ce dossier : le barème, les taux de responsabilité et les montants ne vous sont communiqués qu’une fois un recours ouvert contre votre compagnie ; les données personnelles de l’assuré ne le sont jamais.',
+  'dossiers.detail.field.lieuAccident': 'Lieu de l’accident',
+  'dossiers.detail.parties.validity': 'Validité de la police',
+  'dossiers.detail.attachments.adverse': 'Vous voyez le constat amiable ; le rapport d’expertise, le procès-verbal de police ou de gendarmerie et les témoignages vous sont communiqués une fois un recours ouvert contre votre compagnie.',
+  'error.code.MOTIF_OPPOSITION_REQUIS': 'L’opposition doit être motivée : choisissez un motif d’opposition.',
+  'error.code.MOTIF_PRECISION_REQUISE': 'Ce motif d’opposition doit être précisé par écrit.',
+  'error.code.ACTION_NON_PERMISE': 'En tant que partie adverse désignée, vous pouvez seulement confirmer ce dossier ou vous y opposer.',
+} as const;
+
+type AdverseKey = keyof typeof ADVERSE_FR;
+
+export const ADVERSE_AR: Record<AdverseKey, string> = {
+  'common.withheld': 'غير مُبلَّغ',
+  'adverseCheck.near': 'يوجد ملف مشابه: {reference} صرّح به {by}؛ تحقّقوا من أنه ليس الحادث نفسه.',
+  'adverseCheck.near.hint': 'هذا التنبيه لا يمنع إنشاء الملف.',
+  'adverseCheck.near.open': 'فتح هذا الملف',
+  'import.warning.DOSSIER_PROCHE': 'ملف مشابه',
+  'matching.adverse.title': 'ملف صرّحت به {company} يعيّنكم طرفًا خصمًا',
+  'matching.adverse.hint': 'لا تُنشئون ملفًا ثانيًا: أكّدوا هذا الملف إن تعلّق فعلًا بمؤمَّنكم وبهذا الحادث، أو اعترضوا عليه مع ذكر السبب. التأكيد لا يفتح أي أجل ولا يُلزم بأي طعن.',
+  'matching.adverse.confirm': 'تأكيد',
+  'matching.adverse.object': 'اعتراض',
+  'matching.adverse.send': 'إرسال',
+  'matching.adverse.motif': 'سبب الاعتراض',
+  'matching.adverse.motif.placeholder': 'اختيار سبب',
+  'matching.adverse.precision': 'توضيح',
+  'matching.adverse.precision.required': 'توضيح (إلزامي لهذا السبب)',
+  'matching.adverse.motifMissing': 'اختاروا سببًا للاعتراض.',
+  'matching.adverse.precisionMissing': 'يجب توضيح هذا السبب كتابيًا.',
+  'matching.adverse.toast.confirmed': 'تم تأكيد الملف.',
+  'matching.adverse.toast.objected': 'تم تسجيل الاعتراض.',
+  'matching.withheld.note': 'لا يُبلَّغ إليكم جدول المسؤولية والنسب والمبالغ الخاصة بالشركة الأخرى إلا بعد فتح طعن ضدكم.',
+  'dossiers.detail.withheld': 'أنتم الطرف الخصم في هذا الملف: لا يُبلَّغ إليكم جدول المسؤولية ونسب المسؤولية والمبالغ إلا بعد فتح طعن ضد شركتكم؛ أما البيانات الشخصية للمؤمَّن فلا تُبلَّغ أبدًا.',
+  'dossiers.detail.field.lieuAccident': 'مكان الحادث',
+  'dossiers.detail.parties.validity': 'صلاحية الوثيقة',
+  'dossiers.detail.attachments.adverse': 'تطّلعون على المحضر الودي؛ أما تقرير الخبرة ومحضر الشرطة أو الدرك والشهادات فتُبلَّغ إليكم بعد فتح طعن ضد شركتكم.',
+  'error.code.MOTIF_OPPOSITION_REQUIS': 'يجب تعليل الاعتراض: اختاروا سببًا للاعتراض.',
+  'error.code.MOTIF_PRECISION_REQUISE': 'يجب توضيح سبب الاعتراض هذا كتابيًا.',
+  'error.code.ACTION_NON_PERMISE': 'بصفتكم الطرف الخصم المعيَّن، يمكنكم فقط تأكيد هذا الملف أو الاعتراض عليه.',
+};
+
+export const ADVERSE_EN: Record<AdverseKey, string> = {
+  'common.withheld': 'Not disclosed',
+  'adverseCheck.near': 'A similar case exists: {reference} declared by {by}; check that it is not the same accident.',
+  'adverseCheck.near.hint': 'This notice does not prevent the case from being created.',
+  'adverseCheck.near.open': 'Open that case',
+  'import.warning.DOSSIER_PROCHE': 'Similar case',
+  'matching.adverse.title': 'Case declared by {company} naming you as the adverse party',
+  'matching.adverse.hint': 'You do not create a second case: confirm this one if it concerns your policyholder and this accident, or object to it with a reason. Confirming opens no deadline and commits to no claim.',
+  'matching.adverse.confirm': 'Confirm',
+  'matching.adverse.object': 'Object',
+  'matching.adverse.send': 'Send',
+  'matching.adverse.motif': 'Reason for objecting',
+  'matching.adverse.motif.placeholder': 'Choose a reason',
+  'matching.adverse.precision': 'Details',
+  'matching.adverse.precision.required': 'Details (required for this reason)',
+  'matching.adverse.motifMissing': 'Choose a reason for the objection.',
+  'matching.adverse.precisionMissing': 'This reason must be explained in writing.',
+  'matching.adverse.toast.confirmed': 'Case confirmed.',
+  'matching.adverse.toast.objected': 'Objection recorded.',
+  'matching.withheld.note': 'The other company’s liability scale, rates and amounts are disclosed to you only once a claim has been opened against you.',
+  'dossiers.detail.withheld': 'You are the adverse party in this case: the liability scale, liability rates and amounts are disclosed to you only once a claim has been opened against your company; the policyholder’s personal data never are.',
+  'dossiers.detail.field.lieuAccident': 'Place of the accident',
+  'dossiers.detail.parties.validity': 'Policy validity',
+  'dossiers.detail.attachments.adverse': 'You can see the joint accident report; the expert report, the police or gendarmerie report and the witness statements are disclosed once a claim has been opened against your company.',
+  'error.code.MOTIF_OPPOSITION_REQUIS': 'The objection must be justified: choose a reason for objecting.',
+  'error.code.MOTIF_PRECISION_REQUISE': 'This reason for objecting must be explained in writing.',
+  'error.code.ACTION_NON_PERMISE': 'As the designated adverse party, you can only confirm this case or object to it.',
+};

@@ -1,0 +1,836 @@
+/* Écran matching — styles propres à l'écran (maquette de référence r11). */
+
+/* --- Onglets pilule au-dessus des deux colonnes (plus compacts que le gabarit par défaut) --- */
+.mt-screen .tabs {
+  margin-bottom: 16px;
+}
+
+.mt-screen .tabs .tab {
+  height: 31px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.mt-screen .tabs .tab-count {
+  min-width: 22px;
+  height: 19px;
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+/* --- En-tête de la liste (retour client 01/12) : recherche à droite, à côté de « Télécharger la liste » ; le
+   filtre de statut est une liste déroulante dans la barre de filtres, comme sur « Dossiers ». --- */
+.mt-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-family: var(--f-text);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .mt-head-actions .search-field {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+/* --- File (`/matching`) : un seul tableau plein écran — le détail d'un dossier
+   a sa propre page (`/matching/[id]`, `.mt-panel` ci-dessous), il n'y
+   a donc plus de grille à deux colonnes sur cet écran (retrait 2026-11-04). --- */
+
+/* Lien « Retour à la liste » en haut de la fiche dossier (`/matching/[id]`). */
+.mt-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.mt-back-link:hover {
+  color: var(--ink);
+}
+
+.mt-muted {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* Pilules d'état douces (plus fines que la .tag par défaut). */
+.mt-screen .tag {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 9px;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+/* Bouton fantôme compact « ⤓ Excel » de l'en-tête de carte. */
+.mt-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--f-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mt-ghost:hover {
+  background: var(--paper-2);
+}
+
+.mt-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Tableau de la file --- */
+.mt-queue .sheet-head {
+  padding-bottom: 8px;
+}
+
+.mt-queue .t {
+  font-size: 12px;
+}
+
+.mt-queue .t thead th {
+  font-size: 11.5px;
+  padding: 8px 8px;
+}
+
+.mt-queue .t tbody td {
+  padding: 7px 8px;
+  vertical-align: middle;
+}
+
+.mt-queue .t thead th:first-child,
+.mt-queue .t tbody td:first-child {
+  padding-inline-start: 16px;
+}
+
+.mt-queue .t thead th:last-child,
+.mt-queue .t tbody td:last-child {
+  padding-inline-end: 12px;
+}
+
+.mt-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+}
+
+.mt-ref-id {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.mt-ref-at {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+/* Client 06/12 : colonne « Date de création » (JJ/MM/AAAA HH:MM, heure d'Alger). */
+.mt-created {
+  font-size: 11.5px;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.mt-party {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.mt-party-co {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mt-party .co-chip {
+  min-width: 40px;
+  height: 19px;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 5px;
+}
+
+.mt-party-plate {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* Date du sinistre sous la plaque (retour client 2026-11-05) : second critère
+   d'appariement (plaque + date) visible sans ouvrir la fiche. */
+.mt-party-date {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.mt-party-pending {
+  display: block;
+  max-width: 112px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-3);
+  white-space: normal;
+}
+
+/* Pastilles de partie : A bleue, B jaune (tokens --party-*). */
+.mt-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mt-dot--a {
+  background: var(--party-a);
+}
+
+.mt-dot--b {
+  background: var(--party-b-fill);
+}
+
+/* --- Score : nombre coloré + « / 100 » + barre avec repères aux seuils --- */
+.mt-score {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100px;
+  --mt-score-c: var(--ink-3);
+}
+
+.mt-score--wide {
+  width: 108px;
+}
+
+.mt-score--ok {
+  --mt-score-c: var(--ok);
+}
+
+.mt-score--warn {
+  --mt-score-c: var(--warn);
+}
+
+.mt-score--ko {
+  --mt-score-c: var(--ko);
+}
+
+.mt-score-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--f-mono);
+}
+
+.mt-score-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mt-score-c);
+}
+
+.mt-score-max {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+/* Retour client 28/11 : sans déclaration adverse, « En attente » remplace « 0 / 100 » et la jauge. */
+.mt-score-pending {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.mt-score-track {
+  position: relative;
+  height: 5px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+}
+
+.mt-score-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: var(--k-r-pill);
+  background: var(--mt-score-c);
+}
+
+.mt-score-tick {
+  position: absolute;
+  top: -4px;
+  width: 1.5px;
+  height: 13px;
+  border-radius: 1px;
+  background: var(--ink-2);
+  transform: translateX(-50%);
+}
+
+/* --- Panneau « Appariement <id> » --- */
+.mt-panel-id {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mt-panel .sheet-body {
+  padding-top: 6px;
+}
+
+.mt-panel-score {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.mt-note {
+  font-size: 11.5px;
+  margin: 6px 0;
+}
+
+.mt-crit {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.mt-crit-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px;
+  padding: 5px 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.mt-crit-icon {
+  display: inline-grid;
+  place-items: center;
+  height: 18px;
+}
+
+.mt-crit-item.is-ok .mt-crit-icon {
+  color: var(--ok);
+}
+
+.mt-crit-item.is-ko .mt-crit-icon {
+  color: var(--ko);
+}
+
+.mt-crit-item.is-pending .mt-crit-icon {
+  color: var(--warn);
+}
+
+.mt-crit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mt-crit-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 17px;
+}
+
+.mt-crit-sub {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--ink-3);
+}
+
+.mt-crit-val {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.mt-decided {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin: 0 0 10px;
+}
+
+.mt-reason-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+
+.mt-reason {
+  width: 100%;
+  height: 34px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.mt-reason:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.mt-reason-hint {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin: -8px 0 12px;
+}
+
+/* Gros boutons de décision : confirmer = primaire, rejeter = rouge clair, complément = gris. */
+.mt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--k-r-pill); /* forme unique des boutons : arrondie (retour client 2026-11-12) */
+  font: inherit;
+  font-family: var(--f-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mt-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mt-btn-danger {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.mt-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ko-soft) 80%, var(--ko));
+}
+
+.mt-btn-soft {
+  background: var(--paper-2);
+  color: var(--ink-2);
+}
+
+.mt-btn-soft:hover:not(:disabled) {
+  background: var(--rule);
+  color: var(--ink);
+}
+
+/* Historique des décisions (SEC-28) — discret sous les actions. */
+.mt-history {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.mt-history-title {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.mt-history-empty {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+.mt-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mt-history-list li {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  border-inline-start: 2px solid var(--rule-strong);
+  padding-inline-start: 8px;
+}
+
+.mt-history-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.mt-history-row strong {
+  color: var(--ink);
+}
+
+/* --- Thème sombre : --k-mint / --k-soft restent clairs (tokens non redéfinis) ; la ligne
+   sélectionnée et le survol de la file passent sur un teal assombri lisible. --- */
+:root[data-theme='dark'] .mt-queue .t tbody tr.selected,
+:root[data-theme='dark'] .mt-queue .t tbody tr.click:hover {
+  background: color-mix(in srgb, var(--k-pri) 24%, var(--paper));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .mt-queue .t tbody tr.selected,
+  :root:not([data-theme='light']) .mt-queue .t tbody tr.click:hover {
+    background: color-mix(in srgb, var(--k-pri) 24%, var(--paper));
+  }
+}
+
+/* --- Parcours unique du dossier : barre d'étapes, prochaine étape, conditions de l'Annexe 2 --- */
+.mt-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.mt-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  position: relative;
+}
+
+.mt-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  inset-inline-start: calc(50% + 13px);
+  inset-inline-end: calc(-50% + 13px);
+  height: 2px;
+  background: var(--rule-strong);
+}
+
+.mt-step.is-done:not(:last-child)::after {
+  background: var(--k-pri);
+}
+
+.mt-step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mt-step.is-done .mt-step-dot {
+  border-color: var(--k-pri);
+  background: var(--k-pri);
+  color: var(--paper);
+}
+
+.mt-step.is-current .mt-step-dot {
+  border-color: var(--warn);
+  color: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 20%, transparent);
+}
+
+.mt-step-label {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink-3);
+}
+
+.mt-step.is-current .mt-step-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.mt-step-label small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.mt-next {
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--k-pri) 35%, var(--rule));
+  border-inline-start: 4px solid var(--k-pri);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--k-pri) 5%, var(--paper));
+}
+
+.mt-next-title {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--k-pri);
+  margin-bottom: 6px;
+}
+
+.mt-next-text {
+  margin: 6px 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.mt-next .mt-history {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 4px;
+}
+
+.mt-stage-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.mt-stage-ref {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.mt-checks {
+  margin: 6px 0 8px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mt-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.mt-check.is-ok .mt-crit-icon {
+  color: var(--ok);
+}
+
+.mt-check.is-ko .mt-crit-icon {
+  color: var(--ko);
+}
+
+.mt-check.is-pending .mt-crit-icon {
+  color: var(--warn);
+}
+
+@media (max-width: 640px) {
+  .mt-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+
+  .mt-step:nth-child(3n)::after {
+    display: none;
+  }
+}
+
+/* Avis expert 30/11 : la partie B désignée confirme la déclaration seule de A ou s'y oppose (motif obligatoire). */
+.mt-adverse {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.mt-adverse .mt-reason {
+  margin-bottom: 4px;
+}
+
+/* ===== Avis expert 01/12 : bloc « Parties au sinistre » (une colonne par partie) ===== */
+.mt-parties {
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.mt-parties-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.mt-parties-head .mt-history-title {
+  margin-bottom: 0;
+}
+.mt-parties-status {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.mt-parties-status.is-ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+.mt-parties-grid {
+  display: grid;
+  /* Client 06/12 : jamais plus large que la carte, même vers 400 px (colonne unique). */
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.mt-parties-col {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-inline-start: 3px solid var(--party-a);
+  background: var(--party-a-soft);
+}
+.mt-parties-col.is-b {
+  border-inline-start-color: var(--party-b-fill);
+  background: var(--party-b-soft);
+}
+.mt-parties-col-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.mt-parties-you {
+  margin-inline-start: auto;
+  padding: 1px 8px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.mt-parties-declared {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+.mt-parties-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+.mt-parties-list > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 40%) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.mt-parties-list dt {
+  min-width: 0;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.mt-parties-list dd {
+  margin: 0;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Client 06/12 : nom d'assureur long (« CASH · Compagnie d'Assurance des Hydrocarbures ») : le logo puis le nom,
+   qui revient à la ligne sous le logo au lieu de sortir de la carte. */
+.mt-parties-list dd .co-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: 100%;
+}
+.mt-parties-list dd .co-chip-name {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.mt-parties-withheld,
+.mt-parties-empty {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+/* ===== Avis expert 01/12 : agences A et B d'une ligne entre deux agences d'une même compagnie ===== */
+.mt-agencies {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mt-agencies-detail {
+  display: flex;
+  margin: 6px 0 2px;
+}
+.mt-agency-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--k-r-pill);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: var(--party-a-soft);
+}
+.mt-agency-chip.is-b {
+  background: var(--party-b-soft);
+}

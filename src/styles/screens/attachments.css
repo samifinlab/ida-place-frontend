@@ -1,0 +1,350 @@
+/* Pièces jointes (AttachmentsPanel) — maquette retour client 2026-11-17 « revoir 2 ».
+   Composant transverse (fiche recours, fiche dossier « Pièces de preuve », import, commission,
+   rectifications, rapprochement) : jetons de `tokens.css` uniquement, propriétés logiques (RTL). */
+
+.att {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+/* Liste + choix de catégorie dans un même cadre (maquette). */
+.att-box {
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-s);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.att-state {
+  margin: 0;
+  padding: 14px 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.att-state.note {
+  margin: 12px;
+  padding: var(--s-3);
+}
+
+.att-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.att-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  min-width: 0;
+}
+
+.att-row + .att-row {
+  border-top: 1px solid var(--rule);
+}
+
+/* Pastille de format : PDF rouge pâle, image vert menthe. */
+.att-type {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--k-mint);
+  color: var(--k-pri);
+  font-family: var(--f-text);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.att-type.pdf {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.att-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.att-name {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.att-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.att-name a:hover,
+.att-name a:focus-visible {
+  color: var(--k-pri);
+  text-decoration: underline;
+}
+
+.att-meta {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.att-actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.att-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--k-r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.att-icon-btn:hover,
+.att-icon-btn:focus-visible {
+  color: var(--k-pri);
+  border-color: var(--k-pri);
+  background: var(--k-mint);
+}
+
+.att-icon-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.att-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* Fichiers choisis avant / pendant l'envoi : barre sous la ligne (pleine une fois déposé,
+   indéterminée pendant l'envoi — le client d'API ne remonte pas de pourcentage). */
+.att-pending .att-name {
+  color: var(--ink);
+}
+
+.att-pending.waiting .att-type,
+.att-pending.ready .att-type {
+  opacity: 0.85;
+}
+
+.att-progress {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: var(--k-r-pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.att-progress > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--k-pri);
+}
+
+.att-progress.indeterminate > span {
+  width: 40%;
+  animation: att-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes att-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+[dir='rtl'] .att-progress.indeterminate > span {
+  animation-name: att-progress-rtl;
+}
+
+@keyframes att-progress-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att-progress.indeterminate > span {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
+
+/* Fichier dont le dépôt a échoué : message d'erreur sur sa ligne. */
+.att-pending.failed .att-type {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.att-error {
+  color: var(--ko);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* Catégorie + bouton de dépôt, dans le cadre de la liste. */
+.att-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.att-box > .att-compose:first-child {
+  border-top: 0;
+}
+
+.att-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.att-label {
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.att-select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.att-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.att-annexe5 {
+  border: 0;
+  cursor: pointer;
+}
+
+.att-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.att-selection {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* « Déposer la pièce » : gris → primaire clair (catégorie choisie) → plein (catégorie + fichier) — retour client 2026-11-10. */
+.tag.att-submit {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  font-size: 13px;
+  cursor: not-allowed;
+}
+
+.tag.att-submit.af-upload-ready {
+  cursor: pointer;
+}
+
+.tag.att-submit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Zone de dépôt en pointillés. */
+.att-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px 26px;
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--k-r-s);
+  background: var(--paper);
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.att-drop.over {
+  border-color: var(--k-pri);
+  background: var(--k-mint);
+}
+
+.att-drop-icon {
+  color: var(--k-pri);
+}
+
+.att-drop-title {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.att-browse {
+  height: 44px;
+  padding: 0 18px;
+  cursor: pointer;
+}
+
+.att-browse[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.att-drop .af-file-native:focus-visible + .att-browse {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.att-drop-hint {
+  font-size: 12px;
+  color: var(--ink-2);
+}
