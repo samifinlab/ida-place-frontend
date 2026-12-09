@@ -1,248 +1,109 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, afterEach } from 'vitest';
-import { mockFetchRouter, renderWithProviders } from '@/test/render';
-import { CompanyView, ConstatCircumstance, ConventionParams, EligibilityMotif, MeResponse, OppositionMotif, PlaceCalendar } from '@/lib/types';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockFetchRequests, renderWithProviders } from '@/test/render';
+import { AgencyView, CompanyListItem, MeResponse } from '@/lib/types';
 import ReferentialPage from './page';
 
-function company(i: number, overrides: Partial<CompanyView> = {}): CompanyView {
-  return {
-    id: `c-${i}`,
-    code: `C${String(i).padStart(3, '0')}`,
-    name: `Compagnie ${i}`,
-    color: '#112233',
-    kind: 'INSURER',
-    feedMode: 'API',
-    status: 'ACTIF',
-    apiKeyMasked: 'sk_live_•••••0000',
-    createdAt: '2025-12-15T00:00:00.000Z',
-    agencyCounts: { DG: 1, DR: 3, AG: 8 },
-    ...overrides,
-  };
-}
-
-const CONVENTION: ConventionParams = {
-  version: '2025.12-v1',
-  silenceDays: 10,
-  oppositionDays: 15,
-  forclusionMonths: 6,
-  maxAmountDA: 500_000,
-};
-
-const YEAR = new Date().getUTCFullYear();
-
-const CALENDAR: PlaceCalendar = {
-  weekendDays: ['FRIDAY', 'SATURDAY'],
-  fixedHolidays: [
-    { date: `${YEAR}-01-01`, label: "Jour de l'an" },
-    { date: `${YEAR}-05-01`, label: 'Fête du travail' },
-  ],
-  holidays: [
-    { date: `${YEAR}-01-01`, label: "Jour de l'an", type: 'FIXE', status: 'LEGAL' },
-    { date: `${YEAR}-05-01`, label: 'Fête du travail', type: 'FIXE', status: 'LEGAL' },
-  ],
-};
-
-const MOTIFS: EligibilityMotif[] = [
-  { article: 'Art. 4', label: 'Nombre de véhicules impliqués ≠ 2' },
-  { article: 'Art. 3', label: 'Territoire hors Algérie' },
-];
-
-const CIRCUMSTANCES: ConstatCircumstance[] = Array.from({ length: 17 }, (_, i) => ({
-  number: i + 1,
-  labelFr: i === 0 ? "en stationnement / à l'arrêt" : `circonstance ${i + 1}`,
-  status: 'STANDARD_A_CONFIRMER',
-  createdBy: 'system:seed',
+const replaceMock = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/referential',
+  useRouter: () => ({ push: vi.fn(), replace: replaceMock, back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
-const NON_DECLARATION: OppositionMotif = {
-  code: 'NON_DECLARATION',
-  label: 'Non-déclaration du sinistre',
-  forbidden: true,
-  sourceRef: 'Guide pédagogique UAR, diapo 10 (Art. 10)',
-  status: 'SAISI',
-  createdBy: 'system:seed',
-  createdAt: '2026-10-18T00:00:00.000Z',
-  requiresText: false,
+const ME_ADMIN: MeResponse = { user: { id: 'u-adm', name: 'Admin', email: 'admin@finlab.dz' }, role: 'ADMIN_UAR', privileges: ['admin', 'refedit', 'onboardCompany'] };
+const ME_COMPANY: MeResponse = {
+  user: { id: 'u-corr', name: 'Correspondant SAA', email: 'c@saa.dz' },
+  role: 'CORRESPONDANT_IDA',
+  privileges: ['accountCreate', 'refedit', 'synth'],
+  company: 'SAA',
+};
+const ME_COMMISSION: MeResponse = { user: { id: 'u-com', name: 'Commission', email: 'm@uar.dz' }, role: 'MEMBRE_COMMISSION', privileges: ['decide', 'synth'] };
+const ME_AGENCE: MeResponse = {
+  user: { id: 'u-ag', name: 'Agent', email: 'a@saa.dz' },
+  role: 'AGENCE',
+  privileges: ['matchDecide', 'exchange', 'insert', 'import', 'remind'],
+  company: 'SAA',
+  agency: 'AG-19-01',
 };
 
-const OPPOSITION_MOTIFS: OppositionMotif[] = [NON_DECLARATION];
+const SAA = { id: 'c-saa', code: 'SAA', name: "Société Nationale d'Assurance", color: '#F7A600', kind: 'INSURER', status: 'ACTIF' } as CompanyListItem;
+const CAAT = { id: 'c-caat', code: 'CAAT', name: 'Compagnie Algérienne des Assurances', color: '#0072BC', kind: 'INSURER', status: 'ACTIF' } as CompanyListItem;
+const AG_SAA = { id: 'a-1', code: 'AG-19-01', name: 'Agence Sétif', type: 'AG', companyId: 'c-saa', wilayaCode: '19', status: 'ACTIF' } as AgencyView;
 
-const ME_OPERATEUR: MeResponse = {
-  user: { id: 'dev-op', name: 'Opérateur Place (dev)', email: 'operateur@finlab.dz' },
-  role: 'OPERATEUR_PLACE',
-  privileges: ['admin', 'refedit'],
-};
+type Req = { method: string; pathname: string; url: URL; body: unknown };
 
-function baseRouter(overrides: Partial<Record<string, unknown>> = {}) {
-  return (pathname: string, url: URL) => {
-    if (pathname === '/api/v1/me') return ME_OPERATEUR;
-    if (pathname === '/api/v1/referential/companies') {
-      const page = Number(url.searchParams.get('page') ?? '1');
-      const pageSize = Number(url.searchParams.get('pageSize') ?? '6');
-      const all = (overrides.companies as CompanyView[] | undefined) ?? [company(1)];
-      const start = (page - 1) * pageSize;
-      return { page, total: all.length, items: all.slice(start, start + pageSize) };
-    }
-    if (pathname === '/api/v1/referential/agencies') return overrides.agencies ?? { page: 1, total: 0, items: [] };
-    if (pathname === '/api/v1/referential/experts') return overrides.experts ?? { page: 1, total: 0, items: [] };
-    if (pathname === '/api/v1/referential/convention') return overrides.convention ?? CONVENTION;
-    if (pathname === '/api/v1/referential/calendar') return overrides.calendar ?? CALENDAR;
-    if (pathname === '/api/v1/referential/motifs') return overrides.motifs ?? MOTIFS;
-    if (pathname === '/api/v1/referential/mobile-holidays') return overrides.mobileHolidays ?? [];
-    if (pathname === '/api/v1/referential/constat-circumstances') return overrides.circumstances ?? CIRCUMSTANCES;
-    if (pathname === '/api/v1/referential/opposition-motifs') return overrides.oppositionMotifs ?? OPPOSITION_MOTIFS;
+function mockApi(me: MeResponse, onRequest?: (req: Req) => { status?: number; body: unknown } | undefined) {
+  return mockFetchRequests((req) => {
+    const custom = onRequest?.(req);
+    if (custom) return custom;
+    if (req.pathname === '/api/v1/me') return { body: me };
+    if (req.pathname === '/api/v1/referential/companies') return { body: { page: 1, total: 2, items: [SAA, CAAT] } };
+    if (req.pathname === '/api/v1/referential/agencies') return { body: { page: 1, total: 1, items: [AG_SAA] } };
+    if (req.pathname === '/api/v1/referential/wilayas') return { body: [] };
     return undefined;
-  };
+  });
 }
 
-describe('Écran Référentiel de place (/referential)', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+describe('Compagnies & agences (/referential)', () => {
+  beforeEach(() => replaceMock.mockReset());
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('affiche les 6 sections de navigation et bascule le contenu au clic (maître-détail)', async () => {
-    mockFetchRouter(baseRouter());
+  it('administrateur : onglets Compagnies et Agences, sans les anciennes sections', async () => {
+    mockApi(ME_ADMIN);
     renderWithProviders(<ReferentialPage />);
 
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-
-    const nav = screen.getByRole('navigation', { name: /référentiel de place/i });
-    expect(within(nav).getByText('Compagnies adhérentes')).toBeInTheDocument();
-    expect(within(nav).getByText('Agences')).toBeInTheDocument();
-    expect(within(nav).getByText('Experts agréés')).toBeInTheDocument();
-    expect(within(nav).getByText('Paramètres de la convention')).toBeInTheDocument();
-    expect(within(nav).getByText('Calendrier ouvré')).toBeInTheDocument();
-    expect(within(nav).getByText('Barème & motifs')).toBeInTheDocument();
-
-    const user = userEvent.setup();
-    await user.click(within(nav).getByText('Paramètres de la convention'));
-    await waitFor(() => expect(screen.getByText('2025.12-v1')).toBeInTheDocument());
-    expect(screen.queryByText('Compagnie 1')).not.toBeInTheDocument();
-
-    await user.click(within(nav).getByText('Calendrier ouvré'));
-    await waitFor(() => expect(screen.getByText(/jour de l'an/i)).toBeInTheDocument());
-
-    await user.click(within(nav).getByText('Barème & motifs'));
-    await waitFor(() => expect(screen.getByText(/territoire hors algérie/i)).toBeInTheDocument());
-
-    await user.click(within(nav).getByText('Compagnies adhérentes'));
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
+    expect(await screen.findByText("Société Nationale d'Assurance")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Compagnies & agences' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Compagnies adhérentes' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Agences' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /nouvel adhérent/i })).toBeInTheDocument();
+    for (const removed of [/experts/i, /calendrier/i, /barème/i, /irsam/i, /populations/i]) {
+      expect(screen.queryByText(removed)).not.toBeInTheDocument();
+    }
   });
 
-  it('affiche la pagination 6 lignes/page sur les compagnies et la respecte (A.5)', async () => {
-    const allCompanies = Array.from({ length: 9 }, (_, i) => company(i + 1));
-    mockFetchRouter(baseRouter({ companies: allCompanies }));
-
-    renderWithProviders(<ReferentialPage />);
-
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    expect(screen.getByText('Compagnie 6')).toBeInTheDocument();
-    expect(screen.queryByText('Compagnie 7')).not.toBeInTheDocument();
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /suivant|next/i }));
-
-    await waitFor(() => expect(screen.getByText('Compagnie 7')).toBeInTheDocument());
-    expect(screen.getByText('Compagnie 9')).toBeInTheDocument();
-    expect(screen.queryByText('Compagnie 1')).not.toBeInTheDocument();
-  });
-
-  it("affiche la date d'adhésion, la répartition DG/DR/AG et le correspondant quand il est renseigné", async () => {
-    const withCorrespondent = company(1, { correspondentName: 'Amina Yahiaoui' });
-    mockFetchRouter(baseRouter({ companies: [withCorrespondent] }));
-
-    renderWithProviders(<ReferentialPage />);
-
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    const meta = screen.getByText(/adhérente depuis le/i);
-    expect(meta).toHaveTextContent('adhérente depuis le');
-    expect(meta).toHaveTextContent('1 DG');
-    expect(meta).toHaveTextContent('3 DR');
-    expect(meta).toHaveTextContent('8 agences');
-    expect(meta).toHaveTextContent('correspondant Amina Yahiaoui');
-  });
-
-  it("n'affiche aucun fragment correspondant quand correspondentName est absent (regression)", async () => {
-    const withoutCorrespondent = company(1);
-    expect(withoutCorrespondent.correspondentName).toBeUndefined();
-    mockFetchRouter(baseRouter({ companies: [withoutCorrespondent] }));
-
-    renderWithProviders(<ReferentialPage />);
-
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    const meta = screen.getByText(/adhérente depuis le/i);
-    expect(meta).not.toHaveTextContent(/correspondant/i);
-    expect(screen.queryByText(/correspondant/i)).not.toBeInTheDocument();
-  });
-
-  it('ne restitue jamais la clé API en clair, seulement apiKeyMasked', async () => {
-    mockFetchRouter(baseRouter({ companies: [company(1)] }));
-
-    renderWithProviders(<ReferentialPage />);
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    expect(screen.queryByText(/sk_live_(?!•)/)).not.toBeInTheDocument();
-  });
-
-  it('affiche les paramètres réels de la convention (délais, plafond, version)', async () => {
-    mockFetchRouter(baseRouter());
-    renderWithProviders(<ReferentialPage />);
-
-    const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    await user.click(screen.getByText('Paramètres de la convention'));
-
-    await waitFor(() => expect(screen.getByText('2025.12-v1')).toBeInTheDocument());
-    expect(screen.getByText(/500 000|500,000/)).toBeInTheDocument();
-    expect(screen.getByText('10 jours')).toBeInTheDocument();
-    expect(screen.getByText('15 jours')).toBeInTheDocument();
-    expect(screen.getByText('6 mois')).toBeInTheDocument();
-  });
-
-  it('affiche le calendrier ouvré réel (week-end, jours fériés fixes) et la note sur les jours mobiles', async () => {
-    mockFetchRouter(baseRouter());
-    renderWithProviders(<ReferentialPage />);
-
-    const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    await user.click(screen.getByText('Calendrier ouvré'));
-
-    await waitFor(() => expect(screen.getByText(/jour de l'an/i)).toBeInTheDocument());
-    expect(screen.getByText(/vendredi/i)).toBeInTheDocument();
-    expect(screen.getByText(/samedi/i)).toBeInTheDocument();
-    expect(screen.getByText('Fête du travail')).toBeInTheDocument();
-    expect(screen.getByText(/aucune conversion hégirienne automatique/i)).toBeInTheDocument();
-  });
-
-  it("affiche le catalogue réel des motifs d'inéligibilité (sans code/compte inventé)", async () => {
-    mockFetchRouter(baseRouter());
-    renderWithProviders(<ReferentialPage />);
-
-    const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByText('Compagnie 1')).toBeInTheDocument());
-    await user.click(screen.getByText('Barème & motifs'));
-
-    await waitFor(() => expect(screen.getByText(/territoire hors algérie/i)).toBeInTheDocument());
-    expect(screen.getByText(/nombre de véhicules impliqués/i)).toBeInTheDocument();
-    expect(screen.queryByText(/RG-01/)).not.toBeInTheDocument();
-  });
-
-  it("action « Agences » d'une compagnie : section Agences filtrée par companyId (filtre réel de l'API), filtre retirable", async () => {
-    const companyIds: (string | null)[] = [];
-    const router = baseRouter();
-    mockFetchRouter((pathname, url) => {
-      if (pathname === '/api/v1/referential/agencies' && url.searchParams.get('pageSize') !== '1') companyIds.push(url.searchParams.get('companyId'));
-      return router(pathname, url);
+  it('administrateur : crée une compagnie (POST /referential/companies)', async () => {
+    const posted: unknown[] = [];
+    mockApi(ME_ADMIN, (req) => {
+      if (req.method === 'POST' && req.pathname === '/api/v1/referential/companies') {
+        posted.push(req.body);
+        return { status: 201, body: { ...SAA, id: 'c-new', code: 'NEW', name: 'Nouvelle' } };
+      }
+      return undefined;
     });
-    const user = userEvent.setup();
-
     renderWithProviders(<ReferentialPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Voir les agences de C001' }));
-    await waitFor(() => expect(companyIds).toContain('c-1'));
-    expect(screen.getByText('Agences', { selector: '.ref-nav-title' }).closest('button')).toHaveAttribute('aria-current', 'true');
+    fireEvent.click(await screen.findByRole('button', { name: /nouvel adhérent/i }));
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'new' } });
+    fireEvent.change(screen.getByLabelText('Raison sociale'), { target: { value: 'Nouvelle' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    await user.click(screen.getByRole('button', { name: /Toutes les compagnies/ }));
-    await waitFor(() => expect(companyIds.at(-1)).toBeNull());
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ code: 'NEW', name: 'Nouvelle' });
+  });
+
+  it('administrateur : onglet Agences avec filtre par compagnie et bouton de création', async () => {
+    mockApi(ME_ADMIN);
+    renderWithProviders(<ReferentialPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Agences' }));
+    expect(await screen.findByText('Agence Sétif')).toBeInTheDocument();
+    expect(screen.getByLabelText('Compagnie')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /nouvelle agence/i })).toBeEnabled();
+  });
+
+  it.each([
+    // Une compagnie gère ses agences depuis « Mes agences » : cet écran est réservé à l'administrateur.
+    ['compagnie', ME_COMPANY],
+    ['commission', ME_COMMISSION],
+    ['agence', ME_AGENCE],
+  ])('rôle %s : accès refusé et renvoi vers son accueil', async (_label, me) => {
+    mockApi(me);
+    renderWithProviders(<ReferentialPage />);
+
+    expect(await screen.findByText('Accès réservé')).toBeInTheDocument();
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /nouvelle agence/i })).not.toBeInTheDocument();
   });
 });
