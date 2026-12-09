@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChartColumn,
   Coins,
+  Database,
   FilePen,
   FileText,
   FolderOpen,
@@ -119,8 +120,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/fraude', labelKey: 'nav.fraude', titleKey: 'nav.fraude', icon: FileText, mono: 'AF' },
   { href: '/metering', labelKey: 'nav.metering', titleKey: 'nav.metering', icon: Server, mono: 'ME', hiddenForRoles: ['AGENCE'] },
   { href: '/stats', labelKey: 'nav.stats', titleKey: 'nav.stats', icon: ChartColumn, mono: 'ST' },
-  // Retour client 2026-11-04 : retiré de la navigation latérale (plus besoin d'être atteignable
-  // du tout) — la route `/referential` n'est pas supprimée.
+  // « Compagnies & agences » (ex-Référentiel de place) : administrateur seulement (`onboardCompany`), qui y crée
+  // compagnies et agences. Une compagnie gère ses agences depuis « Mes agences » (création et modification).
+  { href: '/referential', labelKey: 'nav.referential', titleKey: 'referential.title', icon: Database, mono: 'RF', placeOnly: true, privilege: 'onboardCompany' },
   { href: '/ledger', labelKey: 'nav.ledger', titleKey: 'nav.ledger', icon: Award, mono: 'JS', placeOnly: true },
   // Incident 2026-11-09 (INC-2026-11-09-01) : annulations logiques à quatre yeux — rôles de place
   // disposant de `cancelPropose` ou `cancelApprove` (le backend répond 403 sinon).

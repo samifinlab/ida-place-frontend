@@ -130,6 +130,19 @@
   font-family: var(--f-text);
 }
 
+/* Filtre « Compagnie » de l'en-tête Agences : aligné sur la hauteur du bouton principal (38px). */
+.rf-filter-select {
+  height: 38px;
+  min-width: 240px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--k-r-s);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
 .rf-panel .btn-primary {
   height: 38px;
   border-radius: var(--k-r-pill); /* forme unique des boutons : arrondie (retour client 2026-11-12) */
