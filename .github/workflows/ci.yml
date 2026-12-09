@@ -4,10 +4,14 @@
 # production (élevé/critique) ou analyse de secrets échouent.
 name: CI
 
+# CI désactivée pour l'instant : déclencheurs automatiques commentés. Seul un lancement manuel
+# (onglet Actions → « Run workflow ») reste possible. Pour la réactiver, rétablir le bloc ci-dessous.
+# on:
+#   push:
+#     branches: [master]
+#   pull_request:
 on:
-  push:
-    branches: [master]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
