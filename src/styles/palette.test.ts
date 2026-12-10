@@ -67,7 +67,6 @@ describe('palette : lisibilité AA et teintes distinctes (clair et sombre)', () 
     expect(block(globals, ".tab[aria-selected='true'] .tab-count")).toContain('color: var(--k-on-pri)');
     expect(block(globals, '.cal-cell.today .cal-num')).toContain('color: var(--k-on-pri)');
     expect(block(globals, '.cycle-step.done .cycle-step-badge')).toContain('color: var(--k-on-pri)');
-    expect(block(css('screens/monthly.css'), '.mo-step.done .mo-step-badge')).toContain('color: var(--k-on-pri)');
     expect(block(globals, '.side-badge.matching')).toContain('color: var(--on-warn)');
     expect(block(globals, '.tag.amber')).toContain('color: var(--contest)');
   });

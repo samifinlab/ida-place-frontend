@@ -1,94 +1,49 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CircleCheck, CircleSlash, Download, FileText } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, FileText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CoChip } from '@/components/ui/CoChip';
-import { Kpi, KpiRow } from '@/components/ui/Kpi';
+import { CompanySelect } from '@/components/ui/CompanySelect';
 import { MonthPicker } from '@/components/ui/MonthPicker';
-import { Table, Column } from '@/components/ui/Table';
-import { Tabs } from '@/components/ui/Tabs';
+import { SearchField } from '@/components/ui/SearchField';
+import { SearchSelect } from '@/components/ui/SearchSelect';
+import { Column, SortOrder, Table } from '@/components/ui/Table';
 import { TruncationNote } from '@/components/ui/TruncationNote';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/i18n/provider';
+import { TranslationKey } from '@/i18n/translations';
 import { apiGet, apiGetBlob, apiPath, apiPost } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { isAgencyScoped } from '@/lib/auth/roles';
-import { isCompanyActor } from '@/lib/recours-actions';
+import { useCompanyAgencies } from '@/lib/company-agencies';
+import { useCompanyEntry } from '@/lib/company-directory';
+import { companyNameForDisplay } from '@/lib/company-label';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { formatDate, formatDateTime } from '@/lib/date-format';
-import { titleWithPeriod } from '@/lib/period-title';
+import { formatDate } from '@/lib/date-format';
 import { describeApiError } from '@/lib/error-message';
 import { fetchAllPages } from '@/lib/paginate';
+import { isCompanyActor } from '@/lib/recours-actions';
 import { saveBlob } from '@/lib/save-blob';
-import {
-  RecoursItem,
-  SettlementMonthly,
-  SettlementMonthlyAnnexe7,
-  SettlementMonthlyAnnexe7Pair,
-  SettlementMonthlyCompany,
-  SettlementMonthlySummary,
-} from '@/lib/types';
+import { AgencyView, CompanyListItem, Paginated, RecoursItem, SettlementMonthly } from '@/lib/types';
 
 const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
 
+type SortKey = 'createdAt' | 'settledAt' | 'amount';
+type Direction = 'receive' | 'pay';
+
 /** Montant + unité « DA » (maquette) — le nombre reste formaté par `Intl` (séparateurs de la langue). */
 function formatDzd(amount: number, locale: string): string {
+  return `${formatNumber(amount, locale)} DA`;
+}
+
+function formatNumber(amount: number, locale: string, signed = false): string {
   try {
-    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount)} DA`;
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: signed ? 'exceptZero' : 'auto' }).format(amount);
   } catch {
-    return `${amount.toLocaleString()} DA`;
+    return `${signed && amount > 0 ? '+' : ''}${amount.toLocaleString()}`;
   }
-}
-
-/**
- * KPI « Montant de la synthèse » en notation compacte à partir du million
- * (« 1,62 M DA », maquette) — simple mise en forme du total renvoyé par
- * `/summary` ; le montant exact reste lisible en infobulle (`title`).
- */
-function compactDzd(amount: number, locale: string): string {
-  if (Math.abs(amount) < 1_000_000) return formatDzd(amount, locale);
-  try {
-    return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount / 1_000_000)} M DA`;
-  } catch {
-    return formatDzd(amount, locale);
-  }
-}
-
-/** Date calendaire « AAAA-MM-JJ » (ou ISO) affichée JJ/MM/AAAA (retour client 28/11 : un seul format de date). */
-function isoDate(iso: string, _locale?: string): string {
-  return formatDate(iso);
-}
-
-/** Horodatage « 06/10/2026 09:39 ». */
-function dateTime(iso: string, _locale?: string): string {
-  return formatDateTime(iso);
-}
-
-/** « octobre 2026 » pour la période « AAAA-MM » (titre, comme la maquette). */
-function periodLabel(period: string, locale: string): string {
-  const [y, m] = period.split('-').map(Number);
-  if (!y || !m) return period;
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
-
-/**
- * Position d'affichage d'une échéance entre deux dates déjà connues (même
- * calcul que `CountdownBar`) — purement présentationnel, ne tranche aucune
- * règle Art. 16.
- */
-function meterInfo(startAt: string, deadlineAt: string, now: Date = new Date()) {
-  const start = new Date(startAt.length === 10 ? `${startAt}T00:00:00Z` : startAt).getTime();
-  const end = new Date(deadlineAt.length === 10 ? `${deadlineAt}T00:00:00Z` : deadlineAt).getTime();
-  const span = Math.max(1, end - start);
-  const elapsed = Math.min(span, Math.max(0, now.getTime() - start));
-  const percent = Math.round((elapsed / span) * 100);
-  const remainingMs = end - now.getTime();
-  const overdue = remainingMs <= 0;
-  const remainingDays = Math.ceil(Math.abs(remainingMs) / (24 * 60 * 60 * 1000));
-  const tone = overdue ? 'ko' : percent >= 75 ? 'warn' : 'pri';
-  return { percent, overdue, remainingDays, tone };
 }
 
 function currentPeriod(): string {
@@ -96,21 +51,22 @@ function currentPeriod(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Premier jour calendaire de la période "AAAA-MM" — formatage pur, même convention que `computeInsertionDeadline` (back). */
-function firstDayOfPeriodIso(period: string): string {
-  return `${period}-01`;
+/** Mois voisin d'une période « AAAA-MM » (flèches ‹ › du sélecteur). */
+function shiftPeriod(period: string, delta: number): string {
+  const [y, m] = period.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Dernier jour calendaire de la période "AAAA-MM" — formatage pur (jour 0 du mois suivant), aucune règle métier inventée. */
+/** Dernier jour calendaire de la période "AAAA-MM" — formatage pur (jour 0 du mois suivant). */
 function lastDayOfPeriodIso(period: string): string {
   const [y, m] = period.split('-').map(Number);
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
 /**
- * Premier jour où la clôture est acceptée : le lendemain du dernier jour du
- * mois — même règle que le back (`isPeriodElapsed` : aujourd'hui UTC >
- * dernier jour), sinon 409 PERIODE_NON_ECHUE.
+ * Premier jour où la clôture est acceptée : le lendemain du dernier jour du mois — même règle que le back
+ * (`isPeriodElapsed` : aujourd'hui UTC > dernier jour), sinon 409 PERIODE_NON_ECHUE.
  */
 function closableFromIso(period: string): string {
   const [y, m] = period.split('-').map(Number);
@@ -122,12 +78,8 @@ function isPeriodElapsed(period: string): boolean {
 }
 
 /**
- * Un recours réglé appartient-il au mois `period` (comparaison UTC
- * année/mois) ? Même convention que `isIsoDateInMonth` (back
- * `settlement.rules.ts`) — reproduite ici UNIQUEMENT pour regrouper
- * l'affichage des recours déjà renvoyés par `/recours` (jamais pour
- * recalculer un KPI : les totaux affichés restent ceux de
- * `/settlement/monthly/:period/summary`).
+ * Un recours réglé appartient-il au mois `period` (comparaison UTC année/mois) ? Même convention que
+ * `isIsoDateInMonth` (back `settlement.rules.ts`) : date de règlement, à défaut date d'envoi.
  */
 function isInPeriod(iso: string, period: string): boolean {
   const d = new Date(iso);
@@ -135,642 +87,689 @@ function isInPeriod(iso: string, period: string): boolean {
   return d.getUTCFullYear() === y && d.getUTCMonth() + 1 === m;
 }
 
-type LotRow = RecoursItem & { included: boolean };
+/** Minuscules sans accents (« setif » trouve « Sétif »). */
+function fold(v: string): string {
+  return v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
 
-function lotRowsCsv(rows: LotRow[]): string {
+/** Nom d'une compagnie sans son code en tête (« SAA — Société… » → « Société… »), pour la ligne sous le code. */
+function companyLongName(code: string, name: string | undefined): string | undefined {
+  if (!name) return undefined;
+  const display = companyNameForDisplay(name);
+  const stripped = display.replace(new RegExp(`^${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(·|-|:)?\\s*`, 'i'), '').trim();
+  return stripped && stripped.toUpperCase() !== code.toUpperCase() ? stripped : undefined;
+}
+
+/**
+ * Le recours concerne-t-il la compagnie `company` (et, si donnée, son agence `agency`) — comme créancière ou
+ * comme débitrice ? Filtre « Compagnie / Agence » de l'en-tête.
+ */
+function involves(r: RecoursItem, company: string, agency: string): boolean {
+  if (!company) return true;
+  const asCreditor = r.from === company && (!agency || r.fromAgency === agency);
+  const asDebtor = r.to === company && (!agency || r.toAgency === agency);
+  return asCreditor || asDebtor;
+}
+
+interface CompanyPosition {
+  code: string;
+  receive: number;
+  pay: number;
+}
+
+function lotRowsCsv(rows: RecoursItem[]): string {
   return buildCsv(
-    ['recours', 'creancier', 'debiteur', 'regle_le', 'insere_le', 'montant', 'etat'],
-    rows.map((r) => [r.id, r.from, r.to, r.settledAt ?? '', r.createdAt, r.amount, r.included ? 'INTEGRE' : 'EXCLU_OPPOSITION']),
+    ['recours', 'creancier', 'agence_creanciere', 'debiteur', 'agence_debitrice', 'cree_le', 'regle_le', 'montant'],
+    rows.map((r) => [r.reference, r.from, r.fromAgency ?? '', r.to, r.toAgency ?? '', r.createdAt, r.settledAt ?? '', r.amount]),
   );
 }
 
-function annexe7Csv(pairs: SettlementMonthlyAnnexe7Pair[]): string {
+function positionsCsv(positions: CompanyPosition[]): string {
   return buildCsv(
-    ['creancier', 'debiteur', 'nombre', 'montant'],
-    pairs.map((p) => [p.from, p.to, p.count, p.totalAmount]),
+    ['compagnie', 'a_recevoir', 'a_payer', 'solde_net'],
+    positions.map((p) => [p.code, p.receive, p.pay, p.receive - p.pay]),
   );
 }
 
-function companiesCsv(companies: SettlementMonthlyCompany[]): string {
-  return buildCsv(
-    ['compagnie', 'recours_regles', 'montant_total', 'etat', 'cloture_le', 'bordereau'],
-    companies.map((c) => [c.code, c.claimsCount, c.totalAmount, c.status, c.closedAt ?? '', c.bordereauRef ?? '']),
+/** Créancier / débiteur d'une ligne : logo, nom de l'agence (à défaut celui de la compagnie), « CODE · agence ». */
+function PartyCell({ company, agency, agencyName }: { company: string; agency?: string; agencyName?: string }) {
+  const entry = useCompanyEntry(company);
+  const main = agencyName ?? (agency ? undefined : companyLongName(company, entry?.name)) ?? agency ?? company;
+  return (
+    <span className="mo-party">
+      <CoChip code={company} />
+      <span className="mo-party-text">
+        <span className="mo-party-name">{main}</span>
+        <span className="mo-party-sub mono">
+          {company}
+          {agency ? ` · ${agency}` : ''}
+        </span>
+      </span>
+    </span>
   );
 }
 
+/** Compagnie de la synthèse : logo, code, raison sociale. */
+function CompanyCell({ code }: { code: string }) {
+  const entry = useCompanyEntry(code);
+  const longName = companyLongName(code, entry?.name);
+  return (
+    <span className="mo-party">
+      <CoChip code={code} />
+      <span className="mo-party-text">
+        <span className="mo-co-code">{code}</span>
+        {longName ? <span className="mo-co-name">{longName}</span> : null}
+      </span>
+    </span>
+  );
+}
+
+/** Ligne d'un bordereau téléchargeable (icône, nom, état « PDF · prête » ou raison d'indisponibilité). */
+function BordereauItem({ title, status, hint, ready, pending, onClick }: { title: string; status: string; hint: string; ready: boolean; pending: boolean; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" className="mo-doc" disabled={!ready || pending} onClick={onClick} title={hint} aria-label={`${title} : ${status}`}>
+        <span className="mo-doc-icon" aria-hidden="true">
+          <FileText size={18} strokeWidth={2} />
+        </span>
+        <span className="mo-doc-text">
+          <span className="mo-doc-title">{title}</span>
+          <span className="mo-doc-status">{status}</span>
+        </span>
+        <Download size={16} strokeWidth={2} className="mo-doc-dl" aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Écran « Synthèse mensuelle » (ex-« Cycle mensuel », maquette 10/12) : recours RÉGLÉS du mois, filtrables par
+ * compagnie puis agence, avec leur total, la position de chaque compagnie (à recevoir / à payer / solde net) et
+ * les bordereaux du mois.
+ *
+ * Les recours viennent de `GET /recours` (déjà scopé par compagnie, SEC-43, et par agence pour un compte
+ * « Agence ») : un rôle de compagnie voit ceux où elle est créancière ET ceux où elle est débitrice, d'où le
+ * « à recevoir / à payer ». Le filtre Compagnie / Agence, la recherche, le tri et les totaux sont calculés ici,
+ * sur ces mêmes recours (le serveur n'offre pas ces filtres) : le total affiché est toujours la somme des lignes.
+ */
 export default function MonthlyPage() {
   const { t, locale } = useI18n();
   const { me, hasPrivilege } = useAuth();
   const { toast } = useToast();
-  const lotCompany = isCompanyActor(me) ? me?.company : undefined;
-  // Retour client 2026-11-16 : un compte « Agence » n'a pas l'Annexe 8 (synthèse de toutes les agences de la compagnie).
-  const agencyAccount = lotCompany ? me?.agency : undefined;
   const queryClient = useQueryClient();
 
-  const [period, setPeriod] = useState(currentPeriod);
-  const [page, setPage] = useState(1);
-  const [lotPage, setLotPage] = useState(1);
-  const [annexe7Page, setAnnexe7Page] = useState(1);
-  // Écran découpé en onglets (2026-11-02, demande utilisateur « pages trop longues ») : une seule
-  // section visible à la fois. « Complétude » par défaut (vue la plus consultée : qui a clôturé).
-  type MonthlyTab = 'progress' | 'bordereaux' | 'completeness' | 'lot';
-  const [chosenTab, setActiveTab] = useState<MonthlyTab | undefined>(undefined);
+  const live = !!me;
 
-  const canGenerate = hasPrivilege('synth');
-  // Retour client 25/11 : la clôture du mois et le bordereau mensuel relèvent du correspondant de la compagnie —
-  // un compte « Agence » n'a ni bouton grisé ni message d'erreur.
+  const ownCompany = isCompanyActor(me) ? me?.company : undefined;
   const agencyUser = isAgencyScoped(me);
-  // Retour client 01/12 : un compte « Agence » n'a pas l'onglet « Avancement » (frise du lot et indicateurs) ; il
-  // arrive sur « Bordereaux », et un onglet « Avancement » demandé retombe sur « Bordereaux ».
-  const defaultTab: MonthlyTab = agencyUser ? 'bordereaux' : 'completeness';
-  const activeTab: MonthlyTab = !chosenTab || (agencyUser && chosenTab === 'progress') ? defaultTab : chosenTab;
+  const placeUser = !ownCompany;
+  const canClose = hasPrivilege('synth');
+
+  const [period, setPeriod] = useState(currentPeriod);
+  // Filtre de l'en-tête : la place choisit compagnie puis agence ; un compte « Compagnie » choisit seulement une de ses
+  // agences (sa compagnie est imposée) ; un compte « Agence » n'a aucun filtre (tout est déjà limité à son agence).
+  const [pickedCompany, setCompany] = useState('');
+  const [pickedAgency, setAgency] = useState('');
+  const company = ownCompany ?? pickedCompany;
+  const agency = agencyUser ? (me?.agency ?? '') : pickedAgency;
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; order: SortOrder }>({ key: 'settledAt', order: 'desc' });
+  const [lotPage, setLotPage] = useState(1);
+
   const elapsed = isPeriodElapsed(period);
 
-  const monthlyQuery = useQuery({
-    queryKey: ['settlement', 'monthly', period],
-    queryFn: () => apiGet<SettlementMonthly>(apiPath`/settlement/monthly/${period}`),
-  });
+  function changePeriod(next: string) {
+    setPeriod(next);
+    setLotPage(1);
+  }
 
-  // Compléments additifs (`/summary`, `/annexe7`) — voir HANDOFF.md et
-  // `src/lib/types.ts` : `SettlementMonthly` ci-dessus reste le contrat figé
-  // inchangé, ces deux endpoints vivent sur des routes séparées.
-  const summaryQuery = useQuery({
-    queryKey: ['settlement', 'monthly', period, 'summary'],
-    queryFn: () => apiGet<SettlementMonthlySummary>(apiPath`/settlement/monthly/${period}/summary`),
+  // --- Référentiels : compagnies (filtre) et agences (noms des agences dans le tableau) ---
+  const companiesQuery = useQuery({
+    queryKey: ['referential', 'companies', 'monthly-filter'],
+    queryFn: () => apiGet<Paginated<CompanyListItem>>('/referential/companies', { page: 1, pageSize: 100 }),
+    enabled: live,
   });
+  const companyList = companiesQuery.data?.items ?? [];
+  const companyCodeById = useMemo(() => new Map(companyList.map((c) => [c.id, c.code])), [companyList]);
 
-  const annexe7Query = useQuery({
-    queryKey: ['settlement', 'monthly', period, 'annexe7'],
-    queryFn: () => apiGet<SettlementMonthlyAnnexe7>(apiPath`/settlement/monthly/${period}/annexe7`),
+  // Toutes les agences lisibles (la place : toutes ; une compagnie : les siennes) — les autres restent affichées par leur code.
+  const agenciesQuery = useQuery({
+    queryKey: ['referential', 'agencies', 'all'],
+    queryFn: () => fetchAllPages<AgencyView>('/referential/agencies', {}),
+    enabled: live,
+    staleTime: 5 * 60_000,
   });
+  const agencyNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of agenciesQuery.data?.items ?? []) {
+      const code = companyCodeById.get(a.companyId);
+      if (code) map.set(`${code}|${a.code}`, a.name);
+    }
+    return map;
+  }, [agenciesQuery.data, companyCodeById]);
+  const agencyName = (co: string, ag?: string) => (ag ? agencyNames.get(`${co}|${ag}`) : undefined);
 
-  // Téléchargement de l'Annexe 7 (décision Product Owner 2026-10-27) — GET
-  // authentifié (le jeton doit accompagner la requête, même principe que
-  // les Annexes 2/3/4/5 côté `/exchanges`), enregistré par son nom réel.
-  const annexe7PdfMutation = useMutation({
-    mutationFn: () => apiGetBlob(apiPath`/settlement/monthly/${period}/annexe7/pdf`),
-    onSuccess: (blob) => saveBlob(blob, `Annexe-7-${period}.pdf`),
-    onError: (err: unknown) => toast(describeApiError(err, t, t('monthly.toast.error')), 'ko'),
-  });
+  const filterAgenciesQuery = useCompanyAgencies(company || undefined, live);
 
-  /**
-   * Bordereaux Annexes 6/7(agence)/8 (décision Product Owner 2026-11-01,
-   * lecture du modèle officiel — Art. 16/17) : lignes de dossier entre DEUX
-   * compagnies précises (6/8) ou synthèse interne tous partenaires (7
-   * agence). `companyA` = sa propre compagnie pour un rôle compagnie
-   * (imposé côté backend, SEC-43) ; `companyB` choisie dans la liste des
-   * partenaires déjà connus du mois (mêmes compagnies que le tableau de
-   * complétude ci-dessous — jamais une compagnie inventée).
-   */
-  const [bordereauCompanyB, setBordereauCompanyB] = useState('');
-  const bordereauCompanyA = lotCompany ?? '';
-
-  /**
-   * Retour client 01/12 : pour un compte « Agence », l'Annexe 6 sans `companyB` couvre TOUS les recours réglés du mois
-   * de son agence, émis (créancière) comme reçus (débitrice), tous partenaires, avec le sens de chacun ; jamais de
-   * `companyB=` vide dans l'URL. Compte « Compagnie » : inchangé (partenaire choisi).
-   */
-  const annexe6PartnerB = agencyUser ? '' : bordereauCompanyB;
-  const annexe6PdfMutation = useMutation({
-    mutationFn: () =>
-      apiGetBlob(
-        annexe6PartnerB
-          ? apiPath`/settlement/monthly/${period}/annexe6/pdf?companyA=${bordereauCompanyA}&companyB=${annexe6PartnerB}`
-          : apiPath`/settlement/monthly/${period}/annexe6/pdf?companyA=${bordereauCompanyA}`,
-      ),
-    onSuccess: (blob) => saveBlob(blob, annexe6PartnerB ? `Annexe-6-${period}-${bordereauCompanyA}-${annexe6PartnerB}.pdf` : `Annexe-6-${period}-${bordereauCompanyA}.pdf`),
-    onError: (err: unknown) => toast(describeApiError(err, t, t('monthly.toast.error')), 'ko'),
-  });
-  const annexe7AgencePdfMutation = useMutation({
-    mutationFn: () => apiGetBlob(apiPath`/settlement/monthly/${period}/annexe7-agence/pdf?company=${bordereauCompanyA}`),
-    onSuccess: (blob) => saveBlob(blob, `Annexe-7-agence-${period}-${bordereauCompanyA}.pdf`),
-    onError: (err: unknown) => toast(describeApiError(err, t, t('monthly.toast.error')), 'ko'),
-  });
-  const annexe8PdfMutation = useMutation({
-    mutationFn: () => apiGetBlob(apiPath`/settlement/monthly/${period}/annexe8/pdf?companyA=${bordereauCompanyA}&companyB=${bordereauCompanyB}`),
-    onSuccess: (blob) => saveBlob(blob, `Annexe-8-${period}-${bordereauCompanyA}-${bordereauCompanyB}.pdf`),
-    onError: (err: unknown) => toast(describeApiError(err, t, t('monthly.toast.error')), 'ko'),
-  });
-
-  /**
-   * "Recours du lot" (section additive, fidélité à la capture écran 5) —
-   * réutilise `GET /recours` (RecoursModule, déjà scopé par compagnie
-   * SEC-43) plutôt qu'un nouvel endpoint : les recours RÉGLÉS du mois
-   * (filtrés côté client sur `settledAt`, même convention que le KPI
-   * `summary.settledCount`) UNIS aux recours actuellement en OPPOSITION
-   * (`summary.excludedOppositionCount`, toutes périodes). `fetchAllPages`
-   * (déjà utilisé par `/exchanges`) : jamais un `pageSize` géant refusé par
-   * l'API (SEC-13).
-   */
-  const lotRegleQuery = useQuery({
+  // --- Recours du mois ---
+  const regleQuery = useQuery({
     queryKey: ['recours', 'list', 'REGLE', 'all'],
     queryFn: () => fetchAllPages<RecoursItem>('/recours', { filter: 'REGLE' }),
   });
-  const lotOppositionQuery = useQuery({
+  const oppositionQuery = useQuery({
     queryKey: ['recours', 'list', 'OPPOSITION', 'all'],
     queryFn: () => fetchAllPages<RecoursItem>('/recours', { filter: 'OPPOSITION' }),
   });
 
-  // Clôture par compagnie — forme réelle : `POST /settlement/monthly/:period/close`
-  // avec `{company}` (idempotent, 409 si déjà clôturée), pas un bordereau
-  // global pour toute la place.
+  const monthRows = useMemo(
+    () => (regleQuery.data?.items ?? []).filter((r) => isInPeriod(r.settledAt ?? r.requestSentAt, period)),
+    [regleQuery.data, period],
+  );
+  const scopedRows = useMemo(() => monthRows.filter((r) => involves(r, company, agency)), [monthRows, company, agency]);
+  // Exclus : recours actuellement en opposition (hors circuit, toutes périodes, RG-06), même filtre Compagnie / Agence.
+  const excludedCount = useMemo(() => (oppositionQuery.data?.items ?? []).filter((r) => involves(r, company, agency)).length, [oppositionQuery.data, company, agency]);
+  const totalAmount = scopedRows.reduce((sum, r) => sum + r.amount, 0);
+
+  // Point de vue : sa compagnie (rôle de compagnie) ou la compagnie choisie (place), et son agence s'il y en a une ;
+  // sans compagnie choisie, la place n'a pas de point de vue (position de chaque compagnie, pas de « à recevoir »).
+  const viewer = ownCompany ?? (company || undefined);
+  const viewerAgency = agencyUser ? me?.agency : viewer && company === viewer ? agency || undefined : undefined;
+
+  // Client 10/12 — bascule « À recevoir / À payer » : recours présentés par le point de vue (créancier) ou reçus (débiteur).
+  const [direction, setDirection] = useState<Direction>('receive');
+  const receiveRows = useMemo(
+    () => (viewer ? scopedRows.filter((r) => r.from === viewer && (!viewerAgency || r.fromAgency === viewerAgency)) : []),
+    [scopedRows, viewer, viewerAgency],
+  );
+  const payRows = useMemo(
+    () => (viewer ? scopedRows.filter((r) => r.to === viewer && (!viewerAgency || r.toAgency === viewerAgency)) : []),
+    [scopedRows, viewer, viewerAgency],
+  );
+  const receiveTotal = receiveRows.reduce((sum, r) => sum + r.amount, 0);
+  const payTotal = payRows.reduce((sum, r) => sum + r.amount, 0);
+  const directionRows = viewer ? (direction === 'receive' ? receiveRows : payRows) : scopedRows;
+
+  const tableRows = useMemo(() => {
+    const q = fold(search.trim());
+    const hits = q
+      ? directionRows.filter((r) =>
+          fold([r.reference, r.from, r.to, r.fromAgency, r.toAgency, agencyName(r.from, r.fromAgency), agencyName(r.to, r.toAgency)].filter(Boolean).join(' ')).includes(q),
+        )
+      : directionRows;
+    const value = (r: RecoursItem): string | number => (sort.key === 'amount' ? r.amount : sort.key === 'createdAt' ? r.createdAt : (r.settledAt ?? r.requestSentAt));
+    const dir = sort.order === 'asc' ? 1 : -1;
+    return [...hits].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      return (typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb))) * dir;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [directionRows, search, sort, agencyNames]);
+  const tableTotal = tableRows.reduce((sum, r) => sum + r.amount, 0);
+  const pageRows = tableRows.slice((lotPage - 1) * PAGE_SIZE, lotPage * PAGE_SIZE);
+
+  // --- Synthèse par compagnie (même point de vue ; sans point de vue, la position de chaque compagnie) ---
+
+  // Clôture par compagnie (rôle de la place) : `POST /settlement/monthly/:period/close` {company}, 409 si déjà clôturée.
+  const monthlyQuery = useQuery({
+    queryKey: ['settlement', 'monthly', period],
+    queryFn: () => apiGet<SettlementMonthly>(apiPath`/settlement/monthly/${period}`),
+    enabled: live && placeUser,
+  });
+  const closureByCode = useMemo(() => new Map((monthlyQuery.data?.companies ?? []).map((c) => [c.code, c])), [monthlyQuery.data]);
+  const showClosure = placeUser && !viewer;
+
+  const positions: CompanyPosition[] = useMemo(() => {
+    const map = new Map<string, CompanyPosition>();
+    const at = (code: string) => {
+      let p = map.get(code);
+      if (!p) map.set(code, (p = { code, receive: 0, pay: 0 }));
+      return p;
+    };
+    for (const r of scopedRows) {
+      if (viewer) {
+        if (r.from === viewer && (!viewerAgency || r.fromAgency === viewerAgency)) at(r.to).receive += r.amount;
+        if (r.to === viewer && (!viewerAgency || r.toAgency === viewerAgency)) at(r.from).pay += r.amount;
+      } else {
+        at(r.from).receive += r.amount;
+        at(r.to).pay += r.amount;
+      }
+    }
+    // Vue de la place : les compagnies sans recours ce mois restent listées (leur clôture reste possible).
+    if (!viewer) for (const c of monthlyQuery.data?.companies ?? []) at(c.code);
+    return [...map.values()].sort((a, b) => b.receive - b.pay - (a.receive - a.pay) || a.code.localeCompare(b.code));
+  }, [scopedRows, viewer, viewerAgency, monthlyQuery.data]);
+  const positionTotals = positions.reduce((acc, p) => ({ receive: acc.receive + p.receive, pay: acc.pay + p.pay }), { receive: 0, pay: 0 });
+
   const closeMutation = useMutation({
-    mutationFn: (company: string) => apiPost(apiPath`/settlement/monthly/${period}/close`, { company }),
+    mutationFn: (code: string) => apiPost(apiPath`/settlement/monthly/${period}/close`, { company: code }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['settlement', 'monthly', period] });
       toast(t('monthly.toast.generated'), 'ok');
     },
-    // 409 PERIODE_NON_ECHUE (mois non échu) ou déjà clôturé : message traduit / du backend.
     onError: (err: unknown) => toast(describeApiError(err, t, t('monthly.toast.error')), 'ko'),
   });
 
-  const companies = monthlyQuery.data?.companies ?? [];
-  // Partenaires réels du mois pour le picker Annexes 6/8 : `monthlyQuery.companies` est scopé à SA
-  // PROPRE compagnie (SEC-43), donc toujours vide pour un rôle compagnie — les paires de l'Annexe 7
-  // (elles, exposent le "to" du recours même scopées) donnent la vraie liste des compagnies avec
-  // lesquelles un recours a été réglé ce mois-ci.
-  const partnerCompanies = Array.from(new Set((annexe7Query.data?.pairs ?? []).filter((p) => p.from === bordereauCompanyA).map((p) => p.to)));
-  const pageRows = companies.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const closedCount = companies.filter((c) => c.status === 'CLOTURE').length;
+  // --- Bordereaux du mois (PDF, GET authentifié enregistré sous son nom réel) ---
+  const download = (path: string, filename: string) => apiGetBlob(path).then((blob) => saveBlob(blob, filename));
+  const onDownloadError = (err: unknown) => toast(describeApiError(err, t, t('monthly.toast.error')), 'ko');
 
-  const lotRows: LotRow[] = useMemo(() => {
-    // Même périmètre que `summary.settledCount` (back `monthlySummary`) : une
-    // compagnie ne saisit au titre de l'Art. 16 que les recours dont elle est
-    // CRÉANCIÈRE ; ceux où elle est débitrice figurent dans la synthèse de
-    // l'autre partie, pas dans son propre lot.
-    const settled = (lotRegleQuery.data?.items ?? [])
-      .filter((r) => isInPeriod(r.settledAt ?? r.requestSentAt, period) && (!lotCompany || r.from === lotCompany))
-      .map((r) => ({ ...r, included: true as const }));
-    const excluded = (lotOppositionQuery.data?.items ?? []).map((r) => ({ ...r, included: false as const }));
-    return [...settled, ...excluded].sort((a, b) => (b.settledAt ?? b.createdAt).localeCompare(a.settledAt ?? a.createdAt));
-  }, [lotRegleQuery.data, lotOppositionQuery.data, period, lotCompany]);
-  const lotPageRows = lotRows.slice((lotPage - 1) * PAGE_SIZE, lotPage * PAGE_SIZE);
+  /*
+   * Client 10/12 — bordereaux de l'agence (compte « Agence » : la sienne ; compte « Compagnie » et place : l'agence
+   * choisie dans l'en-tête) :
+   *  - synthèse mensuelle agence et recours inter-agences (émis et reçus) : une agence est nécessaire ;
+   *  - recours inter-compagnies : totaux par compagnie partenaire ; toutes les agences de la compagnie, ou l'agence choisie.
+   * Place sans compagnie choisie : la synthèse mensuelle de toutes les compagnies.
+   */
+  const allCompaniesSynthesis = placeUser && !company;
+  const agencySuffix = agency ? `-${agency}` : '';
+  const synthPdf = useMutation({
+    mutationFn: () =>
+      allCompaniesSynthesis
+        ? download(apiPath`/settlement/monthly/${period}/annexe7/pdf`, `Annexe-7-${period}.pdf`)
+        : download(apiPath`/settlement/monthly/${period}/annexe7-agence/pdf?company=${company}&agency=${agency}`, `Annexe-7-agence-${period}-${company}${agencySuffix}.pdf`),
+    onError: onDownloadError,
+  });
+  const interAgencyPdf = useMutation({
+    mutationFn: () => download(apiPath`/settlement/monthly/${period}/annexe6/pdf?companyA=${company}&agency=${agency}`, `Annexe-6-${period}-${company}${agencySuffix}.pdf`),
+    onError: onDownloadError,
+  });
+  const interCompanyPdf = useMutation({
+    mutationFn: () =>
+      agency
+        ? download(apiPath`/settlement/monthly/${period}/annexe8-totals/pdf?company=${company}&agency=${agency}`, `Annexe-8-${period}-${company}${agencySuffix}.pdf`)
+        : download(apiPath`/settlement/monthly/${period}/annexe8-totals/pdf?company=${company}`, `Annexe-8-${period}-${company}.pdf`),
+    onError: onDownloadError,
+  });
 
-  const annexe7Pairs = annexe7Query.data?.pairs ?? [];
-  const annexe7PageRows = annexe7Pairs.slice((annexe7Page - 1) * PAGE_SIZE, annexe7Page * PAGE_SIZE);
+  const ready = t('monthly.doc.ready');
+  const agencyDocStatus = !company ? t('monthly.doc.pickCompany') : !agency ? t('monthly.doc.pickAgency') : ready;
+  const synthReady = allCompaniesSynthesis || (!!company && !!agency);
+  const interAgencyReady = !!company && !!agency;
+  const interCompanyReady = !!company;
 
-  const columns: Column<SettlementMonthlyCompany>[] = useMemo(
-    () => [
-      {
-        key: 'company',
-        header: t('monthly.col.company'),
-        render: (r) => <CoChip code={r.code} withName />,
-      },
-      { key: 'claimsCount', header: t('monthly.col.claimsCount'), render: (r) => <span className="mono">{r.claimsCount}</span> },
-      { key: 'totalAmount', header: t('monthly.col.totalAmount'), render: (r) => <span className="mono">{formatDzd(r.totalAmount, locale)}</span> },
-      {
-        key: 'status',
-        header: t('monthly.col.status'),
-        render: (r) =>
-          r.status === 'CLOTURE' ? (
-            <span className="tag ok mo-status">
-              <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-              {t('monthly.status.CLOTURE')}
-            </span>
-          ) : (
-            <span className="tag warn mo-status">{t('monthly.status.EN_COURS')}</span>
-          ),
-      },
-      {
-        key: 'closedAt',
-        header: t('monthly.col.closedAt'),
-        render: (r) => (r.closedAt ? <span className="mono mo-date">{dateTime(r.closedAt, locale)}</span> : null),
-      },
-      {
-        key: 'action',
-        header: '',
-        render: (r) =>
-          r.status === 'CLOTURE' ? (
-            <span className="mono mo-ref">{r.bordereauRef}</span>
-          ) : agencyUser ? null : (
-            <span className="mo-action-wrap">
-              <button
-                type="button"
-                className="btn-soft mo-action"
-                disabled={!canGenerate || !elapsed || closeMutation.isPending}
-                onClick={() => closeMutation.mutate(r.code)}
-              >
-                <FileText size={14} strokeWidth={2} aria-hidden="true" />
-                {t('monthly.action.generateBordereau')}
-              </button>
-              {/* Accessibilité : la raison d'un bouton désactivé doit rester visible sans survol
-                  souris (clavier, tactile, lecteur d'écran) — jamais seulement dans un `title`. */}
-              {!canGenerate ? (
-                <span className="mo-action-hint">{t('common.forbidden')}</span>
-              ) : !elapsed ? (
-                <span className="mo-action-hint">
-                  {t('monthly.progress.step2.deadlineLabel')} {isoDate(closableFromIso(period), locale)}
-                </span>
-              ) : null}
-            </span>
-          ),
-      },
-    ],
-    [t, locale, canGenerate, closeMutation, elapsed, period, agencyUser],
-  );
+  // --- Libellés de l'en-tête ---
+  const selectedCompany = companyList.find((c) => c.code === company);
+  const scopeLabel = company
+    ? [companyNameForDisplay(selectedCompany?.name ?? company), agency ? (agencyName(company, agency) ?? agency) : undefined].filter(Boolean).join(' · ')
+    : t('monthly.filter.company.all');
 
-  const lotColumns: Column<LotRow>[] = useMemo(
-    () => [
-      { key: 'ref', header: t('monthly.lot.col.ref'), render: (r) => <span className="mono" title={r.id}>{r.reference}</span> },
-      {
-        key: 'pair',
-        header: t('monthly.lot.col.pair'),
-        render: (r) => (
-          <span className="mo-pair">
-            <CoChip code={r.from} />
-            <span aria-hidden="true" className="mo-arrow">
-              →
-            </span>
-            <CoChip code={r.to} />
-          </span>
-        ),
-      },
-      { key: 'settledAt', header: t('monthly.lot.col.settledAt'), render: (r) => (r.settledAt ? <span className="mono">{formatDate(r.settledAt)}</span> : null) },
-      { key: 'insertedAt', header: t('monthly.lot.col.insertedAt'), render: (r) => <span className="mono">{formatDate(r.createdAt)}</span> },
-      { key: 'amount', header: t('monthly.lot.col.amount'), render: (r) => <span className="mono">{formatDzd(r.amount, locale)}</span> },
-      {
-        key: 'state',
-        header: t('monthly.lot.col.state'),
-        // Icône compacte (la maquette n'a qu'une colonne d'icône), libellé conservé pour les lecteurs d'écran et en infobulle.
-        render: (r) => {
-          const label = t(r.included ? 'monthly.lot.state.included' : 'monthly.lot.state.excluded');
-          return (
-            <span className={`mo-lot-state ${r.included ? 'ok' : 'warn'}`} title={label}>
-              {r.included ? <CircleCheck size={16} strokeWidth={2} aria-hidden="true" /> : <CircleSlash size={16} strokeWidth={2} aria-hidden="true" />}
-              <span className="mo-sr">{label}</span>
-            </span>
-          );
-        },
-      },
-    ],
-    [t, locale],
-  );
+  const agencyOptions = useMemo(() => {
+    if (!company) return [];
+    const known = (filterAgenciesQuery.data ?? []).map((a) => ({ value: a.code, label: `${a.name} · ${a.code}`, searchText: a.code }));
+    // Agences d'une compagnie partenaire (non lisibles dans le référentiel) : celles vues dans les recours du mois.
+    const seen = new Set(known.map((o) => o.value));
+    for (const r of monthRows) {
+      for (const [co, ag] of [
+        [r.from, r.fromAgency],
+        [r.to, r.toAgency],
+      ] as const) {
+        if (co === company && ag && !seen.has(ag)) {
+          seen.add(ag);
+          known.push({ value: ag, label: agencyName(co, ag) ? `${agencyName(co, ag)} · ${ag}` : ag, searchText: ag });
+        }
+      }
+    }
+    return known;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company, filterAgenciesQuery.data, monthRows, agencyNames]);
 
-  const annexe7Columns: Column<SettlementMonthlyAnnexe7Pair>[] = useMemo(
-    () => [
-      { key: 'creditor', header: t('monthly.annexe7.col.creditor'), render: (p) => <CoChip code={p.from} withName /> },
-      { key: 'debtor', header: t('monthly.annexe7.col.debtor'), render: (p) => <CoChip code={p.to} withName /> },
-      { key: 'count', header: t('monthly.annexe7.col.count'), render: (p) => <span className="mono">{p.count}</span> },
-      { key: 'amount', header: t('monthly.annexe7.col.amount'), render: (p) => <span className="mono">{formatDzd(p.totalAmount, locale)}</span> },
-    ],
-    [t, locale],
-  );
+  const lotColumns: Column<RecoursItem>[] = [
+    { key: 'ref', header: t('monthly.lot.col.ref'), render: (r) => <span className="mono mo-ref" title={r.id}>{r.reference}</span> },
+    { key: 'creditor', header: t('monthly.lot.col.creditor'), render: (r) => <PartyCell company={r.from} agency={r.fromAgency} agencyName={agencyName(r.from, r.fromAgency)} /> },
+    { key: 'debtor', header: t('monthly.lot.col.debtor'), render: (r) => <PartyCell company={r.to} agency={r.toAgency} agencyName={agencyName(r.to, r.toAgency)} /> },
+    { key: 'createdAt', header: t('monthly.lot.col.createdAt'), sortable: true, render: (r) => <span className="mono">{formatDate(r.createdAt)}</span> },
+    { key: 'settledAt', header: t('monthly.lot.col.settledAt'), sortable: true, render: (r) => <span className="mono">{formatDate(r.settledAt ?? r.requestSentAt)}</span> },
+    { key: 'amount', header: t('monthly.lot.col.amount'), sortable: true, align: 'right', render: (r) => <span className="mono">{formatDzd(r.amount, locale)}</span> },
+  ];
 
-  const summary = summaryQuery.data;
-  const allClosed = companies.length > 0 && closedCount === companies.length;
-  const closurePct = companies.length > 0 ? Math.round((closedCount / companies.length) * 100) : 0;
-  const saisieMeter = summary ? meterInfo(firstDayOfPeriodIso(period), summary.insertionDeadline) : null;
+  const activeCompanyOptions = companyList.filter((c) => c.status === 'ACTIF').map((c) => ({ value: c.code, code: c.code, name: c.name, color: c.color }));
+
+  const lotLoading = regleQuery.isLoading || oppositionQuery.isLoading;
+  const lotError = regleQuery.error || oppositionQuery.error;
+  const positionsSubtitle: TranslationKey = !viewer ? 'monthly.companies.subtitle.place' : ownCompany ? 'monthly.companies.subtitle.own' : 'monthly.companies.subtitle.selected';
 
   return (
-    <>
+    <div className="mo-screen">
       <FolioHeader
-        title={titleWithPeriod(t('monthly.titleWithPeriod'), periodLabel(period, locale))}
+        title={t('monthly.title')}
+        subtitle={`${scopeLabel} · ${t('monthly.subtitle')}`}
         actions={
-          <div className="mo-period">
-            {/* Retour client 2026-11-15 : sélecteur de mois de l'application (le champ natif invisible
-                n'ouvrait rien au clic dans Chrome, et Firefox/Safari ne l'affichent pas). */}
-            <MonthPicker
-              id="monthly-period"
-              value={period}
-              locale={locale}
-              label={t('monthly.period.label')}
-              prevYearLabel={t('monthly.period.prevYear')}
-              nextYearLabel={t('monthly.period.nextYear')}
-              onChange={(next) => {
-                setPeriod(next);
-                setPage(1);
-                setLotPage(1);
-              }}
-            />
+          <div className="mo-filters">
+            {placeUser ? (
+              <div className="mo-filter">
+                <span className="mo-filter-label">{t('monthly.filter.company')}</span>
+                <CompanySelect
+                  ariaLabel={t('monthly.filter.company')}
+                  value={company}
+                  emptyLabel={t('monthly.filter.company.all')}
+                  options={activeCompanyOptions}
+                  onChange={(v) => {
+                    setCompany(v);
+                    setAgency('');
+                    setLotPage(1);
+                  }}
+                />
+              </div>
+            ) : null}
+            {agencyUser ? null : (
+              <div className="mo-filter">
+                <span className="mo-filter-label">{t('monthly.filter.agency')}</span>
+                <SearchSelect
+                  ariaLabel={t('monthly.filter.agency')}
+                  value={agency}
+                  disabled={!company}
+                  emptyLabel={company ? t('monthly.filter.agency.all') : undefined}
+                  placeholder={t('monthly.filter.agency.pickCompany')}
+                  options={agencyOptions}
+                  onChange={(v) => {
+                    setAgency(v);
+                    setLotPage(1);
+                  }}
+                />
+              </div>
+            )}
+            <div className="mo-month">
+              <button type="button" className="mo-month-nav" aria-label={t('monthly.period.prevMonth')} onClick={() => changePeriod(shiftPeriod(period, -1))}>
+                <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+              {/* Retour client 2026-11-15 : sélecteur de mois de l'application (clic sur le mois : grille des 12 mois). */}
+              <MonthPicker
+                id="monthly-period"
+                value={period}
+                locale={locale}
+                label={t('monthly.period.label')}
+                prevYearLabel={t('monthly.period.prevYear')}
+                nextYearLabel={t('monthly.period.nextYear')}
+                onChange={changePeriod}
+              />
+              <button type="button" className="mo-month-nav" aria-label={t('monthly.period.nextMonth')} onClick={() => changePeriod(shiftPeriod(period, 1))}>
+                <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         }
       />
 
-      {/* Retour client 01/12 : plus de note explicative pour un compte « Agence ». */}
-      {!agencyUser && !canGenerate ? <p className="note warn mo-forbidden">{t('common.forbidden')}</p> : null}
-
-      <Tabs
-        items={[
-          ...(agencyUser ? [] : [{ key: 'progress', label: t('monthly.tab.progress') }]),
-          ...(lotCompany || companies.length > 0 ? [{ key: 'bordereaux', label: t('monthly.tab.bordereaux') }] : []),
-          { key: 'completeness', label: t('monthly.tab.completeness') },
-          { key: 'lot', label: t('monthly.tab.lot') },
-        ]}
-        activeKey={activeTab}
-        onChange={(key) => setActiveTab(key as MonthlyTab)}
-      />
-
-      {activeTab === 'progress' ? (
-      <>
-      {/*
-       * Avancement du lot — la capture de référence montre une frise à 5
-       * étapes (Annexe 8, transmission tiers + Commission, scellement
-       * définitif) qui sont en réalité celles du Diagramme 2 du lot
-       * TRIMESTRIEL (voir `quarter.compensation.gap.note` et le rapport de
-       * livraison) : le cycle MENSUEL n'a pas cette entité pipeline côté
-       * API. Seules deux étapes sont réelles ici : l'échéance de saisie
-       * (`summary.insertionDeadline`) et la clôture par compagnie
-       * (`companies[].status`) — jamais une date fabriquée pour les
-       * étapes manquantes (règle d'or du projet). L'état visuel d'une
-       * étape ne découle QUE de `companies[].status` (toutes clôturées =
-       * réalisée), jamais d'une règle de calendrier recalculée ici.
-       */}
-      <div className="sheet">
-        <div className="sheet-head">
-          <span>{t('monthly.progress.title')}</span>
-        </div>
-        <div className="sheet-body">
-          <div className="mo-steps">
-            <div className={`mo-step ${allClosed ? 'done' : 'current'}`}>
-              <span className="mo-step-badge">{allClosed ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : null}</span>
-              <div className="mo-step-body">
-                <div className="mo-step-kicker">1</div>
-                <div className="mo-step-title">{t('monthly.step.saisie')}</div>
-                <div className="mo-step-meta">{summary ? isoDate(summary.insertionDeadline, locale) : null}</div>
+      <div className={`sheet mo-kpis${viewer ? ' mo-kpis-4' : ''}`}>
+        {viewer ? (
+          <>
+            <div className="mo-kpi">
+              <div className="mo-kpi-value mo-plus">
+                {lotLoading ? '…' : formatNumber(receiveTotal, locale)}
+                <span className="mo-kpi-unit">DA</span>
+              </div>
+              <div className="mo-kpi-label">
+                {t('monthly.kpi.receive')} · {receiveRows.length} {t('monthly.lot.recoursUnit')}
               </div>
             </div>
-            <div className={`mo-step ${allClosed ? 'done' : closedCount > 0 ? 'current' : ''}`}>
-              <span className="mo-step-badge">{allClosed ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : null}</span>
-              <div className="mo-step-body">
-                <div className="mo-step-kicker">2</div>
-                <div className="mo-step-title">{t('monthly.step.cloture')}</div>
-                <div className="mo-step-meta">{isoDate(lastDayOfPeriodIso(period), locale)}</div>
+            <div className="mo-kpi">
+              <div className="mo-kpi-value mo-minus">
+                {lotLoading ? '…' : formatNumber(payTotal, locale)}
+                <span className="mo-kpi-unit">DA</span>
               </div>
+              <div className="mo-kpi-label">
+                {t('monthly.kpi.pay')} · {payRows.length} {t('monthly.lot.recoursUnit')}
+              </div>
+            </div>
+            <div className="mo-kpi">
+              <div className="mo-kpi-value">
+                {lotLoading ? '…' : formatNumber(receiveTotal - payTotal, locale, true)}
+                <span className="mo-kpi-unit">DA</span>
+              </div>
+              <div className="mo-kpi-label">{t('monthly.kpi.net')}</div>
+            </div>
+          </>
+        ) : (
+          <div className="mo-kpi">
+            <div className="mo-kpi-value">
+              {lotLoading ? '…' : formatNumber(totalAmount, locale)}
+              <span className="mo-kpi-unit">DA</span>
+            </div>
+            <div className="mo-kpi-label">
+              {t('monthly.kpi.totalSettled')} · {scopedRows.length} {t('monthly.lot.recoursUnit')}
             </div>
           </div>
-
-          <div className="mo-meters">
-            <div className={`mo-meter ${saisieMeter?.tone ?? ''}`}>
-              <div className="mo-meter-top">
-                <span className="mo-meter-label">{t('monthly.progress.step1.label')}</span>
-                {saisieMeter ? (
-                  <span className="mo-meter-right mono">
-                    {saisieMeter.remainingDays} {t(saisieMeter.overdue ? 'exchanges.countdown.overdue' : 'exchanges.countdown.remaining')}
-                  </span>
-                ) : null}
-              </div>
-              {summary && saisieMeter ? (
-                <>
-                  <div className="mo-meter-track">
-                    <div className="mo-meter-fill" style={{ width: `${Math.max(0, Math.min(100, saisieMeter.percent))}%` }} />
-                  </div>
-                  <div className="mo-meter-dates mono">
-                    <span>{isoDate(firstDayOfPeriodIso(period), locale)}</span>
-                    <span>
-                      {t('monthly.meter.dueOn')} {isoDate(summary.insertionDeadline, locale)}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <p className="muted">{t('common.loading')}</p>
-              )}
-            </div>
-
-            <div className={`mo-meter ${allClosed ? 'ok' : 'pri'}`}>
-              <div className="mo-meter-top">
-                <span className="mo-meter-label">{t('monthly.progress.step2.label')}</span>
-                <span className="mo-meter-right mono">
-                  {closedCount}/{companies.length} {t('monthly.progress.step2.closedSuffix')}
-                </span>
-              </div>
-              <div className="mo-meter-track">
-                <div className="mo-meter-fill" style={{ width: `${closurePct}%` }} />
-              </div>
-              <div className="mo-meter-dates mono">
-                <span>{isoDate(firstDayOfPeriodIso(period), locale)}</span>
-                <span>
-                  {t('monthly.progress.step2.deadlineLabel')} {isoDate(closableFromIso(period), locale)}
-                </span>
-              </div>
-            </div>
-          </div>
+        )}
+        <div className="mo-kpi">
+          <div className="mo-kpi-value">{lotLoading ? '…' : excludedCount}</div>
+          <div className="mo-kpi-label">{t('monthly.kpi.excludedOppositionCount')}</div>
         </div>
       </div>
-      </>
-      ) : null}
 
-      {/* Retour client 01/12 : les indicateurs du lot accompagnent l'« Avancement », absent pour un compte « Agence ». */}
-      {agencyUser ? null : summaryQuery.isLoading ? (
-        <p className="muted mo-kpi-state">{t('common.loading')}</p>
-      ) : summaryQuery.error || !summary ? (
-        <div className="note ko mo-kpi-state" role="alert">
-          <span>{t('common.error')}</span>
-          <button type="button" onClick={() => summaryQuery.refetch()}>
-            {t('common.retry')}
-          </button>
-        </div>
-      ) : (
-        <KpiRow>
-          <Kpi value={summary.settledCount} label={t('monthly.kpi.settledCount')} />
-          <Kpi value={compactDzd(summary.totalAmount, locale)} title={formatDzd(summary.totalAmount, locale)} label={t('monthly.kpi.totalAmount')} />
-          <Kpi value={summary.excludedOppositionCount} label={t('monthly.kpi.excludedOppositionCount')} />
-          <Kpi value={isoDate(summary.insertionDeadline, locale)} label={t('monthly.kpi.insertionDeadline')} extra={t('monthly.kpi.insertionDeadline.extra')} />
-        </KpiRow>
-      )}
-
-      {activeTab === 'bordereaux' && (lotCompany || companies.length > 0) ? (
-        <div className="sheet">
-          <div className="sheet-head">
-            <span>{t('monthly.bordereaux.title')}</span>
+      <div className="sheet mo-lot-card">
+        <div className="mo-card-head">
+          <div>
+            <h2 className="mo-card-title">{t('monthly.lot.title')}</h2>
+            <p className="mo-card-sub">
+              {scopedRows.length} {t('monthly.lot.included')} · {excludedCount} {t(excludedCount > 1 ? 'monthly.lot.excludedMany' : 'monthly.lot.excludedOne')}
+            </p>
           </div>
-          <div className="sheet-body">
-            {/* Retour client 01/12 : vue Agence, ni liste des partenaires ni note « entre compagnies » (Annexe 8 absente). */}
-            {lotCompany && !agencyUser && partnerCompanies.length === 0 ? <p className="st-foot">{t('monthly.bordereaux.noPartners')}</p> : null}
-            {/* Retour client 2026-11-15 : les bordereaux sont des documents de compagnie (Annexe 8 réservée aux
-                comptes « Compagnie ») ; un rôle de la place n'avait ici que des listes grisées et des boutons
-                inactifs — il voit désormais d'où viennent ces bordereaux. */}
-            {!lotCompany ? (
-              <p className="note mo-bordereaux-place">{t('monthly.bordereaux.placeNote')}</p>
-            ) : (
-            <div className="mo-bordereaux">
-              {/* Retour client 01/12 : compte « Agence » : pas de compagnie partenaire à choisir (les partenaires des
-                  recours reçus ne sont pas connus ici) ; l'Annexe 6 couvre tous ses recours du mois. */}
-              {agencyUser ? null : (
-                <label className="pi-subhead">
-                  {t('monthly.bordereaux.companyB')}
-                  <select className="ex-input" value={bordereauCompanyB} onChange={(e) => setBordereauCompanyB(e.target.value)}>
-                    <option value="">{t('monthly.bordereaux.companyB.placeholder')}</option>
-                    {partnerCompanies.map((code) => (
-                      <option key={code} value={code}>
-                        {code}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="mo-head-actions">
-                <button
-                  type="button"
-                  className="mo-excel"
-                  onClick={() => annexe6PdfMutation.mutate()}
-                  disabled={!bordereauCompanyA || (!agencyUser && !bordereauCompanyB) || annexe6PdfMutation.isPending}
-                  title={agencyUser ? t('monthly.bordereaux.annexe6.hintAgency') : t('monthly.bordereaux.annexe6.hint')}
-                >
-                  <FileText size={15} strokeWidth={2} aria-hidden="true" />
-                  {t('monthly.bordereaux.annexe6')}
-                </button>
-                <button
-                  type="button"
-                  className="mo-excel"
-                  onClick={() => annexe7AgencePdfMutation.mutate()}
-                  disabled={!bordereauCompanyA || annexe7AgencePdfMutation.isPending}
-                  title={t('monthly.bordereaux.annexe7agence.hint')}
-                >
-                  <FileText size={15} strokeWidth={2} aria-hidden="true" />
-                  {t('monthly.bordereaux.annexe7agence')}
-                </button>
-                {agencyAccount || agencyUser ? null : (
-                  <button
-                    type="button"
-                    className="mo-excel"
-                    onClick={() => annexe8PdfMutation.mutate()}
-                    // Retour client 01/12 : partenaire = sa propre compagnie (recours inter-agences) : pas d'Annexe 8
-                    // inter-compagnies (le serveur refuse companyA = companyB).
-                    disabled={!bordereauCompanyA || !bordereauCompanyB || bordereauCompanyB === bordereauCompanyA || annexe8PdfMutation.isPending}
-                    title={bordereauCompanyB && bordereauCompanyB === bordereauCompanyA ? t('monthly.bordereaux.annexe8.sameCompany') : t('monthly.bordereaux.annexe8.hint')}
-                  >
-                    <FileText size={15} strokeWidth={2} aria-hidden="true" />
-                    {t('monthly.bordereaux.annexe8')}
-                  </button>
-                )}
-              </div>
-            </div>
-            )}
-          </div>
-        </div>
-      ) : null}
-
-      {activeTab === 'completeness' ? (
-      <div className="sheet">
-        <div className="sheet-head">
-          <span>{t('monthly.completeness.title')}</span>
-          <span className="mo-head-actions">
+          <div className="mo-card-actions">
+            <SearchField
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setLotPage(1);
+              }}
+              placeholder={t('monthly.lot.search')}
+            />
             <button
               type="button"
-              className="mo-excel"
-              onClick={() => downloadCsv(`completude-saisie-${period}.csv`, companiesCsv(companies))}
-              disabled={companies.length === 0}
-              title={t('common.exportExcel.note')}
-            >
-              <Download size={15} strokeWidth={2} aria-hidden="true" />
-              {t('common.exportExcel')}
-            </button>
-          </span>
-        </div>
-        <div className="sheet-body flush">
-          {monthlyQuery.isLoading ? (
-            <p className="pad muted">{t('common.loading')}</p>
-          ) : monthlyQuery.error ? (
-            <div className="pad">
-              <div className="note ko" role="alert">
-                <span>{t('common.error')}</span>
-                <button type="button" onClick={() => monthlyQuery.refetch()}>
-                  {t('common.retry')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mo-table mo-completeness">
-              <Table columns={columns} rows={pageRows} page={page} total={companies.length} pageSize={PAGE_SIZE} onPageChange={setPage} getRowKey={(r) => r.code} />
-            </div>
-          )}
-        </div>
-      </div>
-      ) : null}
-
-      {activeTab === 'lot' ? (
-      <div className="mo-grid">
-        <div className="sheet">
-          <div className="sheet-head">
-            <span>{t('monthly.lot.title')}</span>
-            <button
-              type="button"
-              className="mo-excel"
-              onClick={() => downloadCsv(`recours-du-lot-${period}.csv`, lotRowsCsv(lotRows))}
-              disabled={lotRows.length === 0}
+              className="mo-dl"
+              onClick={() => downloadCsv(`recours-du-lot-${period}${viewer ? `-${direction === 'receive' ? 'a-recevoir' : 'a-payer'}` : ''}.csv`, lotRowsCsv(tableRows))}
+              disabled={tableRows.length === 0}
               title={t('common.exportExcel.note')}
             >
               <Download size={15} strokeWidth={2} aria-hidden="true" />
               {t('common.exportExcel')}
             </button>
           </div>
-          <div className="sheet-body flush">
-            {lotRegleQuery.isLoading || lotOppositionQuery.isLoading ? (
-              <p className="pad muted">{t('common.loading')}</p>
-            ) : lotRegleQuery.error || lotOppositionQuery.error ? (
-              <div className="pad">
-                <div className="note ko" role="alert">
-                  <span>{t('common.error')}</span>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="pad mo-trunc">
-                  <TruncationNote truncated={lotRegleQuery.data?.truncated || lotOppositionQuery.data?.truncated} shown={lotRows.length} total={(lotRegleQuery.data?.total ?? 0) + (lotOppositionQuery.data?.total ?? 0)} />
-                </div>
-                <div className="mo-table mo-lot">
-                  <Table columns={lotColumns} rows={lotPageRows} page={lotPage} total={lotRows.length} pageSize={PAGE_SIZE} onPageChange={setLotPage} getRowKey={(r) => r.id} />
-                  {summary ? (
-                    <div className="mo-total">
-                      <span>
-                        {t('monthly.lot.total')} ({summary.settledCount} {t('monthly.lot.recoursUnit')})
-                      </span>
-                      <strong className="mono">{formatDzd(summary.totalAmount, locale)}</strong>
-                    </div>
-                  ) : null}
-                </div>
-              </>
-            )}
-          </div>
         </div>
-
-        <div className="sheet">
-          <div className="sheet-head mo-head-wrap">
-            <span>{t('monthly.annexe7.title')}</span>
-            <span className="mo-head-actions">
+        {lotLoading ? (
+          <p className="pad muted">{t('common.loading')}</p>
+        ) : lotError ? (
+          <div className="pad">
+            <div className="note ko" role="alert">
+              <span>{t('common.error')}</span>
               <button
                 type="button"
-                className="mo-excel"
-                onClick={() => annexe7PdfMutation.mutate()}
-                disabled={annexe7Pairs.length === 0 || annexe7PdfMutation.isPending}
-                title={t('monthly.annexe7.pdf.note')}
+                onClick={() => {
+                  void regleQuery.refetch();
+                  void oppositionQuery.refetch();
+                }}
               >
-                <FileText size={15} strokeWidth={2} aria-hidden="true" />
-                {t('monthly.annexe7.pdf')}
+                {t('common.retry')}
               </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="pad mo-trunc">
+              <TruncationNote truncated={regleQuery.data?.truncated} shown={regleQuery.data?.items.length ?? 0} total={regleQuery.data?.total ?? 0} />
+            </div>
+            {viewer ? (
+              <div className="mo-switch" role="group" aria-label={t('monthly.lot.title')}>
+                {(
+                  [
+                    ['receive', t('monthly.kpi.receive'), receiveRows.length, receiveTotal],
+                    ['pay', t('monthly.kpi.pay'), payRows.length, payTotal],
+                  ] as const
+                ).map(([key, label, count, amount]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`mo-switch-btn${direction === key ? ' on' : ''}`}
+                    aria-pressed={direction === key}
+                    onClick={() => {
+                      setDirection(key);
+                      setLotPage(1);
+                    }}
+                  >
+                    <span className="mo-switch-label">
+                      {label}
+                      <span className="mo-switch-count">{count}</span>
+                    </span>
+                    <span className="mono mo-switch-amount">{formatDzd(amount, locale)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="mo-table mo-lot">
+              <Table
+                columns={lotColumns}
+                rows={pageRows}
+                page={lotPage}
+                total={tableRows.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setLotPage}
+                getRowKey={(r) => r.id}
+                sort={sort}
+                onSortChange={(key) => {
+                  const k = key as SortKey;
+                  setSort((prev) => (prev.key === k ? { key: k, order: prev.order === 'asc' ? 'desc' : 'asc' } : { key: k, order: 'desc' }));
+                  setLotPage(1);
+                }}
+                emptyLabel={t('monthly.lot.empty')}
+              />
+              {tableRows.length > 0 ? (
+                <div className={`mo-total${viewer ? ` ${direction}` : ''}`}>
+                  <span>
+                    {t(!viewer ? 'monthly.lot.total' : direction === 'receive' ? 'monthly.lot.total.receive' : 'monthly.lot.total.pay')} · {tableRows.length} {t('monthly.lot.recoursUnit')}
+                  </span>
+                  <strong className="mono">{formatDzd(tableTotal, locale)}</strong>
+                </div>
+              ) : null}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="mo-bottom">
+        <div className="sheet">
+          <div className="mo-card-head">
+            <div>
+              <h2 className="mo-card-title">{t('monthly.companies.title')}</h2>
+              <p className="mo-card-sub">{t(positionsSubtitle).split('{company}').join(viewer ?? '')}</p>
+            </div>
+            <div className="mo-card-actions">
               <button
                 type="button"
-                className="mo-excel"
-                onClick={() => downloadCsv(`annexe7-${period}.csv`, annexe7Csv(annexe7Pairs))}
-                disabled={annexe7Pairs.length === 0}
+                className="mo-dl"
+                onClick={() => downloadCsv(`synthese-par-compagnie-${period}.csv`, positionsCsv(positions))}
+                disabled={positions.length === 0}
                 title={t('common.exportExcel.note')}
               >
                 <Download size={15} strokeWidth={2} aria-hidden="true" />
                 {t('common.exportExcel')}
               </button>
-            </span>
+            </div>
           </div>
-          <div className="sheet-body flush">
-            {annexe7Query.isLoading ? (
-              <p className="pad muted">{t('common.loading')}</p>
-            ) : annexe7Query.error || !annexe7Query.data ? (
-              <div className="pad">
-                <div className="note ko" role="alert">
-                  <span>{t('common.error')}</span>
-                  <button type="button" onClick={() => annexe7Query.refetch()}>
-                    {t('common.retry')}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="mo-table mo-annexe7">
-                <Table columns={annexe7Columns} rows={annexe7PageRows} page={annexe7Page} total={annexe7Pairs.length} pageSize={PAGE_SIZE} onPageChange={setAnnexe7Page} getRowKey={(p) => `${p.from}|${p.to}`} />
-              </div>
-            )}
+          <div className="t-wrap mo-table mo-positions">
+            <table className="t">
+              <thead>
+                <tr>
+                  <th>{t('monthly.companies.col.company')}</th>
+                  <th>{t('monthly.companies.col.receive')}</th>
+                  <th>{t('monthly.companies.col.pay')}</th>
+                  <th>{t('monthly.companies.col.net')}</th>
+                  {showClosure ? <th>{t('monthly.companies.col.closure')}</th> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {positions.length === 0 ? (
+                  <tr>
+                    <td colSpan={showClosure ? 5 : 4} className="mo-empty">
+                      {lotLoading ? t('common.loading') : t('monthly.lot.empty')}
+                    </td>
+                  </tr>
+                ) : (
+                  positions.map((p) => {
+                    const closure = closureByCode.get(p.code);
+                    return (
+                      <tr key={p.code}>
+                        <td>
+                          <CompanyCell code={p.code} />
+                        </td>
+                        <td className="mono mo-plus">{p.receive ? `${formatNumber(p.receive, locale, true)} DA` : '0 DA'}</td>
+                        <td className="mono mo-minus">{p.pay ? `${formatNumber(-p.pay, locale, true)} DA` : '0 DA'}</td>
+                        <td className="mono mo-net">{formatNumber(p.receive - p.pay, locale, true)} DA</td>
+                        {showClosure ? (
+                          <td>
+                            {closure?.status === 'CLOTURE' ? (
+                              <span className="tag ok mo-status" title={closure.bordereauRef}>
+                                <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                                {t('monthly.status.CLOTURE')}
+                              </span>
+                            ) : closure ? (
+                              <span className="mo-action-wrap">
+                                <button type="button" className="btn-soft mo-action" disabled={!canClose || !elapsed || closeMutation.isPending} onClick={() => closeMutation.mutate(p.code)}>
+                                  {t('monthly.action.close')}
+                                </button>
+                                {/* Accessibilité : la raison d'un bouton désactivé reste visible sans survol. */}
+                                {!canClose ? (
+                                  <span className="mo-action-hint">{t('common.forbidden')}</span>
+                                ) : !elapsed ? (
+                                  <span className="mo-action-hint">
+                                    {t('monthly.progress.step2.deadlineLabel')} {formatDate(closableFromIso(period))}
+                                  </span>
+                                ) : null}
+                              </span>
+                            ) : null}
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              {positions.length > 0 ? (
+                <tfoot>
+                  <tr className="mo-tfoot">
+                    <td>{t('monthly.companies.total')}</td>
+                    <td className="mono mo-plus">{formatNumber(positionTotals.receive, locale, true)} DA</td>
+                    <td className="mono mo-minus">{formatNumber(-positionTotals.pay, locale, true)} DA</td>
+                    <td className="mono mo-net">{formatNumber(positionTotals.receive - positionTotals.pay, locale, true)} DA</td>
+                    {showClosure ? <td /> : null}
+                  </tr>
+                </tfoot>
+              ) : null}
+            </table>
           </div>
         </div>
+
+        <div className="sheet">
+          <div className="mo-card-head">
+            <h2 className="mo-card-title">{t('monthly.bordereaux.title')}</h2>
+          </div>
+          <ul className="mo-docs">
+            <BordereauItem
+              title={t('monthly.doc.synthesis')}
+              status={synthReady ? ready : agencyDocStatus}
+              hint={allCompaniesSynthesis ? t('monthly.bordereaux.annexe7.allHint') : t('monthly.bordereaux.annexe7agence.hint')}
+              ready={synthReady}
+              pending={synthPdf.isPending}
+              onClick={() => synthPdf.mutate()}
+            />
+            <BordereauItem
+              title={t('monthly.doc.interAgency')}
+              status={agencyDocStatus}
+              hint={t('monthly.bordereaux.annexe6.hint')}
+              ready={interAgencyReady}
+              pending={interAgencyPdf.isPending}
+              onClick={() => interAgencyPdf.mutate()}
+            />
+            <BordereauItem
+              title={t('monthly.doc.interCompany')}
+              status={interCompanyReady ? ready : t('monthly.doc.pickCompany')}
+              hint={t('monthly.bordereaux.annexe8.hint')}
+              ready={interCompanyReady}
+              pending={interCompanyPdf.isPending}
+              onClick={() => interCompanyPdf.mutate()}
+            />
+          </ul>
+        </div>
       </div>
-      ) : null}
-    </>
+    </div>
   );
 }

@@ -1,379 +1,292 @@
-/* Écran Cycle mensuel (écran 5, Module C §6.5) — styles propres à l'écran (maquette de référence). */
+/* Écran « Synthèse mensuelle » (ex-« Cycle mensuel », maquette 10/12) — styles propres à l'écran. */
 
-/* --- Sélecteur de période (pilule grise en tête de page) — composant `MonthPicker` (retour 2026-11-15) --- */
-.mo-period {
-  position: relative;
+/* --- En-tête : filtres Compagnie / Agence et mois ‹ › --- */
+.mo-screen .folio-h {
+  align-items: flex-end;
 }
 
-.mo-forbidden {
-  margin: -6px 0 14px;
+.mo-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-/* --- Avancement du lot : cartes d'étape (style propre, pas de `.co-chip`) --- */
-.mo-steps {
+.mo-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mo-filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.mo-filters .csel-pill {
+  min-width: 260px;
+  height: 44px;
+}
+
+.mo-filters .csel-pill:disabled {
+  color: var(--ink-3);
+  background: var(--paper);
+}
+
+.mo-month {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+}
+
+.mo-month-nav {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mo-month-nav:hover {
+  background: var(--paper-2);
+}
+
+.mo-month-nav:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 1px;
+}
+
+/* Le mois choisi, sans cadre ni icône : la pilule est portée par `.mo-month`. */
+.mo-month .mp-button {
+  width: 160px;
+  height: 32px;
+  justify-content: center;
+  padding: 0 8px;
+  background: transparent;
+  font-weight: 700;
+}
+
+.mo-month .mp-button svg {
+  display: none;
+}
+
+.mo-month .mp-text {
+  flex: 0 1 auto;
+  text-align: center;
+}
+
+.mo-month .mp-text::first-letter {
+  text-transform: uppercase;
+}
+
+/* --- Bandeau des deux indicateurs --- */
+.mo-kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  margin-top: 4px;
 }
 
-.mo-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-  padding: 13px 14px 14px;
-  background: var(--k-soft);
-  border-radius: 14px;
-}
-
-.mo-step-badge {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--paper);
-  border: 1.5px solid var(--rule-strong);
-  color: #fff;
-}
-
-.mo-step.done .mo-step-badge {
-  background: var(--k-pri);
-  border-color: var(--k-pri);
-  color: var(--k-on-pri);
-}
-
-.mo-step.current {
-  background: var(--k-mint);
-}
-
-/* Étape en cours : anneau épais primaire, comme la capture. */
-.mo-step.current .mo-step-badge {
-  border: 5px solid var(--k-pri);
-}
-
-.mo-step-body {
+.mo-kpi {
+  padding: 22px 22px 20px;
   min-width: 0;
 }
 
-.mo-step-kicker {
-  font-family: var(--f-mono);
-  font-size: 10.5px;
-  color: var(--ink-3);
-  letter-spacing: 0.02em;
+.mo-kpi + .mo-kpi {
+  border-inline-start: 1px solid var(--rule);
 }
 
-.mo-step-title {
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
+.mo-kpi-value {
+  font-family: var(--f-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
   color: var(--ink);
 }
 
-.mo-step.current .mo-step-title {
-  color: var(--k-pri);
-}
-
-.mo-step-meta {
-  margin-top: 4px;
-  font-family: var(--f-mono);
-  font-size: 11.5px;
-  color: var(--ink-3);
-}
-
-/* --- Jauges sous les étapes (saisie / clôture) --- */
-.mo-meters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 18px;
-  margin-top: 14px;
-}
-
-.mo-meter {
-  --meter: var(--k-pri);
-  min-width: 0;
-}
-
-.mo-meter.ok {
-  --meter: var(--ok);
-}
-
-.mo-meter.warn {
-  --meter: var(--warn);
-}
-
-.mo-meter.ko {
-  --meter: var(--ko);
-}
-
-.mo-meter-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.mo-meter-label {
-  font-size: 12px;
+.mo-kpi-unit {
+  margin-inline-start: 4px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ink-2);
-  min-width: 0;
 }
 
-.mo-meter-right {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--meter);
-  white-space: nowrap;
+.mo-kpi-label {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
 }
 
-.mo-meter-track {
-  height: 5px;
-  margin-top: 5px;
-  border-radius: var(--k-r-pill);
-  background: var(--rule);
-  overflow: hidden;
-}
-
-.mo-meter-fill {
-  height: 100%;
-  border-radius: var(--k-r-pill);
-  background: var(--meter);
-}
-
-.mo-meter-dates {
+/* --- En-tête de carte : titre, sous-titre, actions --- */
+.mo-card-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 10.5px;
-  color: var(--ink-3);
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 18px 20px 16px;
 }
 
-.mo-kpi-state {
-  margin: 14px 0;
+.mo-card-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-@media (max-width: 760px) {
-  .mo-steps,
-  .mo-meters {
-    grid-template-columns: 1fr;
-  }
+.mo-card-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
 }
 
-/* --- Bordereaux Annexes 6/7(agence)/8 (revue 2026-11-01) --- */
-.mo-bordereaux {
+.mo-card-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  margin-top: 8px;
 }
 
-.mo-bordereaux select {
-  display: block;
-  margin-top: 4px;
+.mo-card-actions .search-field {
+  flex: 0 1 290px;
+  min-width: 220px;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
 }
 
-/* --- En-têtes de cartes : « Excel » sans cadre + pastille d'article --- */
-.mo-head-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.mo-excel {
+/* « Télécharger la liste » : lien d'action orange, sans cadre. */
+.mo-dl {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 8px;
+  height: 32px;
+  padding: 0 6px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--ink);
+  color: var(--k-pri);
   font: inherit;
-  font-family: var(--f-text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.mo-excel:hover {
-  background: var(--k-soft-2);
+.mo-dl:hover {
+  background: var(--k-mint);
 }
 
-.mo-excel:disabled {
+.mo-dl:disabled {
   color: var(--ink-3);
-  cursor: not-allowed;
   background: transparent;
+  cursor: not-allowed;
+}
+
+.mo-lot-card,
+.mo-bottom {
+  margin-top: 16px;
 }
 
 /* --- Tableaux --- */
+.mo-table .t thead th {
+  background: var(--k-soft-2);
+  border-top: 1px solid var(--rule);
+}
+
 .mo-table .t thead th:first-child,
-.mo-table .t tbody td:first-child {
+.mo-table .t tbody td:first-child,
+.mo-table .t tfoot td:first-child {
   padding-inline-start: 20px;
 }
 
 .mo-table .t thead th:last-child,
-.mo-table .t tbody td:last-child {
+.mo-table .t tbody td:last-child,
+.mo-table .t tfoot td:last-child {
   padding-inline-end: 20px;
 }
 
-.mo-table .t tbody td {
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-
 .mo-table .mono {
-  font-size: 12.5px;
-}
-
-.mo-completeness .t thead th:nth-child(2),
-.mo-completeness .t tbody td:nth-child(2),
-.mo-completeness .t thead th:nth-child(3),
-.mo-completeness .t tbody td:nth-child(3),
-.mo-lot .t thead th:nth-child(5),
-.mo-lot .t tbody td:nth-child(5),
-.mo-annexe7 .t thead th:nth-child(3),
-.mo-annexe7 .t tbody td:nth-child(3),
-.mo-annexe7 .t thead th:nth-child(4),
-.mo-annexe7 .t tbody td:nth-child(4) {
-  text-align: end;
+  font-size: 12px;
   white-space: nowrap;
-}
-
-.mo-completeness .t tbody td:last-child {
-  text-align: end;
-}
-
-.mo-status {
-  white-space: nowrap;
-}
-
-.mo-date {
-  white-space: nowrap;
-}
-
-.mo-dash {
-  color: var(--ink-3);
 }
 
 .mo-ref {
-  color: var(--ink-3);
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.btn-soft.mo-action:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.mo-table .t-sort.active {
+  color: var(--k-pri);
 }
 
-.mo-action-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.mo-action-hint {
-  font-size: var(--k-fs-xs);
-  color: var(--ink-3);
-}
-
-.mo-pair {
+/* Créancier / débiteur et compagnie : logo + deux lignes. */
+.mo-party {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-}
-
-.mo-arrow {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.mo-table .co-chip {
-  min-width: 46px;
-  height: 24px;
-  font-size: 11.5px;
-}
-
-.mo-lot .t thead th,
-.mo-lot .t tbody td,
-.mo-annexe7 .t thead th,
-.mo-annexe7 .t tbody td {
-  padding-inline: 8px;
-}
-
-.mo-lot .t tbody td:not(:nth-child(2)) {
-  white-space: nowrap;
-}
-
-.mo-lot .mono {
-  font-size: 12px;
-}
-
-.mo-lot-state {
-  display: inline-flex;
-  color: var(--ok);
-}
-
-.mo-lot-state.warn {
-  color: var(--warn);
-}
-
-.mo-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* Annexe 7 : colonnes fixes, nom de compagnie replié sur deux lignes si la carte est étroite. */
-.mo-annexe7 .t {
-  table-layout: fixed;
-}
-
-.mo-annexe7 .t th:nth-child(1),
-.mo-annexe7 .t th:nth-child(2) {
-  width: 32%;
-}
-
-.mo-annexe7 .t th:nth-child(3) {
-  width: 14%;
-}
-
-.mo-annexe7 .co-chip-wrap {
-  max-width: 100%;
-}
-
-.mo-annexe7 .co-chip-name {
+  gap: 10px;
   min-width: 0;
-  font-size: 12.5px;
+}
+
+/* Cadre de logo identique pour toutes les compagnies (logos larges ou carrés), logo centré sans déformation. */
+.mo-party .co-chip,
+.mo-party .co-chip.co-chip-img {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 64px;
+  min-width: 64px;
+  max-width: 64px;
+  height: 28px;
+  padding: 3px 6px;
+  font-size: 10.5px;
+}
+
+.mo-party .co-chip-img img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+
+.mo-party-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   line-height: 1.25;
-  white-space: normal;
-  overflow: visible;
 }
 
-.mo-head-wrap {
-  flex-wrap: wrap;
-  row-gap: 4px;
+.mo-party-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.mo-head-wrap > span:first-child {
-  flex: 1 1 100%;
+.mo-party-sub {
+  font-size: 11px !important;
+  color: var(--ink-2);
 }
 
-.mo-head-wrap > .mo-excel,
-.mo-head-wrap > .mo-head-actions {
-  margin-inline-start: auto;
+.mo-co-code {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-/* Bande « Total intégré à la synthèse » entre les lignes et le pied de page. */
+.mo-co-name {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+/* « Total · n recours » entre les lignes et le pied de page (le tableau générique porte la pagination). */
 .mo-lot {
   display: flex;
   flex-direction: column;
@@ -393,10 +306,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 11px 20px;
-  background: var(--k-soft);
-  border-top: 1px solid var(--rule);
-  font-size: 13px;
+  padding: 16px 20px;
+  background: var(--k-mint);
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -407,24 +319,341 @@
 
 .mo-lot .pager {
   order: 3;
+  padding-inline: 20px;
 }
 
 .mo-trunc:empty {
   display: none;
 }
 
-/* --- Grille lot (gauche) + Annexe 7 (droite) --- */
-/* Retour client 2026-11-10 : « Recours du lot » sur toute la largeur, « Synthèse Annexe 7 » en
-   dessous, sur toute la largeur aussi (plus de colonnes côte à côte : la liste des recours était
-   tronquée à droite). */
-.mo-grid {
+/* --- Bas de page : synthèse par compagnie (gauche) + bordereaux (droite) --- */
+.mo-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px;
   align-items: start;
-  margin-top: 14px;
 }
 
-.mo-grid > .sheet + .sheet {
+.mo-bottom > .sheet + .sheet {
   margin-top: 0;
+}
+
+.mo-positions .t {
+  width: 100%;
+}
+
+.mo-positions .t th:not(:first-child),
+.mo-positions .t td:not(:first-child) {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.mo-positions .t tbody td {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.mo-plus {
+  color: var(--ok);
+}
+
+.mo-minus {
+  color: var(--ko);
+}
+
+.mo-net {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mo-tfoot td {
+  padding: 16px 14px;
+  background: var(--k-mint);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mo-positions .mo-tfoot .mono {
+  font-size: 12px;
+}
+
+.mo-positions .t tfoot tr:last-child td:first-child {
+  border-end-start-radius: 18px;
+}
+
+.mo-positions .t tfoot tr:last-child td:last-child {
+  border-end-end-radius: 18px;
+}
+
+.mo-empty {
+  text-align: center !important;
+  color: var(--ink-3);
+}
+
+.mo-status {
+  white-space: nowrap;
+}
+
+.btn-soft.mo-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mo-action-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.mo-action-hint {
+  font-size: var(--k-fs-xs);
+  color: var(--ink-3);
+  white-space: normal;
+}
+
+/* --- Bordereaux --- */
+.mo-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0 20px 20px;
+  list-style: none;
+}
+
+.mo-doc {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mo-doc:hover:not(:disabled) {
+  border-color: var(--k-pri);
+}
+
+.mo-doc:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 1px;
+}
+
+.mo-doc:disabled {
+  cursor: not-allowed;
+}
+
+.mo-doc-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--k-mint);
+  color: var(--k-pri);
+}
+
+.mo-doc:disabled .mo-doc-icon {
+  background: var(--paper-2);
+  color: var(--ink-3);
+}
+
+.mo-doc-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.mo-doc-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.mo-doc-status {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.mo-doc-dl {
+  flex-shrink: 0;
+  color: var(--ink-3);
+}
+
+.mo-doc:hover:not(:disabled) .mo-doc-dl {
+  color: var(--k-pri);
+}
+
+@media (max-width: 1100px) {
+  .mo-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .mo-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .mo-kpi + .mo-kpi {
+    border-inline-start: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .mo-filters .csel-pill {
+    min-width: 200px;
+  }
+}
+
+/* --- Bascule « À recevoir / À payer » (client 10/12) --- */
+.mo-kpis.mo-kpis-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mo-kpi-value.mo-plus {
+  color: var(--ok);
+}
+
+.mo-kpi-value.mo-minus {
+  color: var(--ko);
+}
+
+.mo-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 20px 16px;
+}
+
+.mo-switch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mo-switch-btn:hover {
+  border-color: var(--k-pri);
+}
+
+.mo-switch-btn:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 1px;
+}
+
+.mo-switch-btn.on {
+  border-color: var(--k-pri);
+  background: var(--k-mint);
+  color: var(--k-pri);
+}
+
+.mo-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.mo-switch-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mo-switch-btn.on .mo-switch-count {
+  background: var(--k-pri);
+  color: var(--k-on-pri);
+}
+
+.mo-switch-amount {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mo-total.receive {
+  background: color-mix(in srgb, var(--ok) 8%, var(--paper));
+}
+
+.mo-total.pay {
+  background: color-mix(in srgb, var(--ko) 7%, var(--paper));
+}
+
+@media (max-width: 1100px) {
+  .mo-kpis.mo-kpis-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mo-kpis-4 .mo-kpi:nth-child(3) {
+    border-inline-start: 0;
+  }
+
+  .mo-kpis-4 .mo-kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 760px) {
+  .mo-kpis.mo-kpis-4,
+  .mo-switch {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Recherche et « Télécharger la liste » sur une seule ligne, à droite du titre. */
+.mo-card-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mo-card-actions {
+  flex-wrap: nowrap;
+  flex: 0 1 auto;
+}
+
+.mo-card-actions .search-field {
+  flex: 0 1 290px;
+  width: 290px;
+}
+
+.mo-dl {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .mo-card-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .mo-card-actions .search-field {
+    flex: 1 1 100%;
+    width: auto;
+  }
 }
