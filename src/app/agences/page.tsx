@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { AgencyDialog, AgencyDialogTarget } from '@/components/referential/AgencyDialog';
-import { LabeledSelect, RowAction } from '@/components/referential/fields';
+import { DeleteAgencyDialog } from '@/components/referential/DeleteAgencyDialog';
 import { homePath } from '@/components/shell/nav-items';
 import { agencyStatusTone } from '@/components/agences/agency-ui';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -20,8 +20,10 @@ import { agencyDossiersHref, agencyFicheHref, NO_AGENCY } from '@/lib/agency-lin
 import { apiGet } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { isAgencyScoped } from '@/lib/auth/roles';
-import { companyDisplayLabel } from '@/lib/company-label';
 import { isCompanyActor } from '@/lib/recours-actions';
+import { CoChip } from '@/components/ui/CoChip';
+import { CompanySelectField } from '@/components/ui/form';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { AgencyActivity, AgencyStatsResponse, AgencyView, CompanyListItem, Paginated } from '@/lib/types';
 import { useWilayaNames, wilayaLabel } from '@/lib/wilaya-names';
 
@@ -58,7 +60,7 @@ export default function AgencesPage() {
   const companyActor = isCompanyActor(me);
   const agencyScoped = isAgencyScoped(me);
   const [placeCompany, setPlaceCompany] = useState('');
-  const company = companyActor ? me?.company ?? '' : placeCompany;
+  const company = companyActor ? (me?.company ?? '') : placeCompany;
   const [query, setQuery] = useState('');
   const [wilaya, setWilaya] = useState('');
   const [status, setStatus] = useState('');
@@ -73,6 +75,7 @@ export default function AgencesPage() {
   });
   /** Retour client 26/11 : « Créer une agence » depuis « Mes agences » (privilège `refedit`, compagnie verrouillée). */
   const [agencyTarget, setAgencyTarget] = useState<AgencyDialogTarget | null>(null);
+  const [deletingAgency, setDeletingAgency] = useState<AgencyView | null>(null);
 
   const statsQuery = useQuery({
     queryKey: ['stats', 'agencies', companyActor ? 'own' : placeCompany],
@@ -82,14 +85,15 @@ export default function AgencesPage() {
   });
   const wilayaNames = useWilayaNames(!!me && !agencyScoped);
 
-  // Modification d'une agence (privilège `refedit`) : les lignes viennent des statistiques (sans identifiant),
-  // la fiche complète attendue par le formulaire est lue au référentiel et retrouvée par son code.
+  // Les lignes viennent des statistiques (sans identifiant ni contact) : la fiche du référentiel, retrouvée par son code,
+  // donne le contact affiché (mêmes colonnes que l'administration) et l'agence attendue par le formulaire « Modifier ».
+  // Rôle de compagnie : le backend limite la liste à sa compagnie (aucun paramètre) ; place : la compagnie choisie.
   const canRefEdit = hasPrivilege('refedit');
   const companyId = (companiesQuery.data?.items ?? []).find((c) => c.code === company)?.id;
   const recordsQuery = useQuery({
-    queryKey: ['referential', 'agencies', 'mes-agences', companyId ?? null],
-    queryFn: () => apiGet<Paginated<AgencyView>>('/referential/agencies', { page: 1, pageSize: 100, companyId }),
-    enabled: !!me && !agencyScoped && canRefEdit && !!companyId,
+    queryKey: ['referential', 'agencies', 'mes-agences', companyActor ? 'own' : (companyId ?? null)],
+    queryFn: () => apiGet<Paginated<AgencyView>>('/referential/agencies', { page: 1, pageSize: 100, companyId: companyActor ? undefined : companyId }),
+    enabled: !!me && !agencyScoped && (companyActor || !!companyId),
   });
   const recordByCode = useMemo(() => new Map((recordsQuery.data?.items ?? []).map((a) => [a.code, a])), [recordsQuery.data]);
 
@@ -182,6 +186,7 @@ export default function AgencesPage() {
           ) : null
         }
       />
+      <DeleteAgencyDialog agency={deletingAgency} onClose={() => setDeletingAgency(null)} />
       <AgencyDialog
         target={agencyTarget}
         companies={companiesQuery.data?.items ?? []}
@@ -197,7 +202,7 @@ export default function AgencesPage() {
         <div className="sheet">
           <div className="sheet-body ag-filters">
             <div className="ag-filter">
-              <LabeledSelect
+              <CompanySelectField
                 label={t('agencies.company.label')}
                 value={placeCompany}
                 disabled={companiesQuery.isLoading}
@@ -209,10 +214,8 @@ export default function AgencesPage() {
                     setStatus('');
                   })
                 }
-                options={[
-                  { value: '', label: companiesQuery.isLoading ? t('common.loading') : t('agencies.company.choose') },
-                  ...(companiesQuery.data?.items ?? []).map((c) => ({ value: c.code, label: companyDisplayLabel(c.code, c.name) })),
-                ]}
+                placeholder={companiesQuery.isLoading ? t('common.loading') : t('agencies.company.choose')}
+                options={(companiesQuery.data?.items ?? []).map((c) => ({ value: c.code, code: c.code, name: c.name, color: c.color }))}
               />
             </div>
           </div>
@@ -238,16 +241,16 @@ export default function AgencesPage() {
         <>
           {/* Vue compagnie épurée : le tableau seul (ni tuiles, ni encadré d'aide), comme les autres écrans de gestion. */}
           {companyActor ? null : (
-          <KpiRow>
-            <Kpi value={int(kpis.agencies, locale)} label={t('agencies.kpi.agencies')} />
-            <Kpi
-              value={int(kpis.accounts, locale)}
-              label={t('agx.kpi.accounts')}
-              title={t('agx.detail.accounts.count').replace('{active}', int(kpis.activeAccounts, locale)).replace('{total}', int(kpis.accounts, locale))}
-            />
-            <Kpi value={int(kpis.claims, locale)} label={t('agencies.kpi.claims')} />
-            <Kpi value={int(kpis.recoursOpen, locale)} label={t('agencies.kpi.recoursOpen')} />
-          </KpiRow>
+            <KpiRow>
+              <Kpi value={int(kpis.agencies, locale)} label={t('agencies.kpi.agencies')} />
+              <Kpi
+                value={int(kpis.accounts, locale)}
+                label={t('agx.kpi.accounts')}
+                title={t('agx.detail.accounts.count').replace('{active}', int(kpis.activeAccounts, locale)).replace('{total}', int(kpis.accounts, locale))}
+              />
+              <Kpi value={int(kpis.claims, locale)} label={t('agencies.kpi.claims')} />
+              <Kpi value={int(kpis.recoursOpen, locale)} label={t('agencies.kpi.recoursOpen')} />
+            </KpiRow>
           )}
 
           {agencies.length === 0 && companyActor ? (
@@ -256,7 +259,15 @@ export default function AgencesPage() {
                 icon={Building2}
                 title={t('agencies.empty.company.title')}
                 description={t('agencies.empty.company.body')}
-                action={canRefEdit ? { label: t('agencies.empty.cta'), onClick: () => setAgencyTarget({ mode: 'create' }), disabledReason: companyId ? undefined : t('agencies.actions.create.noCompany') } : undefined}
+                action={
+                  canRefEdit
+                    ? {
+                        label: t('agencies.empty.cta'),
+                        onClick: () => setAgencyTarget({ mode: 'create' }),
+                        disabledReason: companyId ? undefined : t('agencies.actions.create.noCompany'),
+                      }
+                    : undefined
+                }
               />
             </section>
           ) : agencies.length === 0 ? (
@@ -267,7 +278,7 @@ export default function AgencesPage() {
                 {canRefEdit || canCreateAccounts ? (
                   <span className="ag-empty-actions">
                     {canRefEdit ? (
-                      <Link href="/referential" className="btn-outline">
+                      <Link href="/compagnies-agences" className="btn-outline">
                         {t('agencies.empty.referential')}
                       </Link>
                     ) : null}
@@ -283,18 +294,19 @@ export default function AgencesPage() {
           ) : (
             <section className="sheet ag-list" aria-label={t('agx.table.caption')}>
               <div className="ag-toolbar" role="search">
-                <SearchField value={query} placeholder={t('agx.search.placeholder')} ariaLabel={t('agx.search.label')} onChange={(v) => setFilter(() => setQuery(v))} />
-                <label className="ag-select">
-                  <span className="ag-sr">{t('agx.filter.wilaya.label')}</span>
-                  <select value={wilaya} onChange={(e) => setFilter(() => setWilaya(e.target.value))}>
-                    <option value="">{t('agx.filter.wilaya.all')}</option>
-                    {wilayaOptions.map((w) => (
-                      <option key={w} value={w}>
-                        {wilayaLabel(w, wilayaNames)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SearchField
+                  value={query}
+                  placeholder={t('agx.search.placeholder')}
+                  ariaLabel={t('agx.search.label')}
+                  onChange={(v) => setFilter(() => setQuery(v))}
+                />
+                <SearchSelect
+                  ariaLabel={t('agx.filter.wilaya.label')}
+                  value={wilaya}
+                  onChange={(v) => setFilter(() => setWilaya(v))}
+                  emptyLabel={t('agx.filter.wilaya.all')}
+                  options={wilayaOptions.map((w) => ({ value: w, label: wilayaLabel(w, wilayaNames) }))}
+                />
                 <label className="ag-select">
                   <span className="ag-sr">{t('agx.filter.status.label')}</span>
                   <select value={status} onChange={(e) => setFilter(() => setStatus(e.target.value))}>
@@ -312,27 +324,19 @@ export default function AgencesPage() {
                   <caption className="ag-sr">{t('agx.table.caption')}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">{t('agx.col.code')}</th>
-                      <th scope="col">{t('agx.col.agency')}</th>
-                      <th scope="col" className="num">{t('agx.col.accounts')}</th>
-                      <th scope="col" className="num">{t('agx.col.claims')}</th>
-                      <th scope="col" className="num">{t('agx.col.recoursOpen')}</th>
-                      <th scope="col" className="num">{t('agx.col.claimsIda')}</th>
-                      <th scope="col">{t('agx.col.status')}</th>
-                      {canRefEdit ? (
-                        <th scope="col">
-                          <span className="ag-sr">{t('referential.col.actions')}</span>
-                        </th>
-                      ) : null}
-                      <th scope="col" className="ag-chev-col">
-                        <span className="ag-sr">{t('agx.col.open')}</span>
-                      </th>
+                      <th scope="col">{t('referential.agency.col.code')}</th>
+                      <th scope="col">{t('referential.agency.col.name')}</th>
+                      <th scope="col">{t('referential.agency.col.company')}</th>
+                      <th scope="col">{t('referential.agency.col.wilaya')}</th>
+                      <th scope="col">{t('referential.agency.col.contact')}</th>
+                      <th scope="col">{t('referential.company.status')}</th>
+                      {canRefEdit ? <th scope="col">{t('referential.col.actions')}</th> : null}
                     </tr>
                   </thead>
                   <tbody>
                     {pageRows.length === 0 ? (
                       <tr>
-                        <td colSpan={canRefEdit ? 9 : 8} className="ag-nomatch">
+                        <td colSpan={canRefEdit ? 7 : 6} className="ag-nomatch">
                           <span>{agencies.length === 0 ? t('agencies.empty.title') : t('agx.noMatch')}</span>{' '}
                           {filtering ? (
                             <button
@@ -352,51 +356,81 @@ export default function AgencesPage() {
                         </td>
                       </tr>
                     ) : (
-                      pageRows.map((a) => (
-                        <tr
-                          key={a.code}
-                          className="click"
-                          tabIndex={0}
-                          aria-label={`${a.code} · ${a.name} : ${t('agx.row.open')}`}
-                          onClick={() => open(a.code)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              open(a.code);
-                            }
-                          }}
-                        >
-                          <th scope="row" className="mono ag-code">
-                            {a.code}
-                          </th>
-                          <td>
-                            <span className="ag-name">{a.name}</span>
-                            {a.wilaya ? <span className="ag-sub">{wilayaLabel(a.wilaya, wilayaNames)}</span> : null}
-                          </td>
-                          <td className="num" title={t('agx.detail.accounts.count').replace('{active}', int(a.activeAccounts, locale)).replace('{total}', int(a.accounts, locale))}>
-                            {int(a.accounts, locale)}
-                          </td>
-                          <td className="num">{int(a.claims, locale)}</td>
-                          <td className="num">{int(a.recoursOpen, locale)}</td>
-                          <td className="num">{int(a.claimsEligible, locale)}</td>
-                          <td>
-                            <Tag tone={agencyStatusTone(a.status)}>{labelOr(t, `referential.status.${a.status}`, a.status)}</Tag>
-                          </td>
-                          {canRefEdit ? (
-                            // « Modifier » sans ouvrir la fiche de l'agence (clic et clavier arrêtés avant la ligne).
-                            <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                              {recordByCode.get(a.code) ? (
-                                <RowAction ariaLabel={`${t('referential.agency.edit.title')} ${a.code}`} onClick={() => setAgencyTarget({ mode: 'edit', agency: recordByCode.get(a.code)! })}>
-                                  {t('referential.action.edit')}
-                                </RowAction>
-                              ) : null}
+                      pageRows.map((a) => {
+                        const record = recordByCode.get(a.code);
+                        return (
+                          <tr
+                            key={a.code}
+                            className="click"
+                            tabIndex={0}
+                            aria-label={`${a.code} · ${a.name} : ${t('agx.row.open')}`}
+                            onClick={() => open(a.code)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                open(a.code);
+                              }
+                            }}
+                          >
+                            <td>
+                              <span className="rf-code">{a.code}</span>
                             </td>
-                          ) : null}
-                          <td className="ag-chev-col" aria-hidden="true">
-                            <ChevronRight size={16} className="ag-chev" />
-                          </td>
-                        </tr>
-                      ))
+                            <td>{a.name}</td>
+                            <td>
+                              <CoChip code={company} withCode />
+                            </td>
+                            <td>
+                              {a.wilaya ? (
+                                <span className="rf-strong">{wilayaLabel(a.wilaya, wilayaNames)}</span>
+                              ) : (
+                                <span className="rf-sub">{t('common.notSet')}</span>
+                              )}
+                            </td>
+                            <td>
+                              {record && (record.manager || record.email || record.phone) ? (
+                                <span className="rf-stack">
+                                  {record.manager ? <span className="rf-strong">{record.manager}</span> : null}
+                                  {record.email || record.phone ? (
+                                    <span className="rf-sub">{[record.email, record.phone].filter(Boolean).join(' · ')}</span>
+                                  ) : null}
+                                </span>
+                              ) : (
+                                <span className="rf-sub">{t('common.notSet')}</span>
+                              )}
+                            </td>
+                            <td>
+                              <Tag tone={agencyStatusTone(a.status)}>{labelOr(t, `referential.status.${a.status}`, a.status)}</Tag>
+                            </td>
+                            {canRefEdit ? (
+                              // « Modifier » sans ouvrir la fiche de l'agence (clic et clavier arrêtés avant la ligne).
+                              <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                                {record ? (
+                                  <span className="rf-row-actions">
+                                    <button
+                                      type="button"
+                                      className="btn-outline btn-sm"
+                                      aria-label={`${t('referential.agency.edit.title')} ${a.code}`}
+                                      onClick={() => setAgencyTarget({ mode: 'edit', agency: record })}
+                                    >
+                                      <Pencil size={14} aria-hidden="true" />
+                                      {t('referential.action.edit')}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-primary btn-sm btn-danger"
+                                      aria-label={`${t('referential.action.delete')} ${a.code}`}
+                                      onClick={() => setDeletingAgency(record)}
+                                    >
+                                      <Trash2 size={14} aria-hidden="true" />
+                                      {t('referential.action.delete')}
+                                    </button>
+                                  </span>
+                                ) : null}
+                              </td>
+                            ) : null}
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

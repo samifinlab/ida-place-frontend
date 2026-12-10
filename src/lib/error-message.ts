@@ -16,6 +16,8 @@ import { ApiError } from './api-error';
 export const API_ERROR_CODE_KEYS: Record<string, TranslationKey> = {
   // Import (SEC-02, SEC-12)
   COMPAGNIE_REQUISE: 'error.code.COMPAGNIE_REQUISE',
+  COMPAGNIE_UTILISEE: 'error.code.COMPAGNIE_UTILISEE',
+  AGENCE_UTILISEE: 'error.code.AGENCE_UTILISEE',
   COMPAGNIE_INCONNUE: 'error.code.COMPAGNIE_INCONNUE',
   FORMAT_INVALIDE: 'error.code.FORMAT_INVALIDE',
   FORMAT_XLS_NON_PRIS_EN_CHARGE: 'error.code.FORMAT_XLS_NON_PRIS_EN_CHARGE',

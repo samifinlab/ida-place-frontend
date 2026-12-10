@@ -65,6 +65,8 @@ export interface CompanyView {
   correspondentEmail?: string;
   /** Répartition réelle des agences par type (DG/DR/AG) — additif, écran 12 ("1 DG · 3 DR · 8 agences"). */
   agencyCounts: { DG: number; DR: number; AG: number };
+  /** Date du logo déposé (absente : aucun logo) — image servie par `GET /referential/companies/:id/logo`. */
+  logoUpdatedAt?: string;
 }
 
 export type AgencyType = 'DG' | 'DR' | 'AG';

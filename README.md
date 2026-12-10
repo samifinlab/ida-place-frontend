@@ -1,7 +1,7 @@
 # IDA Place — Frontend (Next.js)
 
 Socle front-end de la plateforme de place **IDA Place**, plus l'écran de
-référence `/referential` (Module X) entièrement implémenté et branché sur
+référence `/compagnies-agences` (Module X) entièrement implémenté et branché sur
 l'API réelle. Référence unique :
 `/home/user/docs/IDA_Place_Dossier_Technique.md` (Partie A = charte +
 écrans, contraignante ; Partie C = répartition des tâches).
@@ -33,10 +33,10 @@ npm run dev
 
 Ouvrir `http://localhost:3000` (redirige vers `/cockpit`).
 
-⚠️ Le back-end doit tourner pour que `/referential` affiche des données
+⚠️ Le back-end doit tourner pour que `/compagnies-agences` affiche des données
 (sinon le back répond en mode dégradé mémoire — voir son README — mais
 répond quand même ; en revanche si le back est complètement arrêté,
-`/referential` affichera l'état d'erreur `common.error` avec un bouton
+`/compagnies-agences` affichera l'état d'erreur `common.error` avec un bouton
 "Réessayer", ce qui est le comportement attendu, pas un bug).
 
 ## Authentification (SEC-01)

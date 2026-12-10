@@ -122,7 +122,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/stats', labelKey: 'nav.stats', titleKey: 'nav.stats', icon: ChartColumn, mono: 'ST' },
   // « Compagnies & agences » (ex-Référentiel de place) : administrateur seulement (`onboardCompany`), qui y crée
   // compagnies et agences. Une compagnie gère ses agences depuis « Mes agences » (création et modification).
-  { href: '/referential', labelKey: 'nav.referential', titleKey: 'referential.title', icon: Database, mono: 'RF', placeOnly: true, privilege: 'onboardCompany' },
+  { href: '/compagnies-agences', labelKey: 'nav.referential', titleKey: 'referential.title', icon: Database, mono: 'RF', placeOnly: true, privilege: 'onboardCompany' },
   { href: '/ledger', labelKey: 'nav.ledger', titleKey: 'nav.ledger', icon: Award, mono: 'JS', placeOnly: true },
   // Incident 2026-11-09 (INC-2026-11-09-01) : annulations logiques à quatre yeux — rôles de place
   // disposant de `cancelPropose` ou `cancelApprove` (le backend répond 403 sinon).

@@ -903,6 +903,25 @@ select.tb-pill option {
   cursor: not-allowed;
 }
 
+/* Action destructive (suppression) : même forme que `.btn-primary`, fond rouge clair et texte rouge. */
+.btn-primary.btn-danger {
+  background: var(--ko-soft);
+  color: var(--ko);
+}
+
+.btn-primary.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ko-soft) 80%, var(--ko));
+}
+
+/* Variante compacte des boutons, pour les actions d'une ligne de tableau. */
+.btn-primary.btn-sm,
+.btn-outline.btn-sm {
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 /* Pastille d'article ou de section en tête de carte (« Art. 16-18 », « §6.8–6.10 »). */
 .head-chip {
   display: inline-block;
@@ -1320,6 +1339,54 @@ select.tb-pill option {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--s-3);
+}
+
+/* Titre de la fenêtre et sous-titre facultatif. */
+.dlg-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dlg-title strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.dlg-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+/* Fermeture d'une fenêtre : carré arrondi bordé, pictogramme centré ; fond léger au survol. */
+.dlg-close {
+  display: inline-grid;
+  flex: none;
+  align-self: flex-start;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dlg-close:hover {
+  background: var(--k-soft-2);
+  color: var(--ink);
+}
+
+.dlg-close:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 2px;
 }
 
 .dlg-body {
@@ -1332,6 +1399,167 @@ select.tb-pill option {
   display: flex;
   justify-content: flex-end;
   gap: var(--s-2);
+}
+
+/* ===================== Formulaires en fenêtre (`components/ui/form.tsx`) ===================== */
+
+.ff-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.ff-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+/* Sections séparées par un filet. */
+.ff-section + .ff-section {
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--rule);
+}
+
+.ff-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.ff-section-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ff-optional {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.ff-row {
+  display: grid;
+  grid-template-columns: var(--ff-cols, 1fr 1fr);
+  gap: var(--s-3);
+}
+
+@media (max-width: 560px) {
+  .ff-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ff-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.ff-required {
+  color: var(--ko);
+}
+
+.ff-control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ff-control::placeholder,
+.ff-bare::placeholder {
+  color: var(--ink-3);
+  opacity: 0.75;
+}
+
+.ff-control:focus,
+.ff-prefixed:focus-within {
+  border-color: var(--k-pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-pri) 18%, transparent);
+  outline: none;
+}
+
+.ff-control:disabled,
+.ff-prefixed.is-disabled {
+  background: var(--k-soft-2);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.ff-control.is-invalid {
+  border-color: var(--ko);
+}
+
+.ff-control.is-invalid:focus,
+.ff-prefixed.is-invalid:focus-within {
+  box-shadow: 0 0 0 3px var(--ko-soft);
+}
+
+.ff-select {
+  padding-right: 10px;
+  cursor: pointer;
+}
+
+/* Champ avec préfixe (« +213 ») : le cadre est porté par le conteneur, la saisie est nue. */
+.ff-prefixed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ff-prefix {
+  flex: none;
+  color: var(--ink);
+}
+
+.ff-bare {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.ff-error {
+  font-size: 12.5px;
+  color: var(--ko);
+}
+
+/* Lien d'action discret (ex. « Retirer ») — texte coloré sans cadre. */
+.ff-link-danger {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ko);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ff-link-danger:hover {
+  text-decoration: underline;
 }
 
 /* ===================== Créer un dossier (retour client 2026-11-11) ===================== */
@@ -1759,16 +1987,36 @@ select.tb-pill option {
    cartouche blanche, largeur libre jusqu'à une limite, logo centré sans
    déformation. */
 .co-chip.co-chip-img {
+  box-sizing: border-box;
   width: auto;
   max-width: 64px;
   padding: 2px 6px;
+  overflow: hidden;
 }
 
+/* Bornes en px : les logos déposés ont des dimensions quelconques (un % de hauteur ne s'appliquerait pas toujours). */
 .co-chip-img img {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 50px;
+  max-height: 20px;
   object-fit: contain;
+}
+
+/* Logo puis code compagnie dessous (colonne « Compagnie » des tableaux d'agences). */
+.co-chip-wrap.co-chip-stacked {
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.co-chip-code {
+  font-family: var(--f-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
 }
 
 .co-chip-name {
@@ -1836,6 +2084,46 @@ select.tb-pill option {
 .note.warn {
   background: var(--warn-soft);
   color: var(--warn);
+}
+.note.info {
+  background: var(--k-soft-2);
+  color: var(--ink-2);
+}
+
+/* Composant `Alert` : pictogramme, titre et texte, bouton de fermeture facultatif. */
+.alert-box {
+  align-items: flex-start;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.alert-box-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.alert-box-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.alert-box-close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--k-r-xs);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.alert-box-close:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .wip {
@@ -2980,4 +3268,203 @@ select.tb-pill option {
   margin: 0 0 var(--s-3);
   font-size: var(--k-fs-s);
   color: var(--ink-2);
+}
+
+/* --- Liste des compagnies avec logo (`CompanySelect`) : remplace le <select> natif, qui n'affiche pas d'image --- */
+.csel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.csel:disabled {
+  cursor: not-allowed;
+}
+
+/* Conteneur : porte la croix « Effacer » à côté du bouton (un bouton ne peut pas en contenir un autre). */
+.csel-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.csel-wrap-field {
+  display: flex;
+  width: 100%;
+}
+
+.csel.csel-clearable {
+  padding-inline-end: 40px;
+}
+
+.csel-clear {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.csel-clear:hover {
+  background: var(--rule);
+  color: var(--ink);
+}
+
+.csel-clear:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Barre de filtres : même pastille que `.ag-select select`. */
+.csel-pill {
+  min-width: 240px;
+  max-width: 320px;
+  height: 38px;
+  padding-inline: 8px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+  font-size: 13px;
+}
+
+.csel-pill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Formulaire : le cadre vient de `.ff-control` (44px). */
+.csel-field {
+  display: flex;
+  padding-inline: 8px 12px;
+}
+
+.csel-value {
+  display: inline-flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.csel-pill .csel-value > .csel-text {
+  padding-inline-start: 6px;
+}
+
+.csel-field .csel-value > .csel-text,
+.csel-field .csel-value > .csel-placeholder {
+  padding-inline-start: 6px;
+}
+
+.csel-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Logo dans une case de largeur fixe : les noms commencent tous au même endroit, quelle que soit la taille du logo. */
+.csel-company .co-chip-wrap {
+  flex: 0 0 56px;
+}
+
+.csel-company .co-chip {
+  box-sizing: border-box;
+  width: 56px;
+  min-width: 56px;
+  max-width: 56px;
+  padding: 2px 4px;
+  overflow: hidden;
+}
+
+.csel-company .co-chip-img img {
+  max-width: 46px;
+}
+
+.csel-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.csel-placeholder {
+  color: var(--ink-3);
+}
+
+.csel-chevron {
+  flex-shrink: 0;
+  color: var(--ink-2);
+}
+
+/* Fenêtre ouverte : champ « Rechercher… » puis la liste (même cadre que .cb-list). */
+.csel-pop {
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 14, 8, 0.12);
+}
+
+.csel-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-bottom: 6px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--paper-2);
+  color: var(--ink-3);
+}
+
+.csel-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.csel-list {
+  max-height: 340px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csel-option {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 8px;
+}
+
+.csel-option .csel-text {
+  padding-inline-start: 0;
+}
+
+.csel-option > .csel-text:only-child {
+  padding-inline-start: 6px;
 }

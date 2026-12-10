@@ -77,6 +77,25 @@ const WILAYAS = [
   { code: '19', name: 'Sétif' },
 ];
 
+/** Liste avec recherche (`SearchSelect`) : ouvre la liste puis choisit l'option. */
+function pickOption(trigger: HTMLElement, option: string | RegExp) {
+  fireEvent.click(trigger);
+  fireEvent.mouseDown(within(screen.getByRole('listbox')).getByRole('option', { name: option }));
+}
+
+/** Champ « Rechercher… » de la liste ouverte. */
+function searchInput(): HTMLElement {
+  return screen.getByRole('combobox', { name: /Rechercher/ });
+}
+
+/** Options proposées par une liste avec recherche (la liste est refermée ensuite). */
+function listedOptions(trigger: HTMLElement): string[] {
+  fireEvent.click(trigger);
+  const names = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent ?? '');
+  fireEvent.keyDown(searchInput(), { key: 'Escape' });
+  return names;
+}
+
 /** Agences supplémentaires (pagination, filtres). */
 function extraAgencies(n: number): AgencyStatsResponse['agencies'] {
   return Array.from({ length: n }, (_, i) => ({
@@ -99,7 +118,7 @@ function extraAgencies(n: number): AgencyStatsResponse['agencies'] {
 
 /** Retour client 24/11 (convention IDA : confrontation par les agences), refonte d'après la vidéo du 29/11. */
 describe('AgencesPage : « Mes agences »', () => {
-  it('correspondant : vue épurée (sans tuiles), tableau (code, agence et wilaya, comptes, dossiers, recours, dossiers IDA, statut) ; une ligne ouvre la fiche, au clic comme au clavier', async () => {
+  it('correspondant : vue épurée (sans tuiles), mêmes colonnes que l’administration (code, nom, compagnie, wilaya, contact, statut) ; une ligne ouvre la fiche, au clic comme au clavier', async () => {
     const asked: URLSearchParams[] = [];
     mockFetchRouter((pathname, url) => {
       if (pathname === '/api/v1/me') return ME_CORRESPONDANT;
@@ -108,6 +127,13 @@ describe('AgencesPage : « Mes agences »', () => {
         asked.push(url.searchParams);
         return stats();
       }
+      // Contact lu au référentiel (les statistiques n'en portent pas).
+      if (pathname === '/api/v1/referential/agencies')
+        return {
+          page: 1,
+          total: 1,
+          items: [{ id: 'a1', companyId: 'c-saa', code: 'AG-19-01', name: 'SAA Sétif', type: 'AG', status: 'ACTIF', manager: 'Karim Benali', email: 'setif@saa.dz', phone: '+213 36 00 00 00' }],
+        };
       return undefined;
     });
 
@@ -118,7 +144,7 @@ describe('AgencesPage : « Mes agences »', () => {
     expect(screen.getByText('Agences de la compagnie et leur activité.')).toBeInTheDocument();
     // Compagnie imposée par le jeton : aucun paramètre, aucun sélecteur de compagnie.
     expect(asked[0].get('company')).toBeNull();
-    expect(screen.queryByRole('combobox', { name: 'Compagnie' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Compagnie' })).not.toBeInTheDocument();
 
     // Vue compagnie épurée : ni tuiles de synthèse, ni note sur les dossiers sans agence.
     expect(document.querySelector('.kpi')).toBeNull();
@@ -126,15 +152,20 @@ describe('AgencesPage : « Mes agences »', () => {
 
     const headers = within(screen.getByRole('table')).getAllByRole('columnheader').map((h) => h.textContent);
     // « Actions » (Modifier) : le correspondant a le privilège `refedit`.
-    expect(headers).toEqual(['Code', 'Agence', 'Comptes', 'Dossiers', 'Recours en cours', 'Dossiers IDA', 'Statut', 'Actions', 'Ouvrir']);
+    // Mêmes colonnes que l'onglet « Agences » de l'administration ; ni compteurs, ni colonne « Ouvrir ».
+    expect(headers).toEqual(['Code', 'Nom', 'Compagnie', 'Wilaya', 'Contact', 'Statut', 'Actions']);
 
     await waitFor(() => expect(within(screen.getByRole('row', { name: /AG-19-01 · SAA Sétif/ })).getByText('19 · Sétif')).toBeInTheDocument());
     const row = screen.getByRole('row', { name: /AG-19-01 · SAA Sétif/ });
+    await waitFor(() => expect(within(row).getByText('Karim Benali')).toBeInTheDocument());
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent);
-    // Agence (nom + « 19 · Sétif », point médian, jamais de tiret cadratin), comptes, dossiers, recours en cours, dossiers IDA, statut.
-    expect(cells.slice(0, 6)).toEqual(['SAA Sétif19 · Sétif', '3', '12', '2', '9', 'Actif']);
+    // Code, nom, compagnie (logo + code), wilaya (« 19 · Sétif », point médian), contact (responsable puis e-mail · téléphone), statut.
+    expect(cells.slice(0, 6)).toEqual(['AG-19-01', 'SAA Sétif', 'SAA', '19 · Sétif', 'Karim Benalisetif@saa.dz · +213 36 00 00 00', 'Actif']);
     expect(row.textContent).not.toContain('—');
-    expect(within(screen.getByRole('row', { name: /DR-16/ })).getByText('Suspendu')).toBeInTheDocument();
+    // Sans fiche au référentiel ni wilaya : « Non renseigné ».
+    const dr = screen.getByRole('row', { name: /DR-16/ });
+    expect(within(dr).getByText('Suspendu')).toBeInTheDocument();
+    expect(within(dr).getAllByText('Non renseigné')).toHaveLength(2);
 
     fireEvent.click(row);
     expect(pushMock).toHaveBeenCalledWith('/agences/AG-19-01');
@@ -167,11 +198,20 @@ describe('AgencesPage : « Mes agences »', () => {
     expect(rows()).toHaveLength(2);
     fireEvent.change(search(), { target: { value: '' } });
 
-    const wilaya = screen.getByRole('combobox', { name: 'Wilaya' });
-    await waitFor(() => expect(within(wilaya).getAllByRole('option').map((o) => o.textContent)).toEqual(['Toutes les wilayas', '16 · Alger', '19 · Sétif']));
-    fireEvent.change(wilaya, { target: { value: '16' } });
+    // Wilaya : liste avec recherche ; « Toutes les wilayas » est le libellé du bouton, pas une option ; la croix l'efface.
+    const wilaya = screen.getByRole('button', { name: 'Wilaya' });
+    expect(wilaya).toHaveTextContent('Toutes les wilayas');
+    expect(listedOptions(wilaya)).toEqual(['16 · Alger', '19 · Sétif']);
+    fireEvent.click(wilaya);
+    fireEvent.change(searchInput(), { target: { value: 'setif' } });
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['19 · Sétif']);
+    fireEvent.keyDown(searchInput(), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    pickOption(wilaya, '16 · Alger');
     expect(rows()).toHaveLength(2);
-    fireEvent.change(wilaya, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer : Wilaya' }));
+    expect(rows()).toHaveLength(4);
+    expect(wilaya).toHaveTextContent('Toutes les wilayas');
 
     const status = screen.getByRole('combobox', { name: 'Statut' });
     fireEvent.change(status, { target: { value: 'SUSPENDU' } });
@@ -203,7 +243,7 @@ describe('AgencesPage : « Mes agences »', () => {
     expect(next).toBeDisabled();
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
     // Un filtre ramène à la première page.
-    fireEvent.change(screen.getByRole('combobox', { name: 'Wilaya' }), { target: { value: '16' } });
+    pickOption(screen.getByRole('button', { name: 'Wilaya' }), '16 · Alger');
     expect(screen.getByText('1-6 sur 6 · Page 1 / 1')).toBeInTheDocument();
   });
 
@@ -273,9 +313,10 @@ describe('AgencesPage : « Mes agences »', () => {
 
     expect(await screen.findByText('Choisissez une compagnie pour afficher l’activité de ses agences.')).toBeInTheDocument();
     expect(asked).toHaveLength(0);
-    const select = screen.getByRole('combobox', { name: 'Compagnie' });
-    await waitFor(() => expect(within(select).getByRole('option', { name: /SAA/ })).toBeInTheDocument());
-    fireEvent.change(select, { target: { value: 'SAA' } });
+    // Liste des compagnies avec logo et recherche.
+    const select = screen.getByRole('button', { name: 'Compagnie' });
+    await waitFor(() => expect(select).toBeEnabled());
+    pickOption(select, /Société Algérienne/);
 
     await waitFor(() => expect(screen.getByText('SAA Sétif')).toBeInTheDocument());
     expect(asked[0].get('company')).toBe('SAA');
@@ -341,17 +382,19 @@ describe('AgencesPage — création d’une agence par la compagnie', () => {
     const name = within(dialog).getByLabelText(/^Nom/);
     fireEvent.change(name, { target: { value: 'SAA El Eulma' } });
     fireEvent.change(code, { target: { value: 'ag-19-01' } });
-    expect(await within(dialog).findByText(/déjà utilisé dans votre compagnie/)).toBeInTheDocument();
+    // « Enregistrer » n'est jamais désactivé : l'envoi valide le formulaire et affiche l'erreur sous le champ, sans appel.
     const save = within(dialog).getByRole('button', { name: /Enregistrer/ });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await within(dialog).findByText(/déjà utilisé dans votre compagnie/)).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
     fireEvent.change(code, { target: { value: 'AG-19-02' } });
-    await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ companyId: SAA.id, code: 'AG-19-02', name: 'SAA El Eulma' });
   });
 
-  it('retour client 29/11 : formulaire simple (ni niveau, ni rattachement, ni responsable, ni note), envoi type AG sans parent', async () => {
+  it('formulaire en deux groupes (agence, contact facultatif), sans niveau ni rattachement ; envoi type AG sans parent, téléphone avec l’indicatif +213', async () => {
     const posted: unknown[] = [];
     route(ME_CORRESPONDANT, posted);
     renderWithProviders(<AgencesPage />);
@@ -359,14 +402,14 @@ describe('AgencesPage — création d’une agence par la compagnie', () => {
     await waitFor(() => expect(createBtn).toBeEnabled()); // activé une fois l'identifiant de la compagnie connu
     fireEvent.click(createBtn);
     const dialog = await screen.findByRole('dialog');
-    // Champs restants : code, nom, wilaya, téléphone, e-mail, adresse (compagnie imposée, non affichée).
-    for (const label of [/Code agence/, /^Nom/, 'Wilaya', 'Téléphone', 'E-mail', 'Adresse']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
+    // Champs : code, nom, wilaya ; contact : responsable, téléphone, e-mail, adresse (compagnie imposée, non affichée).
+    for (const label of [/Code agence/, /^Nom/, 'Wilaya', 'Responsable', 'Téléphone', 'E-mail', 'Adresse']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
+    expect(within(dialog).getByText('+213')).toBeInTheDocument();
     expect(within(dialog).queryByLabelText('Compagnie')).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Niveau dans l’organisation')).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText('Rattachement')).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Position/)).not.toBeInTheDocument();
-    expect(within(dialog).queryByLabelText('Responsable')).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/une seule Direction générale/)).not.toBeInTheDocument();
     // Bouton « Enregistrer » du design system (arrondi, comme « Créer une agence »).
     const save = within(dialog).getByRole('button', { name: /Enregistrer/ });
@@ -374,11 +417,10 @@ describe('AgencesPage — création d’une agence par la compagnie', () => {
 
     fireEvent.change(within(dialog).getByLabelText(/Code agence/), { target: { value: '0444' } });
     fireEvent.change(within(dialog).getByLabelText(/^Nom/), { target: { value: 'SAA Bordj' } });
-    fireEvent.change(within(dialog).getByLabelText('Téléphone'), { target: { value: '035 00 00 00' } });
-    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.change(within(dialog).getByLabelText('Téléphone'), { target: { value: '35 00 00 00' } });
     fireEvent.click(save);
     await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0]).toEqual({ companyId: SAA.id, code: '0444', name: 'SAA Bordj', type: 'AG', phone: '035 00 00 00' });
+    expect(posted[0]).toEqual({ companyId: SAA.id, code: '0444', name: 'SAA Bordj', type: 'AG', phone: '+213 35 00 00 00' });
   });
 
   it('sans le privilège refedit : pas de bouton', async () => {

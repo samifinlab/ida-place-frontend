@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useI18n } from '@/i18n/provider';
 import { Combobox, ComboboxOption } from '@/components/ui/Combobox';
 import type { TranslationKey } from '@/i18n/translations';
@@ -12,6 +13,7 @@ import { describeApiError } from '@/lib/error-message';
  */
 
 const FIELD_LABEL_STYLE: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--k-fs-xs)', color: 'var(--ink-2)' };
+const FIELD_ERROR_STYLE: React.CSSProperties = { color: 'var(--ko)', fontSize: 'var(--k-fs-xs)' };
 const CONTROL_STYLE: React.CSSProperties = {
   padding: '6px 10px',
   border: '1px solid var(--rule-strong)',
@@ -33,10 +35,18 @@ export function LabeledInput({
   max,
   maxLength,
   placeholder,
+  name,
+  onBlur,
+  error,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
   onChange: (v: string) => void;
+  /** Nom du champ (formulaires Formik : `touched`/`errors` sont indexés par ce nom). */
+  name?: string;
+  onBlur?: () => void;
+  /** Message de validation affiché sous le champ (champ marqué invalide). */
+  error?: string;
   type?: string;
   /** Bornes d'un champ date/nombre (ex. date de paiement : du règlement à aujourd'hui). */
   min?: string;
@@ -48,10 +58,32 @@ export function LabeledInput({
   /** Langue du widget natif (ex. sélecteur de date/mois) — voir retour client, le picker suit sinon la langue du navigateur. */
   lang?: string;
 }) {
+  const errorId = useId();
   return (
     <label style={FIELD_LABEL_STYLE}>
       {label}
-      <input type={type} value={value} disabled={disabled} required={required} lang={lang} min={min} max={max} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} style={CONTROL_STYLE} />
+      <input
+        type={type}
+        name={name}
+        value={value}
+        disabled={disabled}
+        required={required}
+        lang={lang}
+        min={min}
+        max={max}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        style={error ? { ...CONTROL_STYLE, borderColor: 'var(--ko)' } : CONTROL_STYLE}
+      />
+      {error ? (
+        <span id={errorId} style={FIELD_ERROR_STYLE}>
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }
@@ -121,18 +153,37 @@ export function LabeledSelect({
   options,
   disabled,
   required,
+  name,
+  onBlur,
+  error,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
   onChange: (v: string) => void;
   options: Array<string | SelectOption>;
   disabled?: boolean;
   required?: boolean;
+  /** Nom du champ (formulaires Formik). */
+  name?: string;
+  onBlur?: () => void;
+  /** Message de validation affiché sous le champ (champ marqué invalide). */
+  error?: string;
 }) {
+  const errorId = useId();
   return (
     <label style={FIELD_LABEL_STYLE}>
       {label}
-      <select value={value} disabled={disabled} required={required} onChange={(e) => onChange(e.target.value)} style={CONTROL_STYLE}>
+      <select
+        name={name}
+        value={value}
+        disabled={disabled}
+        required={required}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        style={error ? { ...CONTROL_STYLE, borderColor: 'var(--ko)' } : CONTROL_STYLE}
+      >
         {options.map((o) => {
           const opt = typeof o === 'string' ? { value: o, label: o } : o;
           return (
@@ -142,9 +193,15 @@ export function LabeledSelect({
           );
         })}
       </select>
+      {error ? (
+        <span id={errorId} style={FIELD_ERROR_STYLE}>
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }
+
 
 export function LabeledCheckbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (

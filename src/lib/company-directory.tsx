@@ -7,9 +7,12 @@ import { useAuth } from './auth-context';
 import { Paginated } from './types';
 
 interface DirectoryEntry {
+  id?: string;
   code: string;
   name?: string;
   color?: string;
+  /** Présence et version du logo déposé (servi par `GET /referential/companies/:id/logo`). */
+  logoUpdatedAt?: string;
 }
 
 const CompanyDirectoryContext = createContext<Map<string, DirectoryEntry>>(new Map());
@@ -18,8 +21,8 @@ const CompanyDirectoryContext = createContext<Map<string, DirectoryEntry>>(new M
  * Annuaire des compagnies adhérentes (code, nom, couleur de marque) chargé
  * une fois par la coque applicative — projection publique de
  * `GET /referential/companies` (SEC-26), la même que renvoie l'API à tout
- * rôle. Sert uniquement à colorer les vignettes `CoChip` de tous les écrans
- * avec la couleur réelle du référentiel. Hors coque (tests de composant),
+ * rôle. Sert aux vignettes `CoChip` de tous les écrans : logo déposé, couleur
+ * et nom réels du référentiel. Hors coque (tests de composant),
  * l'annuaire est vide et les vignettes restent neutres.
  */
 export function CompanyDirectoryProvider({ children }: { children: React.ReactNode }) {

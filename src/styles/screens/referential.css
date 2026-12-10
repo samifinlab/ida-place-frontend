@@ -123,26 +123,6 @@
   min-height: 70px;
 }
 
-.rf-head-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  font-family: var(--f-text);
-}
-
-/* Filtre « Compagnie » de l'en-tête Agences : aligné sur la hauteur du bouton principal (38px). */
-.rf-filter-select {
-  height: 38px;
-  min-width: 240px;
-  padding: 0 12px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--k-r-s);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-}
-
 .rf-panel .btn-primary {
   height: 38px;
   border-radius: var(--k-r-pill); /* forme unique des boutons : arrondie (retour client 2026-11-12) */
@@ -630,4 +610,144 @@ button.org-node:focus-visible {
   .org-branch::before {
     display: none;
   }
+}
+
+/* Logo de la compagnie dans le formulaire (`LogoField`). */
+.ff-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.ff-logo-preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 58px;
+  height: 58px;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-3);
+}
+
+.ff-logo-preview.has-image {
+  border-style: solid;
+  border-color: var(--rule);
+}
+
+.ff-logo-preview img {
+  display: block;
+  max-width: 48px;
+  max-height: 48px;
+  object-fit: contain;
+}
+
+.ff-logo-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ff-logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* Champ fichier natif masqué : le libellé stylé ouvre le sélecteur, le champ reste accessible au clavier. */
+.ff-logo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ff-logo-pick:has(+ .ff-logo-input:focus-visible) {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 2px;
+}
+
+.ff-logo-meta {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tableau des compagnies : logo, code en clair, correspondant sur deux lignes, actions en boutons. */
+/* Cartouche de taille FIXE : le logo y tient entier quel que soit son format (bornes en px, pas en % : une
+   hauteur en % ne s'applique pas dans une cellule dimensionnée par son contenu). */
+.rf-logo-cell {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  padding: 3px 4px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink-3);
+  vertical-align: middle;
+}
+
+.rf-logo-cell img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 46px;
+  max-height: 24px;
+  object-fit: contain;
+}
+
+/* Maquette des tableaux du référentiel : code en texte courant, foncé (ni chasse fixe, ni gris). */
+.rf-code {
+  font-family: var(--f-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Valeur mise en avant dans une cellule (wilaya, responsable). */
+.rf-strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.rf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rf-sub {
+  color: var(--ink-3);
+  font-size: var(--k-fs-xs);
+}
+
+.rf-row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--s-2);
+}
+
+.rf-delete-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.rf-delete-body .note {
+  margin: 0;
 }

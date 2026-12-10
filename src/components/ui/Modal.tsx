@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -29,6 +30,7 @@ function focusables(root: HTMLElement): HTMLElement[] {
 export function Modal({
   open,
   title,
+  subtitle,
   onClose,
   children,
   footer,
@@ -36,6 +38,8 @@ export function Modal({
 }: {
   open: boolean;
   title: string;
+  /** Phrase sous le titre (ex. « Ajoutez une compagnie à la convention IDA. »). */
+  subtitle?: string;
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -108,9 +112,12 @@ export function Modal({
     <div className="ovl" role="presentation" onClick={dismissOnBackdrop ? onClose : undefined}>
       <div ref={dialogRef} className="dlg" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={trapTab} onClick={(e) => e.stopPropagation()}>
         <div className="dlg-head">
-          <strong>{title}</strong>
-          <button type="button" aria-label="Fermer" onClick={onClose} className="icon-btn">
-            ✕
+          <div className="dlg-title">
+            <strong>{title}</strong>
+            {subtitle ? <p className="dlg-subtitle">{subtitle}</p> : null}
+          </div>
+          <button type="button" aria-label="Fermer" onClick={onClose} className="dlg-close">
+            <X size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
         <div className="dlg-body">{children}</div>
