@@ -156,13 +156,33 @@ describe('Écran Paramétrage (/params)', () => {
 
   it('SEC-38 : un rôle compagnie disposant du privilège admin ne peut créer d’utilisateur que pour sa compagnie', async () => {
     const correspondantAdmin: MeResponse = { ...ME_ADMIN, role: 'CORRESPONDANT_IDA', company: 'CAAT' };
-    mockParamsApi(correspondantAdmin, [placeUser()]);
+    const writes: FetchRequest[] = [];
+    mockFetchRequests((req) => {
+      if (req.method === 'POST') {
+        writes.push(req);
+        return { status: 201, body: placeUser({ id: 'u-new' }) };
+      }
+      if (req.pathname === '/api/v1/me') return { body: correspondantAdmin };
+      if (req.pathname === '/api/v1/admin/users') return { body: { page: 1, total: 1, items: [placeUser()] } };
+      if (req.pathname === '/api/v1/admin/users/profiles') return { body: PROFILES };
+      return undefined;
+    });
     renderWithProviders(<ParamsPage />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Nouvel utilisateur' }));
-    const companyInput = screen.getByLabelText('Compagnie (code, obligatoire pour un rôle compagnie)') as HTMLInputElement;
-    expect(companyInput.value).toBe('CAAT');
-    expect(companyInput).toBeDisabled();
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nom *'), { target: { value: 'Karim' } });
+    fireEvent.change(within(dialog).getByLabelText('E-mail *'), { target: { value: 'karim@caat.dz' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur *'), { target: { value: 'karim.caat' } });
+    fireEvent.change(within(dialog).getByLabelText('Mot de passe *'), { target: { value: 'Provisoire-2026' } });
+    const roleSelect = within(dialog).getByRole('combobox', { name: 'Rôle' });
+    await waitFor(() => expect(within(roleSelect).getByRole('option', { name: 'Compagnie' })).toBeInTheDocument());
+    fireEvent.change(roleSelect, { target: { value: 'CORRESPONDANT_IDA' } });
+    // Sa compagnie est imposée : aucun champ « Compagnie » à choisir, le code part tout seul.
+    expect(within(dialog).queryByLabelText(/^Compagnie/)).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toMatchObject({ role: 'CORRESPONDANT_IDA', companyId: 'CAAT' });
   });
 
   it('liste les utilisateurs pour un ADMIN_UAR (privilège admin)', async () => {
@@ -194,7 +214,7 @@ describe('Écran Paramétrage (/params)', () => {
     expect(within(dialog).getByText('Actif')).toBeInTheDocument();
   });
 
-  it('Q3 : plus aucune case de privilège — rôle et ce qu’il permet en lecture seule ; l’enregistrement n’envoie aucune dérogation', async () => {
+  it('Q3 : plus aucune case de privilège ni description du rôle ; l’enregistrement n’envoie aucune dérogation', async () => {
     const user = placeUser();
     const writes: FetchRequest[] = [];
     mockFetchRequests((req) => {
@@ -214,8 +234,7 @@ describe('Écran Paramétrage (/params)', () => {
     expect(within(dialog).queryAllByRole('checkbox')).toHaveLength(0);
     expect(within(dialog).queryByText('Privilèges')).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Réinitialiser au rôle' })).not.toBeInTheDocument();
-    const can = within(dialog).getByRole('region', { name: 'Ce que permet ce rôle' });
-    expect(can).toHaveTextContent('Administre son assurance : crée ses agences et leurs comptes, suit tous les dossiers de la compagnie.');
+    expect(within(dialog).queryByRole('region', { name: 'Ce que permet ce rôle' })).not.toBeInTheDocument();
     // Retour client 01/12 : seuls les champs modifiés partent ; sans modification, rien n'est envoyé.
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Aucune modification à enregistrer.')).toBeInTheDocument();
@@ -273,16 +292,24 @@ describe('Écran Paramétrage (/params)', () => {
     await waitFor(() => expect(screen.getByText('Détail utilisateur : Nadia')).toBeInTheDocument());
   });
 
-  it('affiche l’organisation (institution du rôle de place) et la colonne e-mail à la demande (bouton œil)', async () => {
-    mockParamsApi(ME_ADMIN, [placeUser({ id: 'u-2', name: 'Souad', email: 'souad@finlab.dz', role: 'OPERATEUR_PLACE', companyId: undefined })]);
+  it('affiche toujours l’identifiant (sans bouton œil) et le code de l’agence, sinon de la compagnie', async () => {
+    mockParamsApi(ME_ADMIN, [
+      placeUser({ id: 'u-1', name: 'Nadia' }),
+      placeUser({ id: 'u-ag', name: 'Agent Oran', email: 'agent.oran@caat.dz', role: 'AGENCE', agencyCode: 'AG-31-01' }),
+      placeUser({ id: 'u-2', name: 'Souad', email: 'souad@finlab.dz', role: 'OPERATEUR_PLACE', companyId: undefined }),
+    ]);
     renderWithProviders(<ParamsPage />);
 
     await waitFor(() => expect(screen.getByText('Souad')).toBeInTheDocument());
-    expect(screen.getByText('GIE Algeria FinLab')).toBeInTheDocument();
-    expect(screen.queryByText('souad@finlab.dz')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Afficher les e-mails' }));
-    expect(screen.getByText('souad@finlab.dz')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Masquer les e-mails' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Afficher les e-mails' })).not.toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(expect.arrayContaining(['Utilisateur', 'Identifiant', 'Code', 'Rôle', 'Accès']));
+    expect(headers).not.toContain('Agence');
+    expect(screen.getByRole('row', { name: /Souad.*souad@finlab\.dz/ })).toBeInTheDocument();
+    // Code : l'agence d'un compte « Agence », la compagnie d'un compte du siège.
+    expect(within(screen.getByRole('row', { name: /Agent Oran/ })).getByText('AG-31-01')).toHaveClass('pa-code');
+    expect(within(screen.getByRole('row', { name: /Nadia/ })).getAllByText('CAAT')[0]).toHaveClass('pa-code');
+    expect(screen.queryByText('GIE Algeria FinLab')).not.toBeInTheDocument();
   });
 
   it('permet de suspendre/activer un utilisateur directement depuis la ligne du tableau', async () => {
@@ -359,11 +386,11 @@ describe('Écran Paramétrage (/params)', () => {
     expect(screen.queryByRole('columnheader', { name: 'Compagnie' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Suspendre' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument();
-    // Colonne « Agence » : le nom de l'agence seul ; son code dans la colonne « Code agence » ; « Siège » sans agence.
-    expect(screen.getByRole('columnheader', { name: 'Agence' })).toBeInTheDocument();
-    expect(await screen.findByText('CAAT Oran Centre')).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /Agent Oran.*CAAT Oran Centre.*AG-31-01/ })).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /Nadia.*Siège/ })).toBeInTheDocument();
+    // Colonne « Code » : l'agence d'un compte « Agence », la compagnie d'un compte du siège (plus de colonne « Agence »).
+    expect(screen.getByRole('columnheader', { name: 'Code' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Agence' })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Agent Oran.*AG-31-01/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Nadia.*CAAT/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Nouvel utilisateur/ }));
     const dialog = await screen.findByRole('dialog');
@@ -372,24 +399,24 @@ describe('Écran Paramétrage (/params)', () => {
     expect(within(roleSelect).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual(['AGENCE']);
     expect(roleSelect).toBeDisabled();
     expect(roleSelect.value).toBe('AGENCE');
-    fireEvent.change(within(dialog).getByLabelText('Nom'), { target: { value: 'Agent Sétif' } });
-    fireEvent.change(within(dialog).getByLabelText('E-mail'), { target: { value: 'agent.setif@caat.dz' } });
-    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur'), { target: { value: 'agent.setif' } });
-    fireEvent.change(within(dialog).getByLabelText('Mot de passe'), { target: { value: 'Provisoire-2026' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom *'), { target: { value: 'Agent Sétif' } });
+    fireEvent.change(within(dialog).getByLabelText('E-mail *'), { target: { value: 'agent.setif@caat.dz' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur *'), { target: { value: 'agent.setif' } });
+    fireEvent.change(within(dialog).getByLabelText('Mot de passe *'), { target: { value: 'Provisoire-2026' } });
 
-    // Agence obligatoire : pas d'option « Aucune — compte Compagnie », « Créer » désactivé tant qu'elle n'est pas choisie.
-    // Retour client 26/11 : agence cherchable — on tape une partie du nom ou du code, puis on choisit.
-    const agencyBox = await within(dialog).findByRole('combobox', { name: 'Agence de rattachement (obligatoire)' });
-    await waitFor(() => expect(agencyBox).toBeEnabled());
-    await userEvent.click(agencyBox);
-    // Options de la liste des agences seulement (le sélecteur de rôle reste un <select> natif).
+    // Agence obligatoire : pas d'option « Aucune — compte Compagnie » ; sans agence, l'erreur s'affiche sous le champ.
+    const agencyButton = await within(dialog).findByLabelText('Agence de rattachement *');
+    await waitFor(() => expect(agencyButton).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }));
+    await waitFor(() => expect(agencyButton).toHaveAttribute('aria-invalid', 'true'));
+    expect(writes).toHaveLength(0);
+
+    // Retour client 26/11 : agence cherchable — liste des agences de la compagnie seulement.
+    await userEvent.click(agencyButton);
     const listbox = await screen.findByRole('listbox');
     expect(within(listbox).getAllByRole('option').map((o) => o.textContent)).toEqual(['AG-31-01 · CAAT Oran Centre']);
     expect(screen.queryByRole('option', { name: /Aucune/ })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeDisabled();
-    await userEvent.type(agencyBox, 'oran');
-    await userEvent.click(await screen.findByRole('option', { name: 'AG-31-01 · CAAT Oran Centre' }));
-    expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeEnabled();
+    fireEvent.mouseDown(within(listbox).getByRole('option', { name: 'AG-31-01 · CAAT Oran Centre' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ path: '/api/v1/admin/users', body: { role: 'AGENCE', companyId: 'CAAT', agencyCode: 'AG-31-01', email: 'agent.setif@caat.dz', login: 'agent.setif' } });
@@ -470,22 +497,22 @@ describe('Écran Paramétrage (/params)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Nouvel utilisateur/ }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Nom'), { target: { value: 'Agent Sétif' } });
-    fireEvent.change(within(dialog).getByLabelText('E-mail'), { target: { value: 'agent.setif@saa.dz' } });
-    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur'), { target: { value: 'agent.setif' } });
-    fireEvent.change(within(dialog).getByLabelText('Mot de passe'), { target: { value: 'Provisoire-2026' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom *'), { target: { value: 'Agent Sétif' } });
+    fireEvent.change(within(dialog).getByLabelText('E-mail *'), { target: { value: 'agent.setif@saa.dz' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur *'), { target: { value: 'agent.setif' } });
+    fireEvent.change(within(dialog).getByLabelText('Mot de passe *'), { target: { value: 'Provisoire-2026' } });
     const roleSelect = await within(dialog).findByRole('combobox', { name: 'Rôle' });
     await waitFor(() => expect(within(roleSelect).getByRole('option', { name: 'Agence' })).toBeInTheDocument());
     fireEvent.change(roleSelect, { target: { value: 'AGENCE' } });
-    const companySelect = await within(dialog).findByRole('combobox', { name: /Compagnie/ });
-    await waitFor(() => expect(within(companySelect).getByRole('option', { name: 'SAA' })).toBeInTheDocument());
-    fireEvent.change(companySelect, { target: { value: 'SAA' } });
-    const agencyBox = await within(dialog).findByRole('combobox', { name: 'Agence de rattachement (obligatoire)' });
-    await waitFor(() => expect(agencyBox).toBeEnabled());
-    expect(within(dialog).getByRole('button', { name: 'Créer' })).toBeDisabled();
-    // Recherche par code (retour client 26/11).
-    await userEvent.type(agencyBox, '19-01');
-    await userEvent.click(await screen.findByRole('option', { name: 'AG-19-01 · SAA Sétif' }));
+    // Compagnie : liste avec logo, puis agence de cette compagnie (même présentation que la fenêtre agence).
+    const companyButton = await within(dialog).findByLabelText('Compagnie *');
+    await waitFor(() => expect(companyButton).toBeEnabled());
+    await userEvent.click(companyButton);
+    fireEvent.mouseDown(within(await screen.findByRole('listbox')).getByRole('option', { name: /SAA/ }));
+    const agencyButton = await within(dialog).findByLabelText('Agence de rattachement *');
+    await waitFor(() => expect(agencyButton).toBeEnabled());
+    await userEvent.click(agencyButton);
+    fireEvent.mouseDown(within(await screen.findByRole('listbox')).getByRole('option', { name: 'AG-19-01 · SAA Sétif' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Créer' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toMatchObject({ role: 'AGENCE', companyId: 'SAA', agencyCode: 'AG-19-01' });
@@ -520,10 +547,10 @@ describe('Écran Paramétrage (/params)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Nouvel utilisateur/ }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Nom'), { target: { value: 'Membre UAR' } });
-    fireEvent.change(within(dialog).getByLabelText('E-mail'), { target: { value: 'membre@uar.dz' } });
-    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur'), { target: { value: 'membre.uar' } });
-    fireEvent.change(within(dialog).getByLabelText('Mot de passe'), { target: { value: 'Provisoire-2026' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom *'), { target: { value: 'Membre UAR' } });
+    fireEvent.change(within(dialog).getByLabelText('E-mail *'), { target: { value: 'membre@uar.dz' } });
+    fireEvent.change(within(dialog).getByLabelText('Nom d’utilisateur *'), { target: { value: 'membre.uar' } });
+    fireEvent.change(within(dialog).getByLabelText('Mot de passe *'), { target: { value: 'Provisoire-2026' } });
     const roleSelect = await within(dialog).findByRole('combobox', { name: 'Rôle' });
     await waitFor(() => expect(within(roleSelect).getByRole('option', { name: 'Commission UAR' })).toBeInTheDocument());
     fireEvent.change(roleSelect, { target: { value: 'MEMBRE_COMMISSION' } });
@@ -726,17 +753,14 @@ describe('Paramétrage — fenêtre « Détail utilisateur » (maquette 24/11, Q
     vi.unstubAllGlobals();
   });
 
-  it('copie l’identifiant dans le presse-papiers (bouton à côté de l’identifiant)', async () => {
+  it('n’affiche plus l’identifiant ni son bouton de copie (il reste dans la colonne « Identifiant » du tableau)', async () => {
     mockDetailApi();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderWithProviders(<ParamsPage />);
     const dialog = await openDetail();
 
-    expect(within(dialog).getByText('Identifiant')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Copier l’identifiant' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('nadia@caat.dz'));
-    expect(await screen.findByText('Identifiant copié.')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Identifiant')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Copier l’identifiant' })).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Nom/)).toBeInTheDocument();
   });
 
   it('« Annuler » (et Échap, et « Fermer ») ferment sans rien enregistrer : la réouverture repart du compte', async () => {
@@ -784,7 +808,6 @@ describe('Paramétrage — fenêtre « Détail utilisateur » (maquette 24/11, Q
     const dialog = await openDetail('Karim');
 
     expect(within(dialog.querySelector('.pa-ud-sub') as HTMLElement).getByText('Commission UAR')).toBeInTheDocument();
-    expect(within(dialog).getByRole('region', { name: 'Ce que permet ce rôle' })).toHaveTextContent('Membre de la Commission de l’UAR : instruit, délibère et signe les PV.');
     const represented = within(dialog).getByRole('combobox', { name: 'Compagnie d’origine (déport)' }) as HTMLSelectElement;
     await waitFor(() => expect(within(represented).getByRole('option', { name: 'CAAT' })).toBeInTheDocument());
     expect(represented.value).toBe('SAA');
@@ -813,8 +836,8 @@ describe('Paramétrage — fenêtre « Détail utilisateur » (maquette 24/11, Q
 
 /**
  * Retour client 01/12 — « Modifier » ouvre un formulaire de modification (place et correspondant) : Nom, E-mail, Mot de
- * passe provisoire, Rôle, « Actif », agence ; compte « Agence » : Wilaya, Téléphone, Adresse de SON agence, enregistrés
- * sur la fiche de l'agence (`PUT /referential/agencies/:id`). Seuls les champs modifiés partent.
+ * passe provisoire, Rôle, « Actif », agence. Les coordonnées d'une agence (wilaya, téléphone, adresse) ne se modifient
+ * que depuis la fiche de l'agence. Seuls les champs modifiés partent.
  */
 describe('Paramétrage — « Modifier » : formulaire de modification (retour client 01/12)', () => {
   const AGENCY = { id: 'ag-1', companyId: 'co-caat', code: 'AG-31-01', name: 'CAAT Oran Centre', type: 'AG', status: 'ACTIF', wilayaCode: '31', phone: '041 00 00 00', address: '1 rue Larbi Ben M’hidi' };
@@ -857,32 +880,25 @@ describe('Paramétrage — « Modifier » : formulaire de modification (retour c
     return screen.findByRole('dialog', { name: `Détail utilisateur : ${name}` });
   }
 
-  it('place : compte « Agence » : nom, mot de passe et coordonnées de l’agence ; le compte puis la fiche de l’agence, seuls les champs modifiés', async () => {
+  it('place : compte « Agence » : nom et mot de passe ; les coordonnées de l’agence ne se modifient pas ici, seul le compte est enregistré', async () => {
     const writes = mockEditApi(ME_ADMIN, [AGENT]);
     renderWithProviders(<ParamsPage />);
     const dialog = await openEdit('Agent Oran');
 
     // Champs obligatoires marqués de l'astérisque rouge (« Ajouter un compte »).
     expect(dialog.querySelectorAll('.cd-req').length).toBeGreaterThanOrEqual(3);
-    const phone = (await within(dialog).findByLabelText('Téléphone')) as HTMLInputElement;
-    expect(phone.value).toBe('041 00 00 00');
-    const wilaya = within(dialog).getByLabelText('Wilaya') as HTMLSelectElement;
-    await waitFor(() => expect(within(wilaya).getByRole('option', { name: '16 · Alger' })).toBeInTheDocument());
-    expect(wilaya.value).toBe('31');
-    expect((within(dialog).getByLabelText('Adresse') as HTMLInputElement).value).toBe('1 rue Larbi Ben M’hidi');
+    // Wilaya, téléphone, adresse : sur la fiche de l'agence seulement, jamais dans la fiche d'un utilisateur.
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Agence de rattachement/)).toBeInTheDocument());
+    for (const field of ['Wilaya', 'Téléphone', 'Adresse']) expect(within(dialog).queryByLabelText(field)).not.toBeInTheDocument();
 
     fireEvent.change(within(dialog).getByLabelText(/^Nom/), { target: { value: 'Agent Oran Centre' } });
     fireEvent.change(within(dialog).getByLabelText(/^Mot de passe/), { target: { value: 'Provisoire-2026' } });
-    fireEvent.change(phone, { target: { value: '041 11 22 33' } });
-    fireEvent.change(wilaya, { target: { value: '16' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() => expect(writes).toHaveLength(2));
+    await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ method: 'PUT', pathname: '/api/v1/admin/users/u-ag', body: { name: 'Agent Oran Centre', password: 'Provisoire-2026' } });
     expect(Object.keys(writes[0].body as object).sort()).toEqual(['name', 'password']);
-    // Wilaya, téléphone, adresse : sur la fiche de l'agence (jamais sur le compte).
-    expect(writes[1]).toMatchObject({ method: 'PUT', pathname: '/api/v1/referential/agencies/ag-1', body: { wilayaCode: '16', phone: '041 11 22 33' } });
-    expect(await screen.findByText('Utilisateur mis à jour, ainsi que la fiche de l’agence AG-31-01.')).toBeInTheDocument();
+    expect(await screen.findByText('Utilisateur mis à jour.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -963,7 +979,7 @@ describe('Paramétrage — « Modifier » : formulaire de modification (retour c
     expect(role).toHaveAttribute('title', 'Votre propre rôle se modifie par un autre administrateur.');
   });
 
-  it('correspondant : « Modifier » sur ses comptes « Agence » (grisé sur le sien) ; rôle en lecture, agence modifiable (mutation) ; coordonnées sur la fiche de l’agence', async () => {
+  it('correspondant : « Modifier » sur ses comptes « Agence » (grisé sur le sien) ; rôle en lecture, agence modifiable (mutation) ; seul le compte est enregistré', async () => {
     const own = placeUser({ id: 'u-corr', name: 'Moi Correspondant', self: true });
     const writes = mockEditApi(CORR_ME, [AGENT, own], { profiles: MANAGER_PROFILES });
     renderWithProviders(<ParamsPage />);
@@ -983,16 +999,14 @@ describe('Paramétrage — « Modifier » : formulaire de modification (retour c
     // changement d'agence, aucun motif n'est demandé et l'agence ne part pas.
     await waitFor(() => expect(within(dialog).getByRole('combobox', { name: /^Agence de rattachement/ })).toBeEnabled());
     expect(within(dialog).queryByLabelText(/^Motif de la mutation/)).not.toBeInTheDocument();
-    const address = (await within(dialog).findByLabelText('Adresse')) as HTMLInputElement;
-    fireEvent.change(address, { target: { value: '2 boulevard de l’ALN' } });
+    expect(within(dialog).queryByLabelText('Adresse')).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText(/^E-mail/), { target: { value: 'oran.centre@caat.dz' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() => expect(writes).toHaveLength(2));
-    // Le serveur n'accepte du correspondant que nom, e-mail, mot de passe et « Actif ».
+    await waitFor(() => expect(writes).toHaveLength(1));
+    // Le serveur n'accepte du correspondant que nom, e-mail, mot de passe et « Actif » ; rien sur la fiche de l'agence.
     expect(writes[0]).toMatchObject({ pathname: '/api/v1/admin/users/u-ag', body: { email: 'oran.centre@caat.dz' } });
     expect(Object.keys(writes[0].body as object)).toEqual(['email']);
-    expect(writes[1]).toMatchObject({ pathname: '/api/v1/referential/agencies/ag-1', body: { address: '2 boulevard de l’ALN' } });
   });
 });
 

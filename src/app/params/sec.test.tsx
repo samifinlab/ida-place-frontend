@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MeResponse, PlaceUser } from '@/lib/types';
@@ -63,12 +63,19 @@ async function openCreate() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: 'Nouvel utilisateur' }));
   const dialog = screen.getByRole('dialog');
-  await user.type(within(dialog).getByLabelText('Nom'), 'Karim');
+  // Champs obligatoires : libellé suivi de l'astérisque (même présentation que les fenêtres compagnie et agence).
+  await user.type(within(dialog).getByLabelText('Nom *'), 'Karim');
   // Incident 24/11 : e-mail obligatoire (profil Keycloak) ; retour client 30/11 : nom d'utilisateur obligatoire.
-  await user.type(within(dialog).getByLabelText('E-mail'), 'karim@saa.dz');
-  await user.type(within(dialog).getByLabelText('Nom d’utilisateur'), 'karim.saa');
-  await user.type(within(dialog).getByLabelText('Mot de passe'), 'Provisoire-2026');
+  await user.type(within(dialog).getByLabelText('E-mail *'), 'karim@saa.dz');
+  await user.type(within(dialog).getByLabelText('Nom d’utilisateur *'), 'karim.saa');
+  await user.type(within(dialog).getByLabelText('Mot de passe *'), 'Provisoire-2026');
   return { user, dialog };
+}
+
+/** Liste avec recherche (compagnie, agence) : ouvre la liste puis choisit l'option. */
+async function pickOption(user: ReturnType<typeof userEvent.setup>, trigger: HTMLElement, option: RegExp | string) {
+  await user.click(trigger);
+  fireEvent.mouseDown(within(await screen.findByRole('listbox')).getByRole('option', { name: option }));
 }
 
 /** Retours « Paramétrage » 23/11 : une suspension se confirme. */
@@ -88,15 +95,22 @@ describe('Paramétrage — utilisateurs (SEC-25, SEC-44)', () => {
     const { user, dialog } = await openCreate();
 
     await user.selectOptions(within(dialog).getByLabelText(/Rôle/), 'CORRESPONDANT_IDA');
+    // Validation à la soumission : sans compagnie, l'erreur s'affiche sous le champ et rien n'est envoyé.
     const footerSubmit = within(screen.getByRole('dialog')).getByRole('button', { name: 'Créer' });
-    expect(footerSubmit).toBeDisabled();
+    await user.click(footerSubmit);
+    const company = await within(dialog).findByLabelText('Compagnie *');
+    await waitFor(() => expect(company).toHaveAttribute('aria-invalid', 'true'));
+    expect(writes).toHaveLength(0);
 
-    await user.selectOptions(await within(dialog).findByLabelText('Compagnie (code, obligatoire pour un rôle compagnie)'), 'SAA');
-    expect(footerSubmit).toBeEnabled();
+    await pickOption(user, company, /SAA/);
     await user.click(footerSubmit);
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]).toMatchObject({ method: 'POST', pathname: '/api/v1/admin/users', body: { name: 'Karim', email: 'karim@saa.dz', password: 'Provisoire-2026', role: 'CORRESPONDANT_IDA', companyId: 'SAA' } });
+    expect(writes[0]).toMatchObject({
+      method: 'POST',
+      pathname: '/api/v1/admin/users',
+      body: { name: 'Karim', email: 'karim@saa.dz', login: 'karim.saa', password: 'Provisoire-2026', role: 'CORRESPONDANT_IDA', companyId: 'SAA' },
+    });
   });
 
   it('rôle place : aucune compagnie envoyée', async () => {
@@ -105,7 +119,7 @@ describe('Paramétrage — utilisateurs (SEC-25, SEC-44)', () => {
     const { user, dialog } = await openCreate();
 
     await user.selectOptions(within(dialog).getByLabelText(/Rôle/), 'ADMIN_UAR');
-    expect(within(dialog).getByText('Rôle de place : aucune compagnie rattachée.')).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Compagnie/)).not.toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Créer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));

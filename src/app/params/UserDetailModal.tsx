@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { Combobox } from '@/components/ui/Combobox';
 import { RefObject, useId, useRef, useState } from 'react';
 import { initials } from '@/components/shell/Topbar';
@@ -17,8 +17,8 @@ import { AGENCY_ROLE, isCompanyRole } from '@/lib/auth/roles';
 import { useAuth } from '@/lib/auth-context';
 import { agencyOptionLabel, useCompanyAgencies } from '@/lib/company-agencies';
 import { companyDisplayLabel } from '@/lib/company-label';
-import { CompanyListItem, Paginated, PlaceUser, WilayaRef } from '@/lib/types';
-import { COMMISSION_ROLE, roleDescription, roleLabel, UAR_REPRESENTATION } from './privileges';
+import { CompanyListItem, Paginated, PlaceUser } from '@/lib/types';
+import { COMMISSION_ROLE, roleLabel, UAR_REPRESENTATION } from './privileges';
 
 /** Choix « aucune agence » (compte Compagnie) dans la recherche d'agence. */
 const NO_AGENCY_OPTION = '__aucune__';
@@ -40,11 +40,13 @@ export type UserUpdateBody = {
   motif?: string;
 };
 
-/** Retour client 01/12 : coordonnées de l'agence de rattachement d'un compte « Agence » (`PUT /referential/agencies/:id`). */
-export type AgencyUpdateBody = { wilayaCode?: string; phone?: string; address?: string };
-
-/** Ce que la fenêtre enregistre : le compte, puis, si elles ont changé, les coordonnées de son agence. */
-export type UserDetailChange = { body: UserUpdateBody; agency?: { id: string; code: string; body: AgencyUpdateBody } };
+/**
+ * Ce que la fenêtre enregistre : le compte seulement. Les coordonnées d'une agence (wilaya, téléphone, adresse) se
+ * modifient depuis la fiche de l'agence, jamais depuis la fiche d'un utilisateur.
+ */
+export type UserDetailChange = {
+  body: UserUpdateBody;
+};
 
 type Field = 'name' | 'email' | 'password' | 'role' | 'company' | 'agency' | 'motif';
 const FIELD_ORDER: Field[] = ['name', 'email', 'password', 'role', 'company', 'agency', 'motif'];
@@ -76,8 +78,6 @@ export function OrgCell({ user }: { user: PlaceUser }) {
  * formulaire de modification, même présentation que « Ajouter un compte » (astérisque rouge des champs obligatoires,
  * erreurs affichées au premier clic sur « Enregistrer », focus sur la première) :
  *  - Nom, E-mail, nouveau mot de passe provisoire (facultatif, compte de connexion relié), Rôle, « Actif » ;
- *  - compte « Agence » : Wilaya, Téléphone et Adresse de SON agence (fiche de l'agence, jamais copiées sur le compte),
- *    enregistrées par `PUT /referential/agencies/:id` ;
  *  - place (`mode="place"`) : rôle parmi les profils proposés (sauf sur son propre compte), compagnie si le nouveau
  *    rôle en exige une, agence de rattachement, compagnie d'origine d'un compte « Commission » ;
  *  - correspondant (`mode="manager"`) : le serveur n'accepte que nom, e-mail, mot de passe et « Actif » (403
@@ -125,7 +125,6 @@ export function UserDetailModal({
   // Profils prédéfinis, client 30/11 (« Commission UAR ») : sans compagnie d'origine, le membre siège pour l'UAR.
   const representedInitial = user.representedCompany ?? UAR_REPRESENTATION;
   const [represented, setRepresented] = useState(representedInitial);
-  const [agencyEdits, setAgencyEdits] = useState<{ code: string } & AgencyUpdateBody>({ code: '' });
   const [motif, setMotif] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const refs: Record<Field, RefObject<HTMLElement | null>> = {
@@ -156,25 +155,13 @@ export function UserDetailModal({
   const agencies = useCompanyAgencies(effectiveCompany || undefined, true);
   const companies = useQuery({
     queryKey: ['referential', 'companies', 'user-picker'],
-    queryFn: () => apiGet<Paginated<CompanyListItem>>('/referential/companies', { page: 1, pageSize: 100 }),
+    queryFn: () =>
+      apiGet<Paginated<CompanyListItem>>('/referential/companies', {
+        page: 1,
+        pageSize: 100,
+      }),
     enabled: place && (commissionAccount || companyRequired),
   });
-  const wilayas = useQuery({
-    queryKey: ['referential', 'wilayas'],
-    queryFn: () => apiGet<WilayaRef[]>('/referential/wilayas'),
-    enabled: agencyRequired,
-    staleTime: 60 * 60 * 1000,
-  });
-
-  // Coordonnées de l'agence retenue (celle du compte, ou celle choisie dans la fenêtre).
-  const agencyCode = agencyRequired ? agency : '';
-  const agencyRecord = agencyCode ? agencies.data?.find((a) => a.code === agencyCode) : undefined;
-  const edits = agencyEdits.code === agencyCode ? agencyEdits : { code: agencyCode };
-  const wilayaValue = edits.wilayaCode ?? agencyRecord?.wilayaCode ?? '';
-  const phoneValue = edits.phone ?? agencyRecord?.phone ?? '';
-  const addressValue = edits.address ?? agencyRecord?.address ?? '';
-  const setAgencyField = (field: keyof AgencyUpdateBody, value: string) =>
-    setAgencyEdits((e) => ({ ...(e.code === agencyCode ? e : { code: agencyCode }), [field]: value }));
 
   function errorsOf(): Partial<Record<Field, string>> {
     const errors: Partial<Record<Field, string>> = {};
@@ -207,13 +194,7 @@ export function UserDetailModal({
     }
     // Motif de la mutation : exigé du compte « Compagnie », envoyé aussi par la place quand il est saisi.
     if (body.agencyCode && agencyTransfer && motif.trim()) body.motif = motif.trim().slice(0, MOTIF_MAX_LENGTH);
-    const agencyBody: AgencyUpdateBody = {};
-    if (agencyRecord) {
-      if (wilayaValue && wilayaValue !== (agencyRecord.wilayaCode ?? '')) agencyBody.wilayaCode = wilayaValue;
-      if (phoneValue.trim() !== (agencyRecord.phone ?? '')) agencyBody.phone = phoneValue.trim();
-      if (addressValue.trim() !== (agencyRecord.address ?? '')) agencyBody.address = addressValue.trim();
-    }
-    return { body, ...(agencyRecord && Object.keys(agencyBody).length ? { agency: { id: agencyRecord.id, code: agencyRecord.code, body: agencyBody } } : {}) };
+    return { body };
   }
 
   function save() {
@@ -226,7 +207,7 @@ export function UserDetailModal({
       return;
     }
     const c = change();
-    if (Object.keys(c.body).length === 0 && !c.agency) {
+    if (Object.keys(c.body).length === 0) {
       toast(t('params.users.detail.noChange'), 'ok');
       onClose();
       return;
@@ -234,17 +215,6 @@ export function UserDetailModal({
     onSave(c, user.active && !active);
   }
 
-  async function copyLogin(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast(t('params.users.detail.copied'), 'ok');
-    } catch {
-      toast(t('params.users.detail.copyError'), 'ko');
-    }
-  }
-
-  const login = user.email ?? user.username ?? '';
-  const description = roleDescription(t, role);
   const representationLabel = (code: string | undefined) =>
     !code || code === UAR_REPRESENTATION ? t('params.users.field.represented.uar') : companyDisplayLabel(code, companies.data?.items.find((c) => c.code === code)?.name);
   const roleOptions = roles.includes(user.role) ? roles : [user.role, ...roles];
@@ -334,18 +304,6 @@ export function UserDetailModal({
         </div>
 
         <div className="pa-ud-body">
-          <div className="pa-ud-field pa-ud-login-row">
-            <span className="pa-ud-label">{t('params.users.detail.login')}</span>
-            <div className="pa-ud-login">
-              <span className="mono">{login || t('common.notSet')}</span>
-              {login ? (
-                <button type="button" className="pa-ud-copy" aria-label={t('params.users.detail.copy')} title={t('params.users.detail.copy')} onClick={() => void copyLogin(login)}>
-                  <Copy size={14} aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-          </div>
-
           <div className="pa-ud-form">
             <div className="ag-form-row">
               <div className="ag-field">
@@ -355,45 +313,49 @@ export function UserDetailModal({
               </div>
               <div className="ag-field">
                 {label('email', t('params.users.field.email'), true)}
-                <input id={`${uid}-email`} ref={refs.email as RefObject<HTMLInputElement>} type="email" value={email} autoComplete="off" onChange={(e) => setEmail(e.target.value)} {...a11y('email', true)} />
+                <input
+                  id={`${uid}-email`}
+                  ref={refs.email as RefObject<HTMLInputElement>}
+                  type="email"
+                  value={email}
+                  autoComplete="off"
+                  onChange={(e) => setEmail(e.target.value)}
+                  {...a11y('email', true)}
+                />
                 {errorOf('email')}
               </div>
             </div>
 
-            <div className="ag-field">
-              {user.loginLinked ? label('password', t('params.users.field.password')) : <span className="ag-label">{t('params.users.field.password')}</span>}
-              {user.loginLinked ? (
-                <>
-                  <div className="ag-password">
-                    <input
-                      id={`${uid}-password`}
-                      ref={refs.password as RefObject<HTMLInputElement>}
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      autoComplete="new-password"
-                      placeholder={t('agx.account.passwordPlaceholder')}
-                      onChange={(e) => setPassword(e.target.value)}
-                      {...a11y('password')}
-                    />
-                    <button
-                      type="button"
-                      className="ag-eye"
-                      aria-pressed={showPassword}
-                      aria-label={showPassword ? t('agx.account.hidePassword') : t('agx.account.showPassword')}
-                      title={showPassword ? t('agx.account.hidePassword') : t('agx.account.showPassword')}
-                      onClick={() => setShowPassword((v) => !v)}
-                    >
-                      {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-                    </button>
-                  </div>
-                  <span className="ag-hint">{t('agx.account.passwordHint')}</span>
-                  {errorOf('password')}
-                </>
-              ) : (
-                // Aucun compte de connexion relié (mode développement, compte créé hors Keycloak) : rien à modifier ici.
-                <span className="ag-hint ag-hint-box">{t('agx.account.passwordUnavailable')}</span>
-              )}
-            </div>
+            {/* Sans compte de connexion relié, aucun mot de passe à modifier : le champ n'est pas affiché. */}
+            {user.loginLinked ? (
+              <div className="ag-field">
+                {label('password', t('params.users.field.password'))}
+                <div className="ag-password">
+                  <input
+                    id={`${uid}-password`}
+                    ref={refs.password as RefObject<HTMLInputElement>}
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    autoComplete="new-password"
+                    placeholder={t('agx.account.passwordPlaceholder')}
+                    onChange={(e) => setPassword(e.target.value)}
+                    {...a11y('password')}
+                  />
+                  <button
+                    type="button"
+                    className="ag-eye"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? t('agx.account.hidePassword') : t('agx.account.showPassword')}
+                    title={showPassword ? t('agx.account.hidePassword') : t('agx.account.showPassword')}
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                  </button>
+                </div>
+                <span className="ag-hint">{t('agx.account.passwordHint')}</span>
+                {errorOf('password')}
+              </div>
+            ) : null}
 
             <div className="ag-form-row">
               <div className="ag-field">
@@ -447,7 +409,6 @@ export function UserDetailModal({
                 </div>
               ) : null}
             </div>
-            {!roleEditable ? <span className="ag-hint">{t(place ? 'params.users.detail.role.selfLocked' : 'params.users.detail.role.managerLocked')}</span> : null}
 
             {agencyEditable && effectiveCompany ? (
               <div className="ag-field" ref={refs.agency as RefObject<HTMLDivElement>}>
@@ -467,19 +428,28 @@ export function UserDetailModal({
                   onChange={(v) => setAgency(v === NO_AGENCY_OPTION ? '' : v)}
                   options={[
                     // Retour client 24/11 : un compte AGENCE reste toujours rattaché à une agence.
-                    ...(agencyRequired ? [] : [{ id: NO_AGENCY_OPTION, label: t('params.users.field.agency.none') }]),
+                    ...(agencyRequired
+                      ? []
+                      : [
+                          {
+                            id: NO_AGENCY_OPTION,
+                            label: t('params.users.field.agency.none'),
+                          },
+                        ]),
                     ...(agency && !(agencies.data ?? []).some((a) => a.code === agency) ? [{ id: agency, label: agency }] : []),
                     ...(agencies.data ?? [])
                       // Avis expert 01/12 : mutation par le compte « Compagnie » vers une agence ou une succursale, jamais la DG
                       // (l'agence actuelle reste proposée).
                       .filter((a) => !headTransfer || a.type !== 'DG' || a.code === user.agencyCode)
-                      .map((a) => ({ id: a.code, label: agencyOptionLabel(a), searchText: [a.code, a.name, a.wilayaCode ?? ''].join(' ') })),
+                      .map((a) => ({
+                        id: a.code,
+                        label: agencyOptionLabel(a),
+                        searchText: [a.code, a.name, a.wilayaCode ?? ''].join(' '),
+                      })),
                   ]}
                 />
                 {errorOf('agency')}
-                {headTransfer ? (
-                  <span className="ag-hint">{agencyLocked ? t('params.users.detail.agency.selfLocked') : t('params.users.detail.agency.transferHint')}</span>
-                ) : null}
+                {headTransfer && agencyLocked ? <span className="ag-hint">{t('params.users.detail.agency.selfLocked')}</span> : null}
               </div>
             ) : companyAccount ? (
               <div className="pa-ud-field">
@@ -509,42 +479,6 @@ export function UserDetailModal({
               </div>
             ) : null}
 
-            {/* Retour client 01/12 : coordonnées de l'agence d'un compte « Agence » — celles de la fiche de l'agence. */}
-            {agencyRequired && agencyCode ? (
-              <fieldset className="pa-ud-agency">
-                <legend className="ag-label">{t('params.users.detail.agencyFields').replace('{code}', agencyCode)}</legend>
-                {agencyRecord ? (
-                  <>
-                    <div className="ag-form-row">
-                      <div className="ag-field">
-                        {label('wilaya', t('params.users.detail.wilaya'))}
-                        <select id={`${uid}-wilaya`} className="pa-ud-select" value={wilayaValue} disabled={wilayas.isLoading} onChange={(e) => setAgencyField('wilayaCode', e.target.value)}>
-                          {wilayaValue ? null : <option value="">{t('common.choose')}</option>}
-                          {wilayaValue && !(wilayas.data ?? []).some((w) => w.code === wilayaValue) ? <option value={wilayaValue}>{wilayaValue}</option> : null}
-                          {(wilayas.data ?? []).map((w) => (
-                            <option key={w.code} value={w.code}>
-                              {`${w.code} · ${w.name}`}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="ag-field">
-                        {label('phone', t('params.users.detail.phone'))}
-                        <input id={`${uid}-phone`} type="tel" value={phoneValue} maxLength={32} autoComplete="off" onChange={(e) => setAgencyField('phone', e.target.value)} />
-                      </div>
-                    </div>
-                    <div className="ag-field">
-                      {label('address', t('params.users.detail.address'))}
-                      <input id={`${uid}-address`} value={addressValue} maxLength={500} autoComplete="off" onChange={(e) => setAgencyField('address', e.target.value)} />
-                    </div>
-                    <span className="ag-hint">{t('params.users.detail.agencyFields.hint')}</span>
-                  </>
-                ) : (
-                  <span className="ag-hint">{agencies.isLoading ? t('common.loading') : t('params.users.detail.agencyFields.unavailable')}</span>
-                )}
-              </fieldset>
-            ) : null}
-
             {/* Q3b, avis expert 30/11 : compagnie représentée d'un membre de la Commission (déport) ; profils prédéfinis,
                 client 30/11 : « Compagnie d'origine (déport) », UAR par défaut, réglée par l'administration de la place. */}
             {commissionAccount ? (
@@ -571,14 +505,6 @@ export function UserDetailModal({
               </div>
             ) : null}
           </div>
-
-          {/* Q3, avis expert 30/11 : rôles prédéfinis — ce que permet le rôle, en lecture seule. */}
-          {description ? (
-            <section className="pa-ud-can" aria-labelledby={`${uid}-can`}>
-              <h3 id={`${uid}-can`}>{t('params.users.detail.can')}</h3>
-              <p>{description}</p>
-            </section>
-          ) : null}
         </div>
       </form>
     </Modal>

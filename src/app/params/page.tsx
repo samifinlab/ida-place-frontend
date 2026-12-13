@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, EyeOff, Lock, LockOpen, Plus, Settings, Table2 } from 'lucide-react';
+import { Lock, LockOpen, Plus, Settings, Table2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { TruncationNote } from '@/components/ui/TruncationNote';
@@ -9,7 +9,6 @@ import { FolioHeader } from '@/components/FolioHeader';
 import { homePath } from '@/components/shell/nav-items';
 import { CoChip } from '@/components/ui/CoChip';
 import { Kpi, KpiRow } from '@/components/ui/Kpi';
-import { LabeledCombobox, LabeledSelect } from '@/components/referential/fields';
 import { Modal } from '@/components/ui/Modal';
 import { Table, Column } from '@/components/ui/Table';
 import { Tabs } from '@/components/ui/Tabs';
@@ -17,21 +16,16 @@ import { Tag } from '@/components/ui/Tag';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/i18n/provider';
 import { fetchAllPages } from '@/lib/paginate';
-import { apiGet, apiPath, apiPost, apiPut } from '@/lib/api-client';
+import { apiGet, apiPath, apiPut } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { AGENCY_ROLE, isCompanyRole } from '@/lib/auth/roles';
-import { agencyOptionLabel, useCompanyAgencies } from '@/lib/company-agencies';
-import { companyDisplayLabel } from '@/lib/company-label';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { describeApiError } from '@/lib/error-message';
-import { PASSWORD_MIN_LENGTH, USER_EMAIL, isValidLogin, suggestLogin } from '@/lib/account-form';
-import { CompanyListItem, Paginated, PlaceUser } from '@/lib/types';
+import { Paginated, PlaceUser } from '@/lib/types';
 import { CostsTab } from './CostsTab';
 import { roleLabel } from './privileges';
-import { OrgCell, UserDetailChange, UserDetailModal } from './UserDetailModal';
-
-/** SEC-44 : `companyId` d'un utilisateur est un CODE compagnie (même espace que `Claim.company`), pas un identifiant. */
-const USER_COMPANY_CODE = /^[A-Z0-9][A-Z0-9_-]{1,15}$/;
+import { CreateUserDialog } from './CreateUserDialog';
+import { UserDetailChange, UserDetailModal } from './UserDetailModal';
 
 const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
 
@@ -133,13 +127,20 @@ type UserScope = 'TOUS' | 'PLACE' | 'COMPAGNIE';
  * Q3 : rôles prédéfinis — profils créables et privilèges fixes de chaque rôle lus sur `GET /admin/users/profiles`
  * (sans TRESORIER) ; aucune dérogation de privilège.
  */
-type UserProfilesResponse = { roles: string[]; privileges: string[]; matrix: Record<string, string[]>; grantable: string[]; derogations: boolean; manage?: boolean };
+type UserProfilesResponse = {
+  roles: string[];
+  privileges: string[];
+  matrix: Record<string, string[]>;
+  grantable: string[];
+  derogations: boolean;
+  manage?: boolean;
+};
 
 function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; readOnly?: boolean }) {
   const { t } = useI18n();
   const { me } = useAuth();
   // SEC-38 : un rôle compagnie ne peut proposer que SA compagnie.
-  const lockedCompany = isCompanyRole(me?.role) ? me?.company ?? '' : undefined;
+  const lockedCompany = isCompanyRole(me?.role) ? (me?.company ?? '') : undefined;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -147,45 +148,15 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
   const [scope, setScope] = useState<UserScope>('TOUS');
   const [selected, setSelected] = useState<PlaceUser | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [showEmail, setShowEmail] = useState(false);
-  // Retours 22/11 : identifiant de connexion (nom d'utilisateur ou e-mail) et mot de passe provisoire.
-  // Incident 24/11 : l'e-mail est obligatoire (exigé par le profil Keycloak — sinon écran « Update Account
-  // Information » à la première connexion) ; le nom d'utilisateur devient facultatif.
-  // Retour client 24/11 (convention IDA : confrontation par les agences) : un gestionnaire de comptes de
-  // compagnie ne crée que des comptes `AGENCE` (403/400 sinon côté API) — le rôle est imposé.
-  // Profils prédéfinis, client 30/11 (« Commission UAR ») : les membres appartiennent à l'UAR — plus de compagnie
-  // représentée à la création ; la compagnie d'origine (déport) se règle, si besoin, dans la fiche du compte.
-  const emptyForm = { name: '', email: '', login: '', password: '', role: manager ? AGENCY_ROLE : '', companyId: '', agencyCode: '' };
-  const [form, setForm] = useState(emptyForm);
-
-  // Rôle compagnie : code compagnie obligatoire (400 sinon) ; rôle place : aucune compagnie rattachée.
-  const formCompanyRole = isCompanyRole(form.role);
-  const formCompany = lockedCompany ?? form.companyId;
-  // Retour client 24/11 : un compte AGENCE est toujours rattaché à une agence (agence obligatoire).
-  const agencyRequired = form.role === AGENCY_ROLE;
-  const createValid =
-    !!form.name.trim() &&
-    USER_EMAIL.test(form.email.trim()) &&
-    form.password.length >= PASSWORD_MIN_LENGTH &&
-    // Retour client 30/11 : nom d'utilisateur obligatoire.
-    !!form.login.trim() &&
-    isValidLogin(form.login) &&
-    !!form.role &&
-    (formCompanyRole ? USER_COMPANY_CODE.test(formCompany) : true) &&
-    (agencyRequired ? !!form.agencyCode : true);
-
-  // Retour client 2026-11-16 : un compte de compagnie peut être rattaché à une agence (compte « Agence »).
-  const formAgencies = useCompanyAgencies(formCompanyRole ? formCompany : undefined, createOpen);
-
-  const companiesQuery = useQuery({
-    queryKey: ['referential', 'companies', 'user-picker'],
-    queryFn: () => apiGet<Paginated<CompanyListItem>>('/referential/companies', { page: 1, pageSize: 100 }),
-    enabled: createOpen && formCompanyRole && lockedCompany === undefined,
-  });
 
   const usersQuery = useQuery({
     queryKey: ['admin', 'users', scope, page],
-    queryFn: () => apiGet<Paginated<PlaceUser>>('/admin/users', { page, pageSize: PAGE_SIZE, ...(scope === 'TOUS' ? {} : { scope }) }),
+    queryFn: () =>
+      apiGet<Paginated<PlaceUser>>('/admin/users', {
+        page,
+        pageSize: PAGE_SIZE,
+        ...(scope === 'TOUS' ? {} : { scope }),
+      }),
   });
 
   // KPIs (4 tuiles, capture de référence) : pas d'agrégat dédié côté API —
@@ -230,52 +201,22 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
     };
   }, [usersAllQuery.data, usersQuery.data, profiles]);
 
-  const createMutation = useMutation({
-    mutationFn: (body: Partial<PlaceUser> & { login?: string; password?: string }) => apiPost<PlaceUser>('/admin/users', body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
-      toast(t('params.users.toast.created'), 'ok');
-      setCreateOpen(false);
-      setForm(emptyForm);
-    },
-    // 400 ROLE_FUSIONNE / ROLE_NON_PROPOSE, 400 (compagnie manquante ou invalide) : message traduit / du backend.
-    onError: (err: unknown) => toast(describeApiError(err, t, t('params.users.toast.error')), 'ko'),
-  });
-
   // Confirmation avant de suspendre un compte (depuis la ligne ou depuis la fenêtre de détail).
   const [confirm, setConfirm] = useState<{ kind: 'suspend'; user: PlaceUser } | { kind: 'save'; change: UserDetailChange } | null>(null);
 
-  /**
-   * Retour client 01/12 : la fenêtre envoie les champs modifiés du compte (`PUT /admin/users/:id`), puis, s'il y en
-   * a, les coordonnées de l'agence d'un compte « Agence » par le chemin habituel des agences
-   * (`PUT /referential/agencies/:id`, mêmes droits : la place, ou le correspondant pour ses agences).
-   */
+  /** La fenêtre envoie les champs modifiés du compte (`PUT /admin/users/:id`) ; les coordonnées d'une agence se modifient depuis sa fiche. */
   const updateMutation = useMutation({
     mutationFn: async (change: UserDetailChange) => {
       const id = selected!.id;
       // Avis expert 01/12 : mutation d'un compte « Agence » vers une autre agence (ses sessions sont fermées par le serveur).
       const transferredTo = change.body.agencyCode && selected?.agencyCode && change.body.agencyCode !== selected.agencyCode ? change.body.agencyCode : undefined;
       if (Object.keys(change.body).length > 0) await apiPut<PlaceUser>(apiPath`/admin/users/${id}`, change.body);
-      if (change.agency) {
-        try {
-          await apiPut(apiPath`/referential/agencies/${change.agency.id}`, change.agency.body);
-        } catch (err) {
-          // Le compte est déjà enregistré : l'échec de l'agence est signalé à part.
-          return { agencyCode: change.agency.code, agencyError: err, transferredTo };
-        }
-      }
-      return { agencyCode: change.agency?.code, agencyError: undefined as unknown, transferredTo };
+      return { transferredTo };
     },
-    onSuccess: ({ agencyCode, agencyError, transferredTo }) => {
-      if (transferredTo) toast(t('params.users.detail.transferred').replace('{code}', transferredTo), 'ok');
+    onSuccess: ({ transferredTo }) => {
       setSelected(null);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
-      if (agencyCode) {
-        void queryClient.invalidateQueries({ queryKey: ['referential', 'agencies'] });
-        void queryClient.invalidateQueries({ queryKey: ['stats', 'agencies'] });
-      }
-      if (agencyError) toast(describeApiError(agencyError, t, t('params.users.detail.agencySaveError')), 'ko');
-      else if (!transferredTo) toast(agencyCode ? t('params.users.detail.savedWithAgency').replace('{code}', agencyCode) : t('params.users.detail.saved'), 'ok');
+      toast(transferredTo ? t('params.users.detail.transferred').replace('{code}', transferredTo) : t('params.users.detail.saved'), 'ok');
     },
     onError: (err: unknown) => toast(describeApiError(err, t, t('params.users.detail.saveError')), 'ko'),
   });
@@ -285,7 +226,10 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
   // d'ouvrir la modale) — même mutation PUT que la fiche détail, mais
   // déclenchée avec l'utilisateur de la ligne plutôt que `selected`.
   const toggleActiveMutation = useMutation({
-    mutationFn: (user: PlaceUser) => apiPut<PlaceUser>(apiPath`/admin/users/${user.id}`, { active: !user.active }),
+    mutationFn: (user: PlaceUser) =>
+      apiPut<PlaceUser>(apiPath`/admin/users/${user.id}`, {
+        active: !user.active,
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
       toast(t('params.users.toast.toggled'), 'ok');
@@ -315,65 +259,97 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
   }
 
   const columns: Column<PlaceUser>[] = [
-    { key: 'name', header: t('params.users.col.name'), render: (r) => <span className="pa-strong">{r.name}</span> },
-    ...(showEmail ? [{ key: 'email', header: t('params.users.col.email'), render: (r: PlaceUser) => <span className="mono">{r.email ?? r.username ?? ''}</span> }] : []),
-    // Retour client 30/11 : colonne « Agence » (nom de l'agence), code agence dans sa propre colonne ; la compagnie
-    // n'est affichée qu'à la place (une compagnie ou une agence ne voit que les siens).
-    { key: 'org', header: t('params.users.col.org'), render: (r) => <OrgCell user={r} /> },
-    { key: 'agencyCode', header: t('params.users.col.agencyCode'), render: (r) => (r.agencyCode ? <span className="mono">{r.agencyCode}</span> : null) },
-    { key: 'role', header: t('params.users.col.role'), render: (r) => <span className="pa-role">{roleLabel(t, r.role)}</span> },
-    ...(manager ? [] : [{ key: 'company', header: t('params.users.col.company'), render: (r: PlaceUser) => (r.companyId ? <CoChip code={r.companyId} /> : null) }]),
+    // Typographie des tableaux de la « Synthèse mensuelle » : nom en 14/600, identifiant et code en mono 12, texte secondaire en ink-2.
+    {
+      key: 'name',
+      header: t('params.users.col.name'),
+      render: (r) => <span className="pa-user-name">{r.name}</span>,
+    },
+    {
+      key: 'email',
+      header: t('params.users.col.email'),
+      render: (r) => <span className="mono pa-muted">{r.email ?? r.username ?? ''}</span>,
+    },
+    // La compagnie n'est affichée qu'à la place (une compagnie ou une agence ne voit que les siens).
+    // Code du rattachement : l'agence d'un compte « Agence », sinon la compagnie (compte du siège) ; rien pour la place.
+    {
+      key: 'code',
+      header: t('params.users.col.code'),
+      render: (r) => {
+        const code = r.agencyCode ?? r.companyId;
+        return code ? <span className="mono pa-code">{code}</span> : null;
+      },
+    },
+    {
+      key: 'role',
+      header: t('params.users.col.role'),
+      render: (r) => <span className="pa-role">{roleLabel(t, r.role)}</span>,
+    },
+    ...(manager
+      ? []
+      : [
+          {
+            key: 'company',
+            header: t('params.users.col.company'),
+            render: (r: PlaceUser) => (r.companyId ? <CoChip code={r.companyId} /> : null),
+          },
+        ]),
     {
       key: 'status',
       header: t('params.users.col.status'),
       render: (r) => <Tag tone={statusTone(r.active)}>{r.active ? t('params.users.status.active') : t('params.users.status.suspended')}</Tag>,
     },
-    ...(!canEditAccounts ? [] : [{
-      key: 'actions',
-      header: '',
-      render: (r: PlaceUser) => !editableRow(r) ? (
-        <span className="pa-hint">{t('params.users.manager.peerLocked')}</span>
-      ) : (
-        <div className="pa-row-actions">
-          {canEditDetail ? (
-            // Retour client 01/12 : le correspondant ne modifie pas son propre compte ici (bouton grisé, colonnes alignées).
-            <button
-              type="button"
-              className="pa-act"
-              disabled={manager && !!r.self}
-              title={manager && r.self ? t('params.users.action.edit.selfLocked') : undefined}
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelected(r);
-              }}
-            >
-              <Settings size={14} aria-hidden="true" />
-              {t('params.users.action.edit')}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={r.active ? 'pa-act ko' : 'pa-act ok'}
-            // Incident 2026-11-23 : on ne suspend pas son propre compte (le serveur refuse, 409 COMPTE_PERSONNEL).
-            disabled={toggleActiveMutation.isPending || (r.self && r.active)}
-            title={r.self && r.active ? t('params.users.self.locked') : undefined}
-            onClick={(e) => {
-              e.stopPropagation();
-              // Retours « Paramétrage » 23/11 : confirmation avant de suspendre (réactiver se fait directement).
-              if (r.active) setConfirm({ kind: 'suspend', user: r });
-              else toggleActiveMutation.mutate(r);
-            }}
-          >
-            {r.active ? <Lock size={14} aria-hidden="true" /> : <LockOpen size={14} aria-hidden="true" />}
-            {r.active ? t('params.users.action.suspend') : t('params.users.action.activate')}
-          </button>
-        </div>
-      ),
-    }]),
+    ...(!canEditAccounts
+      ? []
+      : [
+          {
+            key: 'actions',
+            header: '',
+            render: (r: PlaceUser) =>
+              !editableRow(r) ? (
+                <span className="pa-hint">{t('params.users.manager.peerLocked')}</span>
+              ) : (
+                <div className="pa-row-actions">
+                  {canEditDetail ? (
+                    // Retour client 01/12 : le correspondant ne modifie pas son propre compte ici (bouton grisé, colonnes alignées).
+                    <button
+                      type="button"
+                      className="pa-act"
+                      disabled={manager && !!r.self}
+                      title={manager && r.self ? t('params.users.action.edit.selfLocked') : undefined}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelected(r);
+                      }}
+                    >
+                      <Settings size={14} aria-hidden="true" />
+                      {t('params.users.action.edit')}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={r.active ? 'pa-act ko' : 'pa-act ok'}
+                    // Incident 2026-11-23 : on ne suspend pas son propre compte (le serveur refuse, 409 COMPTE_PERSONNEL).
+                    disabled={toggleActiveMutation.isPending || (r.self && r.active)}
+                    title={r.self && r.active ? t('params.users.self.locked') : undefined}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // Retours « Paramétrage » 23/11 : confirmation avant de suspendre (réactiver se fait directement).
+                      if (r.active) setConfirm({ kind: 'suspend', user: r });
+                      else toggleActiveMutation.mutate(r);
+                    }}
+                  >
+                    {r.active ? <Lock size={14} aria-hidden="true" /> : <LockOpen size={14} aria-hidden="true" />}
+                    {r.active ? t('params.users.action.suspend') : t('params.users.action.activate')}
+                  </button>
+                </div>
+              ),
+          },
+        ]),
   ];
 
   return (
-    <div className={showEmail ? 'pa-users pa-users--email' : 'pa-users'}>
+    <div className="pa-users">
       <KpiRow>
         <Kpi value={kpis.total} label={t('params.users.kpi.total')} />
         <Kpi value={kpis.active} label={t('params.users.kpi.active')} />
@@ -403,33 +379,35 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
                 </button>
               </>
             )}
-            <button
-              type="button"
-              className="pa-eye"
-              aria-pressed={showEmail}
-              aria-label={showEmail ? t('params.users.hideEmail') : t('params.users.showEmail')}
-              title={showEmail ? t('params.users.hideEmail') : t('params.users.showEmail')}
-              onClick={() => setShowEmail((v) => !v)}
-            >
-              {showEmail ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
-            </button>
           </div>
         </div>
         {manager ? null : (
-        <div className="pa-scope">
-          <Tabs
-            items={[
-              { key: 'TOUS', label: t('params.users.scope.all'), count: kpis.total },
-              { key: 'PLACE', label: t('params.users.scope.place'), count: kpis.place },
-              { key: 'COMPAGNIE', label: t('params.users.scope.companies'), count: kpis.companies },
-            ]}
-            activeKey={scope}
-            onChange={(k) => {
-              setScope(k as UserScope);
-              setPage(1);
-            }}
-          />
-        </div>
+          <div className="pa-scope">
+            <Tabs
+              items={[
+                {
+                  key: 'TOUS',
+                  label: t('params.users.scope.all'),
+                  count: kpis.total,
+                },
+                {
+                  key: 'PLACE',
+                  label: t('params.users.scope.place'),
+                  count: kpis.place,
+                },
+                {
+                  key: 'COMPAGNIE',
+                  label: t('params.users.scope.companies'),
+                  count: kpis.companies,
+                },
+              ]}
+              activeKey={scope}
+              onChange={(k) => {
+                setScope(k as UserScope);
+                setPage(1);
+              }}
+            />
+          </div>
         )}
         <div className="sheet-body flush">
           {usersQuery.isLoading ? (
@@ -442,7 +420,16 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
               </button>
             </div>
           ) : (
-            <Table columns={columns} rows={pageRows} page={page} total={usersQuery.data?.total ?? 0} pageSize={PAGE_SIZE} onPageChange={setPage} onRowClick={canOpenDetail ? setSelected : undefined} getRowKey={(r) => r.id} />
+            <Table
+              columns={columns}
+              rows={pageRows}
+              page={page}
+              total={usersQuery.data?.total ?? 0}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+              onRowClick={canOpenDetail ? setSelected : undefined}
+              getRowKey={(r) => r.id}
+            />
           )}
         </div>
 
@@ -484,118 +471,11 @@ function UsersTab({ manager = false, readOnly = false }: { manager?: boolean; re
             </>
           }
         >
-          {confirm ? <p>{t('params.users.confirm.suspend').replace('{name}', confirm.kind === 'suspend' ? confirm.user.name : selected?.name ?? '')}</p> : null}
+          {confirm ? <p>{t('params.users.confirm.suspend').replace('{name}', confirm.kind === 'suspend' ? confirm.user.name : (selected?.name ?? ''))}</p> : null}
         </Modal>
 
-        <Modal
-          open={createOpen}
-          title={t('params.users.create.title')}
-          onClose={() => setCreateOpen(false)}
-          footer={
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={createMutation.isPending || !createValid}
-              onClick={() =>
-                createMutation.mutate({
-                  name: form.name.trim(),
-                  email: form.email.trim(),
-                  ...(form.login.trim() ? { login: form.login.trim() } : {}),
-                  password: form.password,
-                  role: form.role,
-                  companyId: lockedCompany ?? (formCompanyRole ? form.companyId : undefined),
-                  ...(formCompanyRole && form.agencyCode ? { agencyCode: form.agencyCode } : {}),
-                })
-              }
-            >
-              {t('params.users.field.submit')}
-            </button>
-          }
-        >
-          <div className="pa-form">
-            <LabeledInput label={t('params.users.field.name')} value={form.name} onChange={(v) => setForm((f) => ({ ...f, name: v }))} />
-            <LabeledInput label={t('params.users.field.email')} value={form.email} onChange={(v) => setForm((f) => ({ ...f, email: v }))} type="email" />
-            <LabeledInput label={t('params.users.field.login')} value={form.login} onChange={(v) => setForm((f) => ({ ...f, login: v }))} />
-            {/* Retour client 30/11 : règle du nom d'utilisateur annoncée et contrôlée avant l'envoi (le serveur refusait « terga dounia »). */}
-            {isValidLogin(form.login) ? (
-              <p className="pa-hint">{t('params.users.field.login.hint')}</p>
-            ) : (
-              <p className="pa-hint pa-hint-error" role="alert">
-                {t('params.users.field.login.invalid')}{' '}
-                {suggestLogin(form.login) ? (
-                  <button type="button" className="btn-link" onClick={() => setForm((f) => ({ ...f, login: suggestLogin(f.login) }))}>
-                    {t('params.users.field.login.suggest').replace('{login}', suggestLogin(form.login))}
-                  </button>
-                ) : null}
-              </p>
-            )}
-            <LabeledInput label={t('params.users.field.password')} value={form.password} onChange={(v) => setForm((f) => ({ ...f, password: v }))} type="password" />
-            <p className="pa-hint">{t('params.users.field.password.hint')}</p>
-            <label className="pa-field">
-              {t('params.users.field.role')}
-              <select value={form.role} disabled={manager && roles.length <= 1} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value, agencyCode: '' }))}>
-                {manager ? null : <option value="">{t('common.choose')}</option>}
-                {roles.map((r) => (
-                  <option key={r} value={r}>
-                    {roleLabel(t, r)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {lockedCompany !== undefined ? (
-              <LabeledInput label={t('params.users.field.companyRequired')} value={lockedCompany} disabled onChange={() => undefined} />
-            ) : formCompanyRole ? (
-              <LabeledSelect
-                label={t('params.users.field.companyRequired')}
-                value={form.companyId}
-                required
-                disabled={companiesQuery.isLoading}
-                onChange={(v) => setForm((f) => ({ ...f, companyId: v, agencyCode: '' }))}
-                options={[{ value: '', label: t('common.choose') }, ...(companiesQuery.data?.items ?? []).map((c) => ({ value: c.code, label: companyDisplayLabel(c.code, c.name) }))]}
-              />
-            ) : form.role ? (
-              <p className="pa-hint">{t('params.users.field.placeNoCompany')}</p>
-            ) : null}
-            {formCompanyRole && formCompany ? (
-              <>
-                {/* Retour client 26/11 : agence cherchable (nom, code, wilaya) — une compagnie peut en compter des centaines. */}
-                <LabeledCombobox
-                  id="pa-user-agency"
-                  label={agencyRequired ? t('params.users.field.agencyRequired') : t('params.users.field.agency')}
-                  value={form.agencyCode}
-                  required={agencyRequired}
-                  disabled={formAgencies.isLoading}
-                  loading={formAgencies.isLoading}
-                  loadingLabel={t('common.loading')}
-                  onChange={(v) => setForm((f) => ({ ...f, agencyCode: v }))}
-                  // Compte AGENCE : pas de compte « Compagnie » possible — une agence doit être choisie.
-                  noneLabel={agencyRequired ? undefined : t('params.users.field.agency.none')}
-                  placeholder={t('params.users.field.agency.search')}
-                  emptyLabel={t('params.users.field.agency.searchEmpty')}
-                  options={(formAgencies.data ?? []).map((a) => ({
-                    id: a.code,
-                    label: agencyOptionLabel(a),
-                    searchText: [a.code, a.name, a.wilayaCode ?? ''].join(' '),
-                  }))}
-                />
-                {agencyRequired && formAgencies.isSuccess && formAgencies.data.length === 0 ? (
-                  <p className="pa-hint" role="status">{t('params.users.field.agency.noAgencies')}</p>
-                ) : null}
-                <p className="pa-hint">{agencyRequired ? t('params.users.field.agency.agenceHint') : t('params.users.field.agency.hint')}</p>
-              </>
-            ) : null}
-          </div>
-        </Modal>
+        <CreateUserDialog open={createOpen} roles={roles} manager={manager} lockedCompany={lockedCompany} onClose={() => setCreateOpen(false)} />
       </div>
     </div>
-  );
-}
-
-function LabeledInput({ label, value, onChange, type = 'text', disabled = false }: { label: string; value: string; onChange: (v: string) => void; type?: string; disabled?: boolean }) {
-  return (
-    <label className="pa-field">
-      {label}
-      <input type={type} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
-    </label>
   );
 }

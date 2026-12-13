@@ -30,26 +30,6 @@
   font-size: 12px;
 }
 
-/* Bouton « voir » rond (maquette : œil à droite d'Export). */
-.pa-eye {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid var(--rule-strong);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-.pa-eye:hover,
-.pa-eye[aria-pressed='true'] {
-  background: var(--k-soft-2);
-  color: var(--ink);
-}
-
 .pa .sheet-head {
   padding: 16px 20px 10px;
 }
@@ -109,26 +89,39 @@
   font-size: 26px;
 }
 
+/* Tableau « Utilisateurs & accès » : mêmes espacements et typographie que les tableaux de la « Synthèse mensuelle ». */
+.pa-users .t thead th {
+  padding: 10px 14px;
+}
+
 .pa-users .t tbody td {
-  padding-top: 11px;
-  padding-bottom: 11px;
+  padding: 12px 14px;
 }
 
-/* Largeurs de colonnes de la maquette (sans la colonne e-mail optionnelle). */
-.pa-users:not(.pa-users--email) .t th:nth-child(1) {
-  width: 15%;
+.pa-users .t thead th:first-child,
+.pa-users .t tbody td:first-child {
+  padding-inline-start: 20px;
 }
 
-.pa-users:not(.pa-users--email) .t th:nth-child(2) {
-  width: 28%;
+.pa-users .t thead th:last-child,
+.pa-users .t tbody td:last-child {
+  padding-inline-end: 20px;
 }
 
-.pa-users:not(.pa-users--email) .t th:nth-child(3) {
-  width: 17%;
+.pa-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
 }
 
-.pa-users:not(.pa-users--email) .t th:nth-child(4) {
-  width: 9.5%;
+.pa-muted {
+  color: var(--ink-2);
+}
+
+.pa-code {
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .pa-users .t tbody td:last-child {
@@ -531,11 +524,6 @@
   background: color-mix(in srgb, var(--ok) 18%, var(--paper));
 }
 
-:root[data-theme='dark'] .pa-eye:hover,
-:root[data-theme='dark'] .pa-eye[aria-pressed='true'] {
-  background: var(--paper-2);
-}
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .pa .kpi {
     background: var(--sheet);
@@ -562,11 +550,6 @@
 
   :root:not([data-theme='light']) .pa-act.ok {
     background: color-mix(in srgb, var(--ok) 18%, var(--paper));
-  }
-
-  :root:not([data-theme='light']) .pa-eye:hover,
-  :root:not([data-theme='light']) .pa-eye[aria-pressed='true'] {
-    background: var(--paper-2);
   }
 }
 
