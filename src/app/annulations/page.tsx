@@ -119,10 +119,6 @@ function AnnulationsContent() {
     <div className="cm-screen">
       <FolioHeader title={t('cancellations.title')} />
 
-      <p className="note warn" role="note" style={{ marginBottom: 'var(--s-3)' }}>
-        <span>{t('cancellations.intro')}</span>
-      </p>
-
       <Tabs
         items={[{ key: '', label: t('cancellations.filter.all') }, ...CANCELLATION_REQUEST_STATUSES.map((s) => ({ key: s, label: t(`cancellations.status.${s}` as TranslationKey) }))]}
         activeKey={status}

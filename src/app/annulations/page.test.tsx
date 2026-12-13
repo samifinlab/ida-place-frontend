@@ -104,7 +104,8 @@ describe('Annulations — historique (retours 22/11)', () => {
     expect(within(row).getByText('Opérateur A')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nouvelle proposition' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Proposer une annulation' })).not.toBeInTheDocument();
-    expect(screen.getByText(/utilisez le bouton « Annuler » de la liste des dossiers/)).toBeInTheDocument();
+    // Plus de note d'explication en tête d'écran (retour client 10/12).
+    expect(screen.queryByText(/utilisez le bouton « Annuler » de la liste des dossiers/)).not.toBeInTheDocument();
   });
 });
 

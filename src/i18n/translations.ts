@@ -2178,7 +2178,6 @@ const fr = {
 
   'cancellations.title': 'Annulations',
   'cancellations.forbidden': 'Cet écran est réservé aux rôles de place disposant du privilège « Proposer une annulation logique » ou « Approuver une annulation logique ».',
-  'cancellations.intro': 'Historique des annulations : élément annulé, personne qui l’a annulé, date et motif. Pour annuler, utilisez le bouton « Annuler » de la liste des dossiers ou du registre des recours. Rien n’est jamais supprimé.',
   'cancellations.new': 'Nouvelle proposition',
   'cancellations.filter.all': 'Toutes',
   'cancellations.status.A_APPROUVER': 'À approuver',
@@ -4743,7 +4742,6 @@ const ar: Record<TranslationKey, string> = {
 
   'cancellations.title': 'الإلغاءات',
   'cancellations.forbidden': 'هذه الشاشة مخصصة لأدوار السوق التي تملك صلاحية «اقتراح إلغاء منطقي» أو «الموافقة على إلغاء منطقي».',
-  'cancellations.intro': 'سجل الإلغاءات: العنصر الملغى، ومن ألغاه، والتاريخ والسبب. للإلغاء، استعملوا زر «إلغاء» في قائمة الملفات أو في سجل الطعون. لا يُحذف أي شيء أبدًا.',
   'cancellations.new': 'اقتراح جديد',
   'cancellations.filter.all': 'الكل',
   'cancellations.status.A_APPROUVER': 'بانتظار الموافقة',
@@ -7302,7 +7300,6 @@ const en: Record<TranslationKey, string> = {
 
   'cancellations.title': 'Cancellations',
   'cancellations.forbidden': 'This screen is reserved for market roles holding the “Propose a logical cancellation” or “Approve a logical cancellation” privilege.',
-  'cancellations.intro': 'Cancellation history: cancelled item, who cancelled it, date and reason. To cancel, use the “Cancel” button in the case list or the recourse register. Nothing is ever deleted.',
   'cancellations.new': 'New proposal',
   'cancellations.filter.all': 'All',
   'cancellations.status.A_APPROUVER': 'To approve',
