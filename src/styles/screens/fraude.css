@@ -174,7 +174,6 @@
 
 .fr-queue .t thead th,
 .fr-journal .t thead th {
-  font-size: 12px;
   padding: 8px 14px;
 }
 
@@ -209,11 +208,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   vertical-align: middle;
-  font-size: 12.5px;
-}
-
-.fr-queue .t td .mono {
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .fr-queue .co-chip {
@@ -464,10 +461,5 @@
 .fr-journal .t tbody td {
   height: 40px;
   padding: 6px 14px;
-  font-size: 12.5px;
-}
-
-.fr-journal .t td .mono {
-  font-size: 12.5px;
 }
 

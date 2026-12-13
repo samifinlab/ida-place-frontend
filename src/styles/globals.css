@@ -1174,17 +1174,136 @@ select.tb-pill option {
   font-size: 13.5px;
 }
 
+/* Modèle commun des tableaux (maquette « Synthèse mensuelle », 10/12) : bandeau d'en-tête teinté, première et
+   dernière colonnes à 20 px du bord, colonne triée en couleur primaire, pied « Total » teinté. */
 .t thead th {
   position: sticky;
   top: 0;
-  background: var(--paper);
+  background: var(--k-soft-2);
   text-align: start;
   font-weight: 500;
   font-size: 12.5px;
   color: var(--ink-3);
   padding: 10px 14px;
+  border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
   white-space: nowrap;
+}
+
+.t thead th:first-child,
+.t tbody td:first-child,
+.t tfoot td:first-child {
+  padding-inline-start: 20px;
+}
+
+.t thead th:last-child,
+.t tbody td:last-child,
+.t tfoot td:last-child {
+  padding-inline-end: 20px;
+}
+
+/* Tableau en haut d'une carte (directement, ou dans un corps « flush ») : le bandeau suit les coins arrondis,
+   sans double bordure ni bande blanche au-dessus. */
+:is(.sheet > .t-wrap:first-child, .sheet > div:first-child > .t-wrap:first-child, .sheet > .sheet-body.flush:first-child > .t-wrap:first-child, .sheet > .sheet-body.flush:first-child > div:first-child > .t-wrap:first-child) .t thead th {
+  border-top: 0;
+  padding-top: 13px;
+}
+
+:is(.sheet > .t-wrap:first-child, .sheet > div:first-child > .t-wrap:first-child, .sheet > .sheet-body.flush:first-child > .t-wrap:first-child, .sheet > .sheet-body.flush:first-child > div:first-child > .t-wrap:first-child) .t thead th:first-child {
+  border-start-start-radius: 17px;
+}
+
+:is(.sheet > .t-wrap:first-child, .sheet > div:first-child > .t-wrap:first-child, .sheet > .sheet-body.flush:first-child > .t-wrap:first-child, .sheet > .sheet-body.flush:first-child > div:first-child > .t-wrap:first-child) .t thead th:last-child {
+  border-start-end-radius: 17px;
+}
+
+.sheet > .sheet-body.flush:first-child:has(> .t-wrap:first-child, > div:first-child > .t-wrap:first-child) {
+  padding-top: 0;
+}
+
+/* Texte des cellules : montants, dates et références en mono 12 px, sur une ligne. */
+.t td .mono,
+.t td.mono {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Date et heure d'une cellule (DateTimeCell, client 10/12) : « 10/11/2026 · 11:00 », heure plus petite et plus claire. */
+.dt-cell {
+  white-space: nowrap;
+}
+
+.dt-sep {
+  color: var(--ink-3);
+}
+
+.dt-time {
+  font-size: 0.9em;
+  color: var(--ink-3);
+}
+
+/* Créancier / débiteur d'un recours (PartyCell, maquette « Synthèse mensuelle ») : logo + nom + « CODE · agence ». */
+.party {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.party-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.party-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.t td .party-sub,
+.party-sub {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.party-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.t tfoot td {
+  padding: 16px 14px;
+  background: var(--k-mint);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Logos de compagnie dans un tableau : même cadre pour toutes (logos larges ou carrés), logo centré sans déformation. */
+.t .co-chip,
+.t .co-chip.co-chip-img {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 64px;
+  min-width: 64px;
+  max-width: 64px;
+  height: 28px;
+  padding: 3px 6px;
+  font-size: 10.5px;
+}
+
+.t .co-chip-img img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
 }
 
 /* Barre de recherche transverse (`SearchField.tsx`, retour client 2026-11-08) — même rendu que
@@ -1237,9 +1356,12 @@ select.tb-pill option {
   cursor: pointer;
 }
 
-.t-sort:hover,
-.t-sort.active {
+.t-sort:hover {
   color: var(--ink);
+}
+
+.t-sort.active {
+  color: var(--k-pri);
 }
 
 .t-sort:focus-visible {
@@ -1281,7 +1403,7 @@ select.tb-pill option {
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  padding: 14px 16px;
+  padding: 14px 20px;
   font-family: var(--f-mono);
   font-size: 12px;
   color: var(--ink-3);

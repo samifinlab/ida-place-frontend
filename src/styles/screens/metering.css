@@ -267,7 +267,7 @@
 .mtr-infra-t {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .mtr-infra-t td {
@@ -296,9 +296,10 @@
 }
 
 .mtr-infra-t tfoot td {
-  background: var(--paper-2);
+  background: var(--k-mint);
   border-bottom: 0;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 14px;
 }
 
 .mtr-sw {
@@ -353,10 +354,6 @@
 .mtr .t th.num,
 .mtr .t td.num {
   text-align: end;
-}
-
-.mtr-inv-t {
-  font-size: 13px;
 }
 
 .mtr-inv-t thead th,
@@ -509,10 +506,6 @@
 
 .mtr-hint.ko {
   color: var(--ko);
-}
-
-.mtr-grid-t {
-  font-size: 13px;
 }
 
 .mtr-grid-t thead th,

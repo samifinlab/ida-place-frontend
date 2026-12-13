@@ -104,12 +104,7 @@
   padding-bottom: 8px;
 }
 
-.mt-queue .t {
-  font-size: 12px;
-}
-
 .mt-queue .t thead th {
-  font-size: 11.5px;
   padding: 8px 8px;
 }
 
@@ -136,20 +131,13 @@
 }
 
 .mt-ref-id {
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--ink);
 }
 
 .mt-ref-at {
   font-size: 11px;
-  color: var(--ink-3);
-}
-
-/* Client 06/12 : colonne « Date de création » (JJ/MM/AAAA HH:MM, heure d'Alger). */
-.mt-created {
-  font-size: 11.5px;
-  white-space: nowrap;
   color: var(--ink-2);
 }
 

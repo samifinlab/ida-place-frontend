@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { apiErrorMessage, LabeledSelect } from '@/components/referential/fields';
-import { CoChip } from '@/components/ui/CoChip';
+import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
 import { MaskedValue } from '@/components/ui/Masked';
 import { ScoreMeter, StatusPill, dossierNumber, stageTone, useRecoursByClaim } from '@/components/matching/matching-shared';
 import { SearchField } from '@/components/ui/SearchField';
@@ -18,6 +18,7 @@ import { TranslationKey } from '@/i18n/translations';
 import { apiGet } from '@/lib/api-client';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { formatDate, formatDateTime } from '@/lib/date-format';
+import { DateTimeCell } from '@/components/ui/DateTimeCell';
 import { dossierStage } from '@/lib/dossier-stage';
 import { MatchCounters, MatchFilter, MatchQueueItem, MatchThresholds } from '@/lib/types';
 import { Paginated } from '@/lib/types';
@@ -137,6 +138,9 @@ export default function MatchingPage() {
     },
   });
 
+  // Noms des agences des parties A et B (à défaut, leur code).
+  const agencyName = useAgencyNames();
+
   const columns: Column<MatchQueueItem>[] = useMemo(
     () => [
       {
@@ -153,23 +157,20 @@ export default function MatchingPage() {
       {
         key: 'createdAt',
         header: t('matching.col.createdAt'),
-        render: (r) => <span className="mono mt-created">{formatStamp(r.at, locale)}</span>,
+        render: (r) => <DateTimeCell value={r.at} />,
       },
+      // Client 10/12 : parties au modèle de la synthèse mensuelle (logo, agence, « CODE · agence »), puis
+      // l'immatriculation et la date de l'accident en petit.
       {
         key: 'partyA',
         header: t('matching.col.partyA'),
         render: (r) => (
-          <span className="mt-party">
-            <span className="mt-party-co">
-              <span className="mt-dot mt-dot--a" aria-hidden="true" />
-              <CoChip code={r.companyA} />
-            </span>
-            {/* Client 06/12 : plus d'étiquette « Agence A : … » dans la liste (logo, immatriculation, date seulement). */}
-            <span className="mt-party-plate">
+          <PartyCell company={r.companyA} agency={r.agencyA} agencyName={agencyName(r.companyA, r.agencyA)}>
+            <>
               <MaskedValue value={r.plateA} mono />
-            </span>
-            {formatPartyDate(r.accidentDateA, locale) ? <span className="mt-party-date mono">{formatPartyDate(r.accidentDateA, locale)}</span> : null}
-          </span>
+              {formatPartyDate(r.accidentDateA, locale) ? <span className="mono">· {formatPartyDate(r.accidentDateA, locale)}</span> : null}
+            </>
+          </PartyCell>
         ),
       },
       {
@@ -177,16 +178,12 @@ export default function MatchingPage() {
         header: t('matching.col.partyB'),
         render: (r) =>
           r.companyB ? (
-            <span className="mt-party">
-              <span className="mt-party-co">
-                <span className="mt-dot mt-dot--b" aria-hidden="true" />
-                <CoChip code={r.companyB} />
-              </span>
-              <span className="mt-party-plate">
+            <PartyCell company={r.companyB} agency={r.agencyB} agencyName={agencyName(r.companyB, r.agencyB)}>
+              <>
                 <MaskedValue value={r.plateB} mono />
-              </span>
-              {formatPartyDate(r.accidentDateB, locale) ? <span className="mt-party-date mono">{formatPartyDate(r.accidentDateB, locale)}</span> : null}
-            </span>
+                {formatPartyDate(r.accidentDateB, locale) ? <span className="mono">· {formatPartyDate(r.accidentDateB, locale)}</span> : null}
+              </>
+            </PartyCell>
           ) : (
             <span className="mt-party-pending">{t('matching.partyB.pending')}</span>
           ),
@@ -208,7 +205,7 @@ export default function MatchingPage() {
         },
       },
     ],
-    [t, locale, thresholds, recoursOf],
+    [t, locale, thresholds, recoursOf, agencyName],
   );
 
   return (

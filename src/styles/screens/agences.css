@@ -115,7 +115,7 @@
 }
 
 .ag-table .ag-code {
-  font-size: 12.5px;
+  font-size: 11px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -124,13 +124,14 @@
   display: block;
   font-weight: 600;
   color: var(--ink);
+  font-size: 13px;
 }
 
 .ag-sub {
   display: block;
   margin-top: 2px;
-  font-size: var(--k-fs-xs);
-  color: var(--ink-3);
+  font-size: 11px;
+  color: var(--ink-2);
 }
 
 .ag-chev-col {
@@ -385,7 +386,7 @@ a.ag-row:focus-visible {
 }
 
 .ag-row-ref {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -394,18 +395,19 @@ a.ag-row:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 13px;
 }
 
 .ag-row-sub {
-  font-size: var(--k-fs-xs);
-  color: var(--ink-3);
+  font-size: 11px;
+  color: var(--ink-2);
 }
 
 .ag-row-amount {
-  font-size: 13px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .ag-row .tag,

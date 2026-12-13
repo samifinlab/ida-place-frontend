@@ -11,14 +11,14 @@ import { CreateDossierDialog } from '@/components/dossier/CreateDossierDialog';
 import { claimStateTone, formatClaimDate, formatDzd } from '@/components/dossier/DossierDetail';
 import { listHref, ListSortKey, listStateQuery, parseListState, saveListState } from '@/components/dossier/list-state';
 import { LabeledSelect } from '@/components/referential/fields';
-import { CoChip } from '@/components/ui/CoChip';
+import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
 import { SearchField } from '@/components/ui/SearchField';
 import { Table, Column, SortOrder } from '@/components/ui/Table';
 import { Tag } from '@/components/ui/Tag';
 import { useI18n } from '@/i18n/provider';
 import { TranslationKey } from '@/i18n/translations';
 import { apiGet } from '@/lib/api-client';
-import { formatDateTime } from '@/lib/date-format';
+import { DateTimeCell } from '@/components/ui/DateTimeCell';
 import { useAuth } from '@/lib/auth-context';
 import { isAgencyScoped, isCompanyRole } from '@/lib/auth/roles';
 import { NO_AGENCY } from '@/lib/agency-links';
@@ -158,27 +158,31 @@ function DossiersList() {
     setPage(p);
   }
 
+  // Noms des agences des colonnes « Agence déclarante » / « Agence adverse » (à défaut, leur code).
+  const agencyName = useAgencyNames();
+
   const columns: Column<ClaimView>[] = [
     { key: 'numEconstat', header: t('dossiers.col.numEconstat'), render: (c) => <span className="mono" style={{ whiteSpace: 'nowrap' }}>{c.numEconstat || ''}</span> },
     // Client 06/12 : « Date de création » juste après le n° de dossier, avec l'heure (JJ/MM/AAAA HH:MM, heure d'Alger),
     // comme la colonne du même nom de « Dossiers IDA ».
-    { key: 'createdAt', header: t('dossiers.col.createdAt'), render: (c) => <span className="mono" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(c.createdAt)}</span>, sortable: true },
+    { key: 'createdAt', header: t('dossiers.col.createdAt'), render: (c) => <DateTimeCell value={c.createdAt} />, sortable: true },
+    // Client 10/12 : « Date accident » juste après « Date de création », même typo (mono) que les autres dates.
+    { key: 'accidentDate', header: t('dossiers.col.accidentDate'), render: (c) => <span className="mono" style={{ whiteSpace: 'nowrap' }}>{formatClaimDate(c.accidentDate, locale)}</span>, sortable: true },
+    // Client 10/12 : « Agence déclarante » et « Agence adverse » au lieu de « Compagnies », au modèle de la synthèse
+    // mensuelle (logo, nom de l'agence, « CODE · agence »).
     {
-      key: 'companies',
-      header: t('dossiers.col.companies'),
-      render: (c) => (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <CoChip code={c.company} />
-          {c.counterpartyCompany ? (
-            <>
-              <span style={{ color: 'var(--ink-3)' }}>→</span>
-              <CoChip code={c.counterpartyCompany} />
-            </>
-          ) : null}
-        </span>
-      ),
+      key: 'agency',
+      header: t('dossiers.col.agency'),
+      render: (c) => <PartyCell company={c.company} agency={c.agency} agencyName={agencyName(c.company, c.agency)} />,
     },
-    { key: 'accidentDate', header: t('dossiers.col.accidentDate'), render: (c) => formatClaimDate(c.accidentDate, locale), sortable: true },
+    {
+      key: 'counterpartyAgency',
+      header: t('dossiers.col.counterpartyAgency'),
+      render: (c) =>
+        c.counterpartyCompany ? (
+          <PartyCell company={c.counterpartyCompany} agency={c.counterpartyAgency} agencyName={agencyName(c.counterpartyCompany, c.counterpartyAgency)} />
+        ) : null,
+    },
     { key: 'wilaya', header: t('dossiers.col.wilaya'), render: (c) => c.wilaya ?? '' },
     // Retour client 2026-11-10 : badges État / Éligibilité centrés dans leur colonne, sur une ligne (`.do-screen td .tag`).
     { key: 'state', header: t('dossiers.col.state'), align: 'center', render: (c) => (c.state ? <Tag tone={claimStateTone(c.state)}>{t(`dossiers.state.${c.state}` as TranslationKey)}</Tag> : null) },

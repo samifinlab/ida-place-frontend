@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Download, FileText } from 'lucide-rea
 import { useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CoChip } from '@/components/ui/CoChip';
+import { companyLongName, PartyCell } from '@/components/ui/PartyCell';
 import { CompanySelect } from '@/components/ui/CompanySelect';
 import { MonthPicker } from '@/components/ui/MonthPicker';
 import { SearchField } from '@/components/ui/SearchField';
@@ -92,14 +93,6 @@ function fold(v: string): string {
   return v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-/** Nom d'une compagnie sans son code en tête (« SAA — Société… » → « Société… »), pour la ligne sous le code. */
-function companyLongName(code: string, name: string | undefined): string | undefined {
-  if (!name) return undefined;
-  const display = companyNameForDisplay(name);
-  const stripped = display.replace(new RegExp(`^${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(·|-|:)?\\s*`, 'i'), '').trim();
-  return stripped && stripped.toUpperCase() !== code.toUpperCase() ? stripped : undefined;
-}
-
 /**
  * Le recours concerne-t-il la compagnie `company` (et, si donnée, son agence `agency`) — comme créancière ou
  * comme débitrice ? Filtre « Compagnie / Agence » de l'en-tête.
@@ -131,32 +124,14 @@ function positionsCsv(positions: CompanyPosition[]): string {
   );
 }
 
-/** Créancier / débiteur d'une ligne : logo, nom de l'agence (à défaut celui de la compagnie), « CODE · agence ». */
-function PartyCell({ company, agency, agencyName }: { company: string; agency?: string; agencyName?: string }) {
-  const entry = useCompanyEntry(company);
-  const main = agencyName ?? (agency ? undefined : companyLongName(company, entry?.name)) ?? agency ?? company;
-  return (
-    <span className="mo-party">
-      <CoChip code={company} />
-      <span className="mo-party-text">
-        <span className="mo-party-name">{main}</span>
-        <span className="mo-party-sub mono">
-          {company}
-          {agency ? ` · ${agency}` : ''}
-        </span>
-      </span>
-    </span>
-  );
-}
-
 /** Compagnie de la synthèse : logo, code, raison sociale. */
 function CompanyCell({ code }: { code: string }) {
   const entry = useCompanyEntry(code);
   const longName = companyLongName(code, entry?.name);
   return (
-    <span className="mo-party">
+    <span className="party">
       <CoChip code={code} />
-      <span className="mo-party-text">
+      <span className="party-text">
         <span className="mo-co-code">{code}</span>
         {longName ? <span className="mo-co-name">{longName}</span> : null}
       </span>

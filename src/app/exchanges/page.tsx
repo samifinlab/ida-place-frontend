@@ -8,7 +8,7 @@ import { TruncationNote } from '@/components/ui/TruncationNote';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CancelRowButton, DirectCancelDialog, DirectCancelTarget } from '@/components/cancellation/DirectCancelDialog';
 import { LabeledSelect } from '@/components/referential/fields';
-import { CoChip } from '@/components/ui/CoChip';
+import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
 import { SearchField } from '@/components/ui/SearchField';
 import { Table, Column } from '@/components/ui/Table';
 import { Tabs } from '@/components/ui/Tabs';
@@ -21,7 +21,6 @@ import { useAuth } from '@/lib/auth-context';
 import { useRealtime } from '@/lib/realtime';
 import { isInterAgencyRecours } from '@/lib/recours-actions';
 import { formatDzd, shortId, StatePill, useCompanies } from '@/components/exchanges/exchanges-shared';
-import { DeadlineMeter } from './DeadlineMeter';
 import { NewRecoursDialog } from './NewRecoursDialog';
 import { Paginated, RecoursFilter, RecoursItem, SettlementQuarterClosure } from '@/lib/types';
 
@@ -120,7 +119,9 @@ export default function ExchangesPage() {
     refetchInterval: POLL_INTERVAL_MS,
   });
 
-  const { companiesQuery, companyByCode } = useCompanies();
+  const { companiesQuery } = useCompanies();
+  // Noms des agences des colonnes « Créancier » / « Débiteur » (à défaut, leur code).
+  const agencyName = useAgencyNames();
 
   // Pagination serveur normale (A.5) — pour tous les onglets SAUF REGLE,
   // dont le comportement change ci-dessous (voir `regleAllQuery`).
@@ -217,10 +218,6 @@ export default function ExchangesPage() {
     setReglePage(1);
   }
 
-  const timerLabel = (r: RecoursItem) => (r.timer.timerType === 'AUCUN' ? '' : t(`exchanges.timer.${r.timer.timerType}` as TranslationKey));
-  const remainingLabel = ({ remainingDays, overdue }: { remainingDays: number; overdue: boolean }) =>
-    `${remainingDays} ${overdue ? t('exchanges.countdown.overdue') : t('exchanges.countdown.remaining')}`;
-
   const columns: Column<RecoursItem>[] = useMemo(
     () => [
       {
@@ -240,6 +237,12 @@ export default function ExchangesPage() {
                   : t('exchanges.crossed.badge')}
               </span>
             ) : null}
+            {/* Retour client 01/12 : recours entre deux agences d'une même compagnie. */}
+            {isInterAgencyRecours(r) ? (
+              <span className="ex-interagency-mini">
+                <Tag tone="info">{t('exchanges.interAgency')}</Tag>
+              </span>
+            ) : null}
           </>
         ),
       },
@@ -255,45 +258,20 @@ export default function ExchangesPage() {
           </span>
         ),
       },
+      // Client 10/12 : colonnes « Créancier » et « Débiteur » séparées, comme la synthèse mensuelle (logo, nom de
+      // l'agence, « CODE · agence »).
       {
-        key: 'parties',
-        header: t('exchanges.col.parties'),
-        render: (r) => (
-          <span className="ex-pair">
-            <CoChip code={r.from} color={companyByCode.get(r.from)?.color} />
-            <span aria-hidden="true" className="ex-arrow">
-              →
-            </span>
-            <CoChip code={r.to} color={companyByCode.get(r.to)?.color} />
-            {/* Retour client 01/12 : recours entre deux agences d'une même compagnie (agences en infobulle). */}
-            {isInterAgencyRecours(r) ? (
-              <span className="ex-interagency-mini" title={r.fromAgency && r.toAgency ? `${r.fromAgency} → ${r.toAgency}` : undefined}>
-                <Tag tone="info">{t('exchanges.interAgency')}</Tag>
-              </span>
-            ) : null}
-          </span>
-        ),
+        key: 'creditor',
+        header: t('monthly.lot.col.creditor'),
+        render: (r) => <PartyCell company={r.from} agency={r.fromAgency} agencyName={agencyName(r.from, r.fromAgency)} />,
       },
-      { key: 'amount', header: t('exchanges.col.amount'), render: (r) => <span className="mono ex-amount-cell">{formatDzd(r.amount, locale)}</span> },
+      {
+        key: 'debtor',
+        header: t('monthly.lot.col.debtor'),
+        render: (r) => <PartyCell company={r.to} agency={r.toAgency} agencyName={agencyName(r.to, r.toAgency)} />,
+      },
+      { key: 'amount', header: t('exchanges.col.amount'), align: 'right', render: (r) => <span className="mono ex-amount-cell">{formatDzd(r.amount, locale)}</span> },
       { key: 'state', header: t('exchanges.col.state'), render: (r) => <StatePill state={r.state} label={t(`exchanges.state.${r.state}` as TranslationKey)} /> },
-      {
-        key: 'deadline',
-        header: t('exchanges.col.deadline'),
-        render: (r) =>
-          r.timer.deadlineAt ? (
-            <DeadlineMeter
-              compact
-              label={timerLabel(r)}
-              startAt={r.timer.timerType === 'REPONSE_CONTESTATION' && r.contestation ? r.contestation.raisedAt : r.timer.timerType === 'OPPOSITION_ART12' && r.opposition ? r.opposition.raisedAt : r.requestSentAt}
-              deadlineAt={r.timer.deadlineAt}
-              locale={locale}
-              remainingLabel={remainingLabel}
-              dueOnLabel={t('exchanges.deadline.dueOn')}
-            />
-          ) : (
-            <span className="ex-none">{t('exchanges.countdown.none')}</span>
-          ),
-      },
       ...(canCancel
         ? [
             {
@@ -309,7 +287,7 @@ export default function ExchangesPage() {
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, locale, companyByCode, canCancel],
+    [t, locale, agencyName, canCancel],
   );
 
   const registryTotal = isRegleFilter ? regleActiveItems.length : listQuery.data?.total;

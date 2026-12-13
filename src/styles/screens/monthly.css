@@ -197,23 +197,6 @@
 }
 
 /* --- Tableaux --- */
-.mo-table .t thead th {
-  background: var(--k-soft-2);
-  border-top: 1px solid var(--rule);
-}
-
-.mo-table .t thead th:first-child,
-.mo-table .t tbody td:first-child,
-.mo-table .t tfoot td:first-child {
-  padding-inline-start: 20px;
-}
-
-.mo-table .t thead th:last-child,
-.mo-table .t tbody td:last-child,
-.mo-table .t tfoot td:last-child {
-  padding-inline-end: 20px;
-}
-
 .mo-table .mono {
   font-size: 12px;
   white-space: nowrap;
@@ -222,57 +205,6 @@
 .mo-ref {
   font-weight: 600;
   color: var(--ink);
-}
-
-.mo-table .t-sort.active {
-  color: var(--k-pri);
-}
-
-/* Créancier / débiteur et compagnie : logo + deux lignes. */
-.mo-party {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-/* Cadre de logo identique pour toutes les compagnies (logos larges ou carrés), logo centré sans déformation. */
-.mo-party .co-chip,
-.mo-party .co-chip.co-chip-img {
-  box-sizing: border-box;
-  flex: 0 0 auto;
-  width: 64px;
-  min-width: 64px;
-  max-width: 64px;
-  height: 28px;
-  padding: 3px 6px;
-  font-size: 10.5px;
-}
-
-.mo-party .co-chip-img img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  object-fit: contain;
-}
-
-.mo-party-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.mo-party-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.mo-party-sub {
-  font-size: 11px !important;
-  color: var(--ink-2);
 }
 
 .mo-co-code {

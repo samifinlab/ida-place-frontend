@@ -95,7 +95,7 @@ describe('DossiersPage — liste', () => {
   it('client 06/12 : « Date de création » juste après le n° de dossier, avec l’heure (heure d’Alger), triée par défaut (récent d’abord)', async () => {
     const fetchFn = mockFetchRequests((req) => {
       if (req.pathname === '/api/v1/me') return { body: ME_CORRESPONDANT };
-      if (req.pathname === '/api/v1/claims') return { body: page1([claim()]) };
+      if (req.pathname === '/api/v1/claims') return { body: page1([claim({ agency: 'CAAT-001', counterpartyAgency: 'SAA-001' })]) };
       return undefined;
     });
 
@@ -105,11 +105,18 @@ describe('DossiersPage — liste', () => {
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent ?? '');
     expect(headers[0]).toContain('N° de dossier');
     expect(headers[1]).toContain('Date de création');
-    expect(headers[2]).toContain('Compagnies');
-    // 08:00 UTC = 09:00 à Alger ; la date d'accident garde son format et sa place.
+    // Client 10/12 : « Date accident » juste après « Date de création ».
+    expect(headers[2]).toContain('Date accident');
+    // Client 10/12 : « Agence déclarante » et « Agence adverse » au lieu de « Compagnies ».
+    expect(headers[3]).toContain('Agence déclarante');
+    expect(headers[4]).toContain('Agence adverse');
+    const first = within(screen.getByText('ECO-2026-001').closest('tr')!).getAllByRole('cell');
+    expect(first[3].querySelector('.party-sub')).toHaveTextContent('CAAT · CAAT-001');
+    expect(first[4].querySelector('.party-sub')).toHaveTextContent('SAA · SAA-001');
+    // 08:00 UTC = 09:00 à Alger ; la date d'accident garde son format.
     const row = screen.getByText('ECO-2026-001').closest('tr')!;
     const cells = within(row).getAllByRole('cell');
-    expect(cells[1]).toHaveTextContent('11/09/2026 09:00');
+    expect(cells[1]).toHaveTextContent('11/09/2026 · 09:00');
     expect(row).toHaveTextContent('10/09/2026');
     const listCall = fetchFn.mock.calls.map(([input]) => new URL(String(input))).find((u) => u.pathname === '/api/v1/claims');
     expect(listCall?.searchParams.get('sort')).toBe('createdAt');

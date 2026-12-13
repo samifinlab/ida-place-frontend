@@ -232,10 +232,6 @@
   white-space: nowrap;
 }
 
-.q-net-t td.mono {
-  font-size: 12px;
-}
-
 .q-net-t .q-pos.pos {
   color: var(--ok);
 }
@@ -249,10 +245,8 @@
 }
 
 .q-net-t tfoot td {
-  background: var(--k-soft-2);
   padding-block: 11px;
   font-weight: 600;
-  font-size: 13px;
   line-height: 1.35;
 }
 

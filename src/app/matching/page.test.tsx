@@ -308,11 +308,30 @@ describe('File des déclarations : retour wording 28/11', () => {
     expect(first).not.toHaveTextContent('17/11/2026');
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers.slice(0, 2)).toEqual(['N° Dossier', 'Date de création']);
-    expect(first.nextElementSibling).toHaveTextContent('17/11/2026 14:37');
+    expect(first.nextElementSibling).toHaveTextContent('17/11/2026 · 14:37');
     expect(screen.getByText('DOS-2026-00012')).toBeInTheDocument();
     const legacyCell = screen.getAllByText('MAT-261013-003')[0].closest('td')!;
     expect(legacyCell.querySelector('.mt-ref-id')).toHaveTextContent('MAT-261013-003');
     expect(legacyCell).not.toHaveTextContent('0f8fad5b');
+  });
+
+  it('client 10/12 : parties A et B au modèle de la synthèse mensuelle (agence, « CODE · agence »), sans agence : la compagnie', async () => {
+    const withAgencies = queueItem(1, { agencyA: 'CAAT-001', agencyB: 'SAA-001' });
+    const noAgency = queueItem(2);
+    mockQueueApi(ME_WITH_MATCH_DECIDE, [withAgencies, noAgency]);
+    renderWithProviders(<MatchingPage />);
+
+    await screen.findByText('MAT-261013-001');
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent ?? '');
+    const cellsOf = (ref: string) => within(screen.getByText(ref).closest('tr')!).getAllByRole('cell');
+    const [a, b] = [headers.findIndex((h) => /Partie A/.test(h)), headers.findIndex((h) => /Partie B/.test(h))];
+    const row = cellsOf('MAT-261013-001');
+    // Nom d'agence illisible ici (référentiel non servi) : son code tient lieu de nom.
+    expect(row[a].querySelector('.party-name')).toHaveTextContent('CAAT-001');
+    expect(row[a].querySelector('.party-sub')).toHaveTextContent('CAAT · CAAT-001');
+    expect(row[b].querySelector('.party-sub')).toHaveTextContent('SAA · SAA-001');
+    const plain = cellsOf('MAT-261013-002');
+    expect(plain[a].querySelector('.party-sub')?.textContent).toBe('CAAT');
   });
 
   it('sans déclaration adverse, le score « 0 / 100 » et sa jauge sont remplacés par « En attente »', async () => {

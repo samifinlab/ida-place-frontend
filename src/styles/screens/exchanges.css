@@ -87,14 +87,14 @@
   padding-inline: 10px;
 }
 
+.ex-table .t thead th:last-child,
+.ex-table .t tbody td:last-child {
+  padding-inline-end: 20px;
+}
+
 .ex-table .t tbody td {
   padding-top: 14px;
   padding-bottom: 14px;
-}
-
-.ex-table .t thead th:nth-child(3),
-.ex-table .t tbody td:nth-child(3) {
-  text-align: end;
 }
 
 .ex-ref {
@@ -116,33 +116,16 @@
 .ex-ref-id {
   font-size: 12px;
   color: var(--ink);
+  font-weight: 600;
 }
 
 .ex-ref-sub {
   font-size: 11px;
-  color: var(--ink-3);
-}
-
-.ex-pair {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-}
-
-.ex-arrow {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.ex-pair .co-chip {
-  min-width: 46px;
-  height: 24px;
-  font-size: 11.5px;
+  color: var(--ink-2);
 }
 
 .ex-amount-cell {
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
