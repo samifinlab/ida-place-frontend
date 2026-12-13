@@ -1,55 +1,307 @@
-/* Écran quarter — styles propres à l'écran (maquette de référence r15). */
+/* Écran quarter — Compensation trimestrielle (maquette 13/12). */
+
+.q-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.q-screen .folio-h {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.q-screen .folio-h > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 
 .q-screen .folio-actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
   align-items: center;
-  padding-top: 44px;
 }
 
-/* Sélecteur segmenté (trimestres, mode du diagramme) : piste grise, pastille active pleine. */
-.q-seg {
+@media (max-width: 1020px) {
+  .q-screen .folio-h {
+    flex-wrap: wrap;
+  }
+}
+
+.q-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.q-screen .pos {
+  color: var(--ok);
+}
+
+.q-screen .neg {
+  color: var(--ko);
+}
+
+/* --- Navigation ‹ T4 2026 › --- */
+.q-nav {
   display: inline-flex;
-}
-
-.q-seg .tabs {
-  margin: 0;
-  gap: 2px;
-  padding: 3px;
-  background: var(--paper-2);
+  align-items: stretch;
+  height: 44px;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--k-r-pill);
+  background: var(--paper);
+  overflow: hidden;
 }
 
-.q-seg .tab {
-  height: 30px;
-  padding: 0 14px;
+.q-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  border: 0;
   background: transparent;
-  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
 }
 
-.q-seg .tab[aria-selected='true'] {
+.q-nav-btn:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.q-nav-btn:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.q-nav-btn:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: -2px;
+}
+
+.q-nav-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 96px;
+  justify-content: center;
+  padding: 0 14px;
+  border-inline: 1px solid var(--rule);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* Sélecteur année / trimestre (clic sur le trimestre). */
+.q-qp {
+  position: relative;
+  display: flex;
+}
+
+button.q-nav-label {
+  gap: 8px;
+  height: 100%;
+  border-top: 0;
+  border-bottom: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.q-nav-label svg {
+  color: var(--k-pri);
+}
+
+button.q-nav-label:hover {
+  background: var(--paper-2);
+}
+
+button.q-nav-label:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: -2px;
+}
+
+.q-qp-pop {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: 232px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-sheet);
+}
+
+.q-qp-year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  margin-bottom: 8px;
+}
+
+.q-qp-year .q-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.q-qp-year-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.q-qp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.q-qp-item {
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.q-qp-item:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.q-qp-item[aria-pressed='true'] {
   background: var(--k-pri);
   color: var(--k-on-pri);
+  font-weight: 600;
 }
 
-.q-screen .folio-actions > .btn-outline {
-  height: 36px;
-  padding: 0 14px;
-  font-size: 13.5px;
+.q-qp-item:disabled {
+  color: var(--ink-3);
+  cursor: default;
 }
 
-/* Bouton discret « Excel » d'en-tête de carte (icône + libellé, sans bordure). */
+.q-qp-item:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 1px;
+}
+
+/* --- Indicateurs : une seule carte, quatre colonnes séparées --- */
+.q-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  overflow: hidden;
+}
+
+.q-screen .sheet + .sheet,
+.q-screen .sheet + .q-pair,
+.q-screen .q-pair + .sheet {
+  margin-top: 0;
+}
+
+.q-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 24px;
+  border-inline-start: 1px solid var(--rule);
+}
+
+.q-kpi:first-child {
+  border-inline-start: 0;
+}
+
+.q-kpi-value {
+  font-family: var(--f-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.q-kpi-value small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.q-kpi-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.q-kpi-badge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--k-r-pill);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* --- Cartes --- */
+.q-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.q-card {
+  overflow: hidden;
+}
+
+.q-card-head {
+  padding: 22px 24px 16px;
+}
+
+.q-card-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.q-card-head h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.q-card-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.q-card-body {
+  padding: 0 24px 22px;
+}
+
+/* Bouton discret « Télécharger la liste ». */
 .q-ghost {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: 32px;
   padding: 0 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--ink);
+  color: var(--k-pri);
   font: inherit;
-  font-family: var(--f-text);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -63,213 +315,362 @@
   cursor: not-allowed;
 }
 
-.q-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+/* --- Règlement net multilatéral : La place ──▶ CAAT --- */
+.q-multi-wrap {
+  display: flex;
+  align-items: center;
+  min-height: 140px;
 }
 
-/* Filtre par année (retours 26/11) : libellé visible + liste déroulante en pilule, comme le sélecteur segmenté. */
-.q-year {
+.q-multi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--ok);
+  border-radius: 14px;
+  background: var(--ok-soft);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.q-multi.neg {
+  border-color: var(--ko);
+  background: var(--ko-soft);
+}
+
+.q-multi-end {
+  flex-shrink: 0;
+}
+
+.q-multi-co {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
-.q-year select {
-  font: inherit;
-  font-family: var(--f-text);
+.q-multi-arrow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.q-multi-amount {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.q-multi.neg .q-multi-amount {
+  color: var(--ko);
+}
+
+.q-multi-line {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  color: var(--ok);
+}
+
+.q-multi.neg .q-multi-line {
+  color: var(--ko);
+}
+
+.q-multi-line::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -2px;
+  top: -5px;
+  border-block: 6px solid transparent;
+  border-inline-start: 9px solid currentColor;
+}
+
+.q-multi-dir {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* --- PV de validation-règlement --- */
+.q-pv-note {
+  margin: 0 0 14px;
   font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.q-pv-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink);
-  height: 36px;
-  padding: 0 12px;
+}
+
+.q-select {
+  position: relative;
+  display: block;
+}
+
+.q-select select {
+  width: 100%;
+  height: 44px;
+  padding: 0 40px 0 14px;
   border: 1px solid var(--rule-strong);
-  border-radius: var(--k-r-pill);
+  border-radius: 12px;
   background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
   cursor: pointer;
 }
 
-/* Onglet de trimestre futur : visible mais non sélectionnable (couleur/curseur : `.tab:disabled` global). */
-.q-seg .tab:disabled {
+.q-select select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.q-select svg {
+  position: absolute;
+  inset-inline-end: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--ink-2);
+}
+
+.q-pv-doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.q-pv-doc:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+
+.q-pv-doc:disabled {
+  cursor: not-allowed;
+  color: var(--ink-3);
+}
+
+.q-pv-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--k-mint);
+  color: var(--k-pri);
+}
+
+.q-pv-doc:disabled .q-pv-icon {
   opacity: 0.6;
 }
 
-/* --- Carte « Trimestre … — en compensation » (pleine largeur) --- */
-
-.q-comp-status {
+.q-pv-text {
+  flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-.q-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: var(--k-r-pill);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.q-status::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.q-status.warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.q-status.ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.q-months {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.q-dl {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  column-gap: 12px;
-  row-gap: 7px;
-  margin: 0;
+  flex-direction: column;
+  min-width: 0;
   font-size: 13.5px;
-  line-height: 1.4;
+  font-weight: 600;
 }
 
-.q-dl dt {
-  color: var(--ink-3);
-}
-
-.q-dl dd {
-  margin: 0;
-  color: var(--ink);
-}
-
-.q-dd-sub {
-  display: block;
+.q-pv-text small {
   font-size: 12px;
+  font-weight: 400;
   color: var(--ink-3);
-  margin-top: 2px;
 }
 
-.q-dd-sub.ko {
-  color: var(--ko);
-}
-
-.q-art {
-  font-family: var(--f-mono);
-  font-size: 11.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-/* Positions nettes multilatérales : table pleine largeur, montants à droite, pied grisé. */
-.q-net .sheet-body.flush {
-  padding-bottom: 0;
-}
-
-/* Retours 26/11 : table en pleine largeur, toutes les colonnes visibles ; le
-   nom de compagnie revient à la ligne au lieu d'être tronqué. */
-.q-net-t {
+/* --- Tables (positions nettes, règlements bilatéraux) --- */
+.q-table {
   table-layout: auto;
 }
 
-.q-net-t .co-chip-wrap {
-  white-space: normal;
+.q-table th,
+.q-table td {
+  padding: 12px 10px;
+  font-size: 13.5px;
 }
 
-.q-net-t .co-chip-name {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
+.q-table thead th {
+  padding-block: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
-.q-net-t thead th,
-.q-net-t tbody td,
-.q-net-t tfoot td {
-  padding-inline: 10px;
+.q-table tr > :first-child {
+  padding-inline-start: 24px;
 }
 
-.q-net-t thead th:first-child,
-.q-net-t tbody td:first-child,
-.q-net-t tfoot td:first-child {
-  padding-inline-start: 20px;
+.q-table tr > :last-child {
+  padding-inline-end: 24px;
 }
 
-.q-net-t thead th:last-child,
-.q-net-t tbody td:last-child,
-.q-net-t tfoot td:last-child {
-  padding-inline-end: 20px;
+.q-table tbody th {
+  font-weight: 400;
+  text-align: start;
 }
 
-.q-net-t tbody td {
-  padding-block: 9px;
-}
-
-.q-net-t .num {
+.q-table .num {
   text-align: end;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.q-net-t .q-pos.pos {
-  color: var(--ok);
-}
-
-.q-net-t .q-pos.neg {
-  color: var(--ko);
-}
-
-.q-net-t tbody tr:last-child td {
-  border-bottom: 1px solid var(--rule);
-}
-
-.q-net-t tfoot td {
-  padding-block: 11px;
+.q-table .q-strong {
   font-weight: 600;
-  line-height: 1.35;
 }
 
-.q-net-t tfoot td.mono {
-  font-weight: 700;
+.q-table tbody tr.is-you {
+  background: var(--k-mint);
 }
 
-.q-net-t tfoot tr td:first-child {
-  border-end-start-radius: 18px;
+.q-table tfoot th,
+.q-table tfoot td {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper-2);
 }
 
-.q-net-t tfoot tr td:last-child {
-  border-end-end-radius: 18px;
+.q-co {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.q-co-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.q-co-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.q-co-name {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.q-you {
+  padding: 1px 8px;
+  border-radius: var(--k-r-pill);
+  background: var(--k-mint);
+  color: var(--k-pri);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.q-table tbody tr.is-you .q-you {
+  background: var(--paper);
+}
+
+/* Barre de position : à droite du centre si positive (verte), à gauche si négative (rouge). */
+.q-bar-col {
+  width: 22%;
+  min-width: 160px;
+}
+
+.q-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+}
+
+.q-bar-fill {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  border-radius: var(--k-r-pill);
+}
+
+.q-bar-fill.pos {
+  inset-inline-start: 50%;
+  background: var(--ok);
+}
+
+.q-bar-fill.neg {
+  inset-inline-end: 50%;
+  background: var(--ko);
+}
+
+.q-dash {
+  color: var(--ink-3);
+}
+
+.q-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.q-tag {
+  padding: 1px 8px;
+  border-radius: var(--k-r-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.q-tag.pos {
+  background: var(--ok-soft);
+}
+
+.q-tag.neg {
+  background: var(--ko-soft);
 }
 
 /* --- Matrice brute : carte thermique en tuiles --- */
+.q-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.q-legend-bar {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.q-legend-bar > span {
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+}
 
 .q-heat {
   width: 100%;
   border-collapse: separate;
   border-spacing: 4px;
   table-layout: fixed;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .q-heat th {
@@ -277,383 +678,69 @@
 }
 
 .q-heat-corner {
-  width: 128px;
-  text-align: start;
-  vertical-align: top;
-  color: var(--ink-3);
-  font-family: var(--f-text);
-  font-size: 13.5px;
-  font-weight: 400;
-  white-space: nowrap;
-  padding: 0 0 6px;
-}
-
-.q-heat thead .q-heat-code {
-  padding: 18px 0 8px;
+  width: 72px;
 }
 
 .q-heat-code {
-  font-family: var(--f-mono);
-  font-size: 15px;
-  font-weight: 500;
+  padding: 4px 0;
+  border-radius: 6px;
+  font-size: 12px;
   color: var(--ink);
   text-align: center;
+}
+
+.q-heat-code.is-you,
+.q-heat-row.is-you {
+  background: var(--k-mint);
+  color: var(--k-pri);
 }
 
 .q-heat-row {
-  text-align: end;
-  padding-inline-end: 12px;
-}
-
-.q-heat-total-h {
-  width: 96px;
-  color: var(--ink-3);
-  font-family: var(--f-text);
-  font-size: 13.5px;
-  font-weight: 400;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
   text-align: start;
-  padding: 18px 0 8px 10px;
-}
-
-.q-heat tbody .q-heat-total-h {
-  text-align: end;
-  padding: 6px 12px 0 0;
-}
-
-.q-heat-cell {
-  height: 62px;
-  border-radius: 10px;
-  text-align: center;
-  vertical-align: middle;
   color: var(--ink);
 }
 
-.q-heat-cell .mono {
-  font-size: 15px;
-  font-weight: 500;
+.q-heat-foot {
+  color: var(--ink-2);
+  text-align: end;
+}
+
+.q-heat-total-h {
+  width: 72px;
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: start;
+  padding-inline-start: 8px;
+}
+
+.q-heat-cell {
+  height: 36px;
+  border-radius: 6px;
+  text-align: center;
+  vertical-align: middle;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.q-heat-cell.empty {
+  background: var(--paper-2);
+  color: var(--ink-3);
 }
 
 .q-heat-cell.diag {
-  background: var(--paper-2);
+  background: repeating-linear-gradient(135deg, var(--paper-2) 0 4px, var(--paper) 4px 8px);
 }
 
 .q-heat-total {
+  padding-inline-start: 8px;
   color: var(--ink-2);
-  font-size: 14px;
-  padding-inline-start: 10px;
   white-space: nowrap;
 }
 
 .q-heat-total.center {
-  text-align: center;
   padding: 6px 0 0;
-}
-
-.q-legend {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-  padding-inline-start: 136px;
-  font-size: 13.5px;
-  color: var(--ink-2);
-}
-
-.q-legend-bar {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.q-legend-bar > span {
-  width: 30px;
-  height: 14px;
-  border-radius: 7px;
-}
-
-/* --- Flux de règlement --- */
-
-.q-flow-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-/*
- * Nœuds de compagnie du diagramme : pastille ronde pleine dans la couleur
- * de marque (maquette) — UNIQUEMENT le repli texte (`CoChip` sans logo
- * réel) : sans `:not(.co-chip-img)`, cette règle s'appliquait aussi à la
- * vignette logo (même classe `.co-chip`), l'écrasant en disque sombre
- * (`background: currentColor`) dans lequel le logo réel (CAAT, SAA…) se
- * retrouvait rogné/minuscule dans un coin — signalé par l'utilisateur
- * (logo illisible dans le diagramme des flux de règlement).
- */
-.q-flow [data-testid^='flow-node-'] .co-chip:not(.co-chip-img) {
-  width: 48px;
-  min-width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: currentColor;
-  -webkit-text-fill-color: #fff;
-  font-style: normal;
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: none;
-}
-
-/* Logo réel (CoChip, BRAND_LOGOS) : même gabarit que la pastille ci-dessus
-   (cohérence visuelle du diagramme), mais cartouche blanche — jamais le
-   logo déformé ou rogné dans un disque de couleur. */
-.q-flow [data-testid^='flow-node-'] .co-chip.co-chip-img {
-  width: 48px;
-  min-width: 48px;
-  max-width: 48px;
-  height: 48px;
-  padding: 6px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 30, 25, 0.08);
-}
-
-.q-flow [data-testid^='flow-node-'] > .mono {
-  font-size: 13px !important;
-  font-weight: 700;
-}
-
-.q-bordereau {
-  margin-top: 14px;
-}
-
-.q-screen > .sheet + .sheet,
-.q-screen > .sheet + div > .sheet {
-  margin-top: 14px;
-}
-
-.q-screen .folio-h {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-
-.q-screen .folio-h > div:first-child {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-@media (max-width: 1020px) {
-  .q-screen .folio-h {
-    flex-wrap: wrap;
-  }
-}
-
-.q-screen .folio-actions {
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-}
-
-.q-screen .kpi {
-  padding: 14px 13px 13px;
-}
-
-/* Libellé du montant au-dessus de la pastille (maquette), sans décaler la pastille du point de la géométrie SVG. */
-.q-flow [data-testid^='flow-node-'] > .mono {
-  position: absolute;
-  bottom: calc(100% + 2px);
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0 !important;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--paper);
-}
-
-/* --- Avancement du lot (retour client 2026-11-16, maquette) : compteur, barre segmentée, frise verticale --- */
-.qp-sheet-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-3);
-}
-
-.qp-count {
-  font-family: var(--f-text);
-  font-size: var(--k-fs-s);
-  font-weight: 400;
-  color: var(--ink-2);
-}
-
-.qp-bar {
-  display: flex;
-  gap: var(--s-1);
-  margin-bottom: var(--s-5);
-}
-
-.qp-bar-seg {
-  flex: 1;
-  height: 6px;
-  border-radius: var(--k-r-pill);
-  background: var(--rule);
-}
-
-.qp-bar-seg.is-done {
-  background: var(--k-pri);
-}
-
-.qp-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.qp-step {
-  display: flex;
-  gap: var(--s-4);
-}
-
-.qp-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 0 0 36px;
-}
-
-.qp-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid var(--rule-strong);
-  background: var(--paper-2);
-  color: var(--ink-2);
-  font-size: var(--k-fs-s);
-  font-weight: 600;
-}
-
-.qp-step.is-DONE .qp-dot {
-  border-color: var(--k-pri);
-  background: var(--k-pri);
-  color: var(--k-on-pri);
-}
-
-.qp-step.is-EN_COURS .qp-dot {
-  border: 2px solid var(--k-pri);
-  background: var(--paper);
-  color: var(--k-pri);
-}
-
-.qp-line {
-  flex: 1;
-  width: 2px;
-  min-height: var(--s-4);
-  margin: var(--s-1) 0;
-  background: var(--rule-strong);
-}
-
-.qp-step.is-DONE .qp-line {
-  background: var(--k-pri);
-}
-
-.qp-body {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 0 var(--s-5);
-}
-
-.qp-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s-3);
-}
-
-.qp-label {
-  font-size: var(--k-fs-m);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.qp-tags {
-  display: inline-flex;
-  flex-shrink: 0;
-  gap: var(--s-1);
-}
-
-.qp-meta,
-.qp-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2);
-  margin: var(--s-2) 0 0;
-  font-size: var(--k-fs-s);
-  color: var(--ink-2);
-}
-
-.qp-meta b {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.qp-art {
-  padding: 1px var(--s-2);
-  border: 1px solid var(--rule);
-  border-radius: var(--k-r-xs);
-  background: var(--paper-2);
-  font-size: var(--k-fs-xs);
-}
-
-.qp-hint {
-  font-size: var(--k-fs-xs);
-}
-
-.qp-action {
-  margin-top: var(--s-3);
-  padding: var(--s-4);
-  border: 1px solid var(--rule);
-  border-radius: var(--k-r-s);
-  background: var(--paper-2);
-}
-
-.qp-note {
-  display: block;
-  margin-bottom: var(--s-2);
-  font-size: var(--k-fs-s);
-  font-weight: 600;
-}
-
-.qp-note span {
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.qp-action-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-}
-
-.qp-input {
-  flex: 1 1 220px;
-  height: 44px;
-  padding: 0 var(--s-4);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--k-r-s);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-}
-
-.qp-input:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.qp-action .btn-primary {
-  height: 44px;
+  text-align: center;
 }
