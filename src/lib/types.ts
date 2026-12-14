@@ -1615,6 +1615,9 @@ export interface CommissionCase {
   claimId: string;
   companyA: string;
   companyB: string;
+  /** Agences des parties (créancière A, débitrice B), lues sur le dossier du recours lié. */
+  agencyA?: string;
+  agencyB?: string;
   amount: number;
   motif: string;
   status: CommissionCaseStatus;

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { ConciliationCell, PhaseTag, formatDzd, shortRef } from '@/components/commission/commission-shared';
 import { LabeledSelect } from '@/components/referential/fields';
-import { CoChip } from '@/components/ui/CoChip';
+import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
 import { Kpi, KpiRow } from '@/components/ui/Kpi';
 import { SearchField } from '@/components/ui/SearchField';
 import { Table, Column } from '@/components/ui/Table';
@@ -20,7 +20,6 @@ import {
   COMMISSION_CASE_STATUSES,
   CommissionCase,
   CommissionSummary,
-  CompanyView,
   Paginated,
 } from '@/lib/types';
 
@@ -72,12 +71,8 @@ export default function CommissionPage() {
     })),
   });
 
-  /** Noms/couleurs réels des compagnies (SEC-26/SEC-50). */
-  const companiesQuery = useQuery({
-    queryKey: ['referential', 'companies', 'all'],
-    queryFn: () => apiGet<Paginated<CompanyView>>('/referential/companies', { page: 1, pageSize: 100 }),
-  });
-  const companyByCode = useMemo(() => new Map((companiesQuery.data?.items ?? []).map((c) => [c.code, c])), [companiesQuery.data]);
+  // Noms des agences des parties A et B (à défaut, leur code).
+  const agencyName = useAgencyNames();
 
   const columns: Column<CommissionCase>[] = useMemo(
     () => [
@@ -89,9 +84,16 @@ export default function CommissionPage() {
             <span className="mono" title={r.id}>
               {r.reference}
             </span>
-            <span className="mono cm-ref-sub" title={r.recoursId}>
-              {r.recoursReference ?? shortRef(r.recoursId)}
-            </span>
+          </span>
+        ),
+      },
+      // N° de recours dans sa propre colonne (plus sous la référence de l'affaire).
+      {
+        key: 'recours',
+        header: t('commission.col.recours'),
+        render: (r) => (
+          <span className="mono" title={r.recoursId}>
+            {r.recoursReference ?? shortRef(r.recoursId)}
           </span>
         ),
       },
@@ -105,22 +107,22 @@ export default function CommissionPage() {
           </span>
         ),
       },
+      // Parties A et B au même modèle que « Dossiers IDA » (logo, agence, « CODE · agence »).
       {
-        key: 'parties',
-        header: t('commission.col.parties'),
-        render: (r) => (
-          <span className="cm-parties">
-            <CoChip code={r.companyA} color={companyByCode.get(r.companyA)?.color} name={companyByCode.get(r.companyA)?.name} />
-            <span aria-hidden="true">/</span>
-            <CoChip code={r.companyB} color={companyByCode.get(r.companyB)?.color} name={companyByCode.get(r.companyB)?.name} />
-          </span>
-        ),
+        key: 'partyA',
+        header: t('matching.col.partyA'),
+        render: (r) => <PartyCell company={r.companyA} agency={r.agencyA} agencyName={agencyName(r.companyA, r.agencyA)} />,
+      },
+      {
+        key: 'partyB',
+        header: t('matching.col.partyB'),
+        render: (r) => <PartyCell company={r.companyB} agency={r.agencyB} agencyName={agencyName(r.companyB, r.agencyB)} />,
       },
       { key: 'amount', header: t('commission.col.amount'), render: (r) => <span className="mono cm-amount">{formatDzd(r.amount, locale)}</span> },
       { key: 'status', header: t('commission.col.status'), render: (r) => <PhaseTag status={r.status} label={t(`commission.status.${r.status}` as TranslationKey)} /> },
       { key: 'conciliation', header: t('commission.col.conciliation'), render: (r) => <ConciliationCell row={r} t={t} locale={locale} /> },
     ],
-    [t, locale, companyByCode],
+    [t, locale, agencyName],
   );
 
   return (

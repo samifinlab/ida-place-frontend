@@ -57,14 +57,23 @@
   padding-block: 10px;
 }
 
-.cm-role .t th:nth-child(3),
-.cm-role .t td:nth-child(3) {
-  text-align: end;
-}
-
+/* Colonnes : affaire, n° recours, n° dossier, partie A, partie B, enjeu, phase, conciliation. Parties alignées à
+   gauche, nom de compagnie sur une ligne (comme « Dossiers IDA ») ; la phase prend l'espace restant. */
+.cm-role .t th:nth-child(4),
+.cm-role .t td:nth-child(4),
 .cm-role .t th:nth-child(5),
 .cm-role .t td:nth-child(5) {
-  width: 46%;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.cm-role .t td .party-name {
+  white-space: nowrap;
+}
+
+.cm-role .t th:nth-child(7),
+.cm-role .t td:nth-child(7) {
+  width: 25%;
 }
 
 .cm-ref {
@@ -79,14 +88,6 @@
 .cm-ref-sub {
   font-size: 11px;
   color: var(--ink-2);
-}
-
-.cm-parties {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ink-3);
-  white-space: nowrap;
 }
 
 .cm-amount {
