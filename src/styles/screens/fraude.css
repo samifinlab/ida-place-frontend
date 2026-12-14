@@ -27,35 +27,39 @@
 .fr-range {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 6px 0 14px;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--k-r-pill);
-  background: var(--paper-2);
-  font-size: 12.5px;
-  color: var(--ink-2);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .fr-range input {
-  height: 28px;
-  border: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
   border-radius: var(--k-r-pill);
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--f-mono);
-  font-size: 11.5px;
-  padding: 0 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .fr-range input[aria-invalid='true'] {
-  outline: 1px solid var(--ko);
+  border-color: var(--ko);
+  outline: none;
 }
 
 .fr-range input:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
-
 .fr-ghost {
   display: inline-flex;
   align-items: center;

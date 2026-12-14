@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck, Info, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useTheme } from '@/components/theme-provider';
+import { useTheme } from '@/components/theme-provider'; 
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/i18n/provider';

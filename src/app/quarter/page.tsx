@@ -6,7 +6,6 @@ import { Download, FileText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { FlowDiagram, FlowDiagramMode } from '@/components/settlement/FlowDiagram';
-import { PipelineSection } from '@/components/settlement/PipelineSection';
 import { CoChip } from '@/components/ui/CoChip';
 import { Kpi, KpiRow } from '@/components/ui/Kpi';
 import { Tabs } from '@/components/ui/Tabs';
@@ -226,7 +225,6 @@ export default function QuarterPage() {
         actions={
           <>
             <label className="q-year">
-              <span>{t('quarter.year.label')}</span>
               <select value={year} onChange={(e) => setQuarter(quarterForYear(Number(e.target.value), quarter, current))}>
                 {years.map((y) => (
                   <option key={y} value={y}>
@@ -569,7 +567,6 @@ export default function QuarterPage() {
             </div>
           </div>
 
-          <PipelineSection quarter={quarter} />
 
           {agencyView ? null : (
             <div className="sheet q-bordereau">

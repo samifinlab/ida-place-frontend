@@ -8,6 +8,7 @@ import { TruncationNote } from '@/components/ui/TruncationNote';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CoChip } from '@/components/ui/CoChip';
 import { Kpi, KpiRow } from '@/components/ui/Kpi';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { SearchField } from '@/components/ui/SearchField';
 import { Table, Column } from '@/components/ui/Table';
 import { Tag, TagTone } from '@/components/ui/Tag';
@@ -22,7 +23,7 @@ import { isCompanyRole } from '@/lib/auth/roles';
 import { rectificationSignalLabel } from '@/lib/rectification';
 import { FraudAction, FraudCase, FraudCasesPage, FraudSeverity, FraudSignalGroup, FraudSignalGroupResult, Paginated } from '@/lib/types';
 
-const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
+const PAGE_SIZE = 10;
 /** Client 06/12 : délai de frappe avant d'interroger l'API (recherche par dossier). */
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -356,34 +357,32 @@ export default function FraudePage() {
           // Client 06/12 : période de détection (Du / Au) à gauche du bouton de téléchargement, même bouton
           // « ⤓ » que les autres téléchargements de l'application (Dossiers IDA, Commission…).
           <span className="fr-head-actions">
-            <span className="fr-range" role="group" aria-label={t('fraude.export.period')}>
+            <div className="fr-range" role="group" aria-label={t('fraude.export.period')}>
               <label htmlFor="fraude-export-from">{t('fraude.export.from')}</label>
-              <input
+              <DatePicker
                 id="fraude-export-from"
-                type="date"
-                lang={locale}
+                label={t('fraude.export.from')}
                 value={exportFrom}
                 max={exportTo || undefined}
                 aria-invalid={periodInvalid || undefined}
-                onChange={(e) => {
-                  setExportFrom(e.target.value);
+                onChange={(date) => {
+                  setExportFrom(date);
                   setExportEmpty(false);
                 }}
               />
               <label htmlFor="fraude-export-to">{t('fraude.export.to')}</label>
-              <input
+              <DatePicker
                 id="fraude-export-to"
-                type="date"
-                lang={locale}
+                label={t('fraude.export.to')}
                 value={exportTo}
                 min={exportFrom || undefined}
                 aria-invalid={periodInvalid || undefined}
-                onChange={(e) => {
-                  setExportTo(e.target.value);
+                onChange={(date) => {
+                  setExportTo(date);
                   setExportEmpty(false);
                 }}
               />
-            </span>
+            </div>
             <button
               type="button"
               className="fr-ghost"

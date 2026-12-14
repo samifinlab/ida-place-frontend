@@ -95,6 +95,15 @@ describe('Anti-fraude — téléchargement et recherche (client 06/12)', () => {
     expect(within(period).getByLabelText('Du')).toHaveAttribute('type', 'date');
     expect(within(period).getByLabelText('Au')).toHaveAttribute('type', 'date');
     // Période placée avant (à gauche du) bouton, dans les actions de l'en-tête.
+    const from = screen.getByLabelText('Du');
+    fireEvent.change(from, { target: { value: '2026-12-02' } });
+    fireEvent.click(screen.getByLabelText('Au'));
+    const popup = within(screen.getByRole('dialog'));
+    expect(popup.getByText('1')).toBeDisabled();
+    fireEvent.click(popup.getByLabelText('Mois suivant'));
+    fireEvent.click(popup.getByText('7'));
+    expect(screen.getByLabelText('Au')).toHaveValue('2027-01-07');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(period.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -165,8 +174,8 @@ describe('Anti-fraude — téléchargement et recherche (client 06/12)', () => {
     expect(search).toHaveAttribute('placeholder', 'Rechercher un dossier (réf. DOS-…, n° e-constat, plaque)');
 
     fireEvent.change(search, { target: { value: '00007-116' } });
+    await waitFor(() => expect(queue().queryByText('fc-1')).not.toBeInTheDocument());
     await waitFor(() => expect(queue().getByText('fc-7')).toBeInTheDocument());
-    expect(queue().queryByText('fc-1')).not.toBeInTheDocument();
-    expect(calls.some((u) => u.searchParams.get('q') === '00007-116' && u.searchParams.get('page') === '1' && u.searchParams.get('pageSize') === '6')).toBe(true);
+    expect(calls.some((u) => u.searchParams.get('q') === '00007-116' && u.searchParams.get('page') === '1' && u.searchParams.get('pageSize') === '10')).toBe(true);
   });
 });
