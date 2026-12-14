@@ -128,7 +128,7 @@ export default function MatchingPage() {
           t('matching.col.score'),
           t('matching.col.status'),
         ],
-        res.items.map((r) => [dossierNumber(r), r.reference, formatStamp(r.at, locale), `${r.companyA} ${presentValue(r.plateA) ?? ''}`.trim(), r.companyB ? `${r.companyB} ${presentValue(r.plateB) ?? ''}`.trim() : t('matching.noPartyB'), r.score, r.status]),
+        res.items.map((r) => [dossierNumber(r), r.reference, formatStamp(r.at, locale), `${r.companyA} ${presentValue(r.plateA) ?? ''}`.trim(), r.companyB ? `${r.companyB} ${presentValue(r.plateB) ?? ''}`.trim() : r.adverseCompany ?? t('matching.noPartyB'), r.score, r.status]),
       );
       downloadCsv(`file-confrontation-${filter}.csv`, csv);
       return res.items.length;
@@ -176,17 +176,21 @@ export default function MatchingPage() {
       {
         key: 'partyB',
         header: t('matching.col.partyB'),
-        render: (r) =>
-          r.companyB ? (
-            <PartyCell company={r.companyB} agency={r.agencyB} agencyName={agencyName(r.companyB, r.agencyB)}>
-              <>
-                <MaskedValue value={r.plateB} mono />
-                {formatPartyDate(r.accidentDateB, locale) ? <span className="mono">· {formatPartyDate(r.accidentDateB, locale)}</span> : null}
-              </>
+        // Partie B toujours affichée : sans déclaration B, la compagnie (et l'agence) désignée par la déclaration A.
+        render: (r) => {
+          const companyB = r.companyB ?? r.adverseCompany;
+          if (!companyB) return null;
+          return (
+            <PartyCell company={companyB} agency={r.agencyB} agencyName={agencyName(companyB, r.agencyB)}>
+              {r.companyB ? (
+                <>
+                  <MaskedValue value={r.plateB} mono />
+                  {formatPartyDate(r.accidentDateB, locale) ? <span className="mono">· {formatPartyDate(r.accidentDateB, locale)}</span> : null}
+                </>
+              ) : null}
             </PartyCell>
-          ) : (
-            <span className="mt-party-pending">{t('matching.partyB.pending')}</span>
-          ),
+          );
+        },
       },
       { key: 'score', header: t('matching.col.score'), render: (r) => <ScoreMeter score={r.score} thresholds={thresholds} t={t} pending={!r.refB} /> },
       { key: 'status', header: t('matching.col.status'), render: (r) => <StatusPill row={r} recours={recoursOf(r)} t={t} /> },

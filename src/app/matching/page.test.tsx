@@ -182,8 +182,20 @@ describe('Écran File des déclarations (/matching)', () => {
     expect(rows[1]).toHaveTextContent('À confirmer');
     expect(rows[1]).toHaveTextContent('60/ 100');
     expect(rows[2]).toHaveTextContent('Non apparié');
-    expect(rows[2]).toHaveTextContent('En attente de la déclaration adverse');
+    // Partie B toujours affichée : plus de mention « En attente de la déclaration adverse ».
+    expect(rows[2]).not.toHaveTextContent('En attente de la déclaration adverse');
     expect(screen.queryByText('A_CONFIRMER')).not.toBeInTheDocument();
+  });
+
+  it('affiche en partie B la compagnie désignée par la déclaration A tant que B n’a pas déclaré', async () => {
+    const seule = queueItem(2, { refB: undefined, companyB: undefined, plateB: undefined, adverseCompany: 'SAA', status: 'A_CONFIRMER', level: 'NON', score: 0 });
+    mockQueueApi(ME_WITH_MATCH_DECIDE, [seule]);
+    renderWithProviders(<MatchingPage />);
+
+    await waitFor(() => expect(screen.getByText('MAT-261013-002')).toBeInTheDocument());
+    const row = screen.getAllByRole('row')[1];
+    expect(row).toHaveTextContent('SAA');
+    expect(row).not.toHaveTextContent('En attente de la déclaration adverse');
   });
 
   /** Colonne « Étape » : l'étape réelle du dossier (recours en opposition) et sa référence, lues depuis `/recours`. */
