@@ -61,38 +61,56 @@ a {
   --head-h: 76px;
   --side-w: 248px;
   --side-w-collapsed: 68px;
-  --nav-ink: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  /* Retour client 15/12 (maquette claire) : libellés du menu #3F4B48 ; écran courant en orange foncé #A94B08
+     (texte, icône, initiales de l'avatar) et filet #C4560A. */
+  --nav-ink: #3f4b48;
+  --nav-active-ink: #a94b08;
+  --nav-active-bar: #c4560a;
 
-  /* Retour client 14/12 : bandeau gris-vert #E3E6E4 (thème clair), au lieu de `--k-canvas`. */
-  --shell-bg: #e3e6e4;
-  --shell-ink: var(--k-head);
+  /* Retour client 15/12 : bandeau blanc (avant : gris-vert #E3E6E4), séparé du contenu par un filet. */
+  --shell-bg: #ffffff;
+  --shell-ink: var(--ink);
   --shell-line: var(--k-line);
-  --shell-pill-ink: var(--k-head);
-  --shell-hover: rgba(255, 255, 255, 0.7);
+  --shell-pill-ink: var(--ink);
+  --shell-hover: #f3f5f4;
   --shell-scheme: light;
   --shell-active: var(--k-pri);
+  /* Retour client 15/12 : filet sous le bandeau et à droite du menu, même teinte en clair (--rule). */
+  --page-line: var(--rule);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --shell-bg: var(--k-head);
-    --shell-ink: var(--k-head-ink);
-    --shell-line: var(--k-head-line);
-    --shell-pill-ink: #e9efec;
-    --shell-hover: rgba(255, 255, 255, 0.07);
+    /* Retour client 15/12 : bandeau, menu et page sur le même bleu nuit #131A2B ; les cartes (--paper) ressortent. */
+    --shell-bg: #131a2b;
+    --page-bg: #131a2b;
+    --page-line: #222b43;
+    --shell-ink: var(--ink);
+    --shell-line: #222b43;
+    --shell-pill-ink: var(--ink);
+    --shell-hover: rgba(255, 255, 255, 0.05);
     --shell-scheme: dark;
     --shell-active: var(--k-acc);
+    --nav-ink: color-mix(in srgb, var(--ink) 74%, var(--paper));
+    --nav-active-ink: var(--k-acc);
+    --nav-active-bar: var(--k-pri);
   }
 }
 
 :root[data-theme='dark'] {
-  --shell-bg: var(--k-head);
-  --shell-ink: var(--k-head-ink);
-  --shell-line: var(--k-head-line);
-  --shell-pill-ink: #e9efec;
-  --shell-hover: rgba(255, 255, 255, 0.07);
+  /* Retour client 15/12 : bandeau, menu et page sur le même bleu nuit #131A2B ; les cartes (--paper) ressortent. */
+  --shell-bg: #131a2b;
+  --page-bg: #131a2b;
+  --page-line: #222b43;
+  --shell-ink: var(--ink);
+  --shell-line: #222b43;
+  --shell-pill-ink: var(--ink);
+  --shell-hover: rgba(255, 255, 255, 0.05);
   --shell-scheme: dark;
   --shell-active: var(--k-acc);
+  --nav-ink: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  --nav-active-ink: var(--k-acc);
+  --nav-active-bar: var(--k-pri);
 }
 
 body {
@@ -118,6 +136,8 @@ body {
   padding: 0 var(--s-5);
   background: var(--shell-bg);
   color: var(--shell-ink);
+  /* Retour client 15/12 : filet entre le bandeau et le contenu, même teinte que celui du menu (clair et sombre). */
+  border-bottom: 1px solid var(--page-line);
   position: sticky;
   top: 0;
   z-index: 30;
@@ -278,6 +298,11 @@ body {
   border-radius: 9px;
 }
 
+/* Retour client 15/12 : le logo a une version pour le thème sombre ; une seule des deux images est affichée. */
+.idaa-chip img.idaa-logo-dark {
+  display: none;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .idaa-chip {
     background: #ffffff;
@@ -315,11 +340,6 @@ body {
 }
 
 .tb-sep {
-/* Retour client 15/12 : le logo a une version pour le thème sombre ; une seule des deux images est affichée. */
-.idaa-chip img.idaa-logo-dark {
-  display: none;
-}
-
   width: 1px;
   height: 28px;
   background: var(--shell-line);
@@ -431,7 +451,7 @@ select.tb-pill option {
   border: 1px solid color-mix(in srgb, var(--k-pri) 22%, transparent);
   border-radius: 50%;
   background: var(--k-mint);
-  color: var(--k-pri);
+  color: var(--nav-active-ink);
   font: inherit;
   font-weight: 600;
   font-size: 13px;
@@ -842,8 +862,8 @@ select.tb-pill option {
   flex: 1;
   display: grid;
   grid-template-columns: var(--side-w) minmax(0, 1fr);
-  background: var(--paper);
-  border-radius: 28px 28px 0 0;
+  /* Thème sombre : fond de page distinct des cartes (--page-bg) ; thème clair : --paper, inchangé. */
+  background: var(--page-bg, var(--paper));
   position: relative;
   min-height: calc(100vh - var(--head-h));
 }
@@ -852,19 +872,8 @@ select.tb-pill option {
   grid-template-columns: var(--side-w-collapsed) minmax(0, 1fr);
 }
 
-.sheet-grip {
-  position: absolute;
-  top: 9px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 38px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--rule-strong);
-}
-
 .sidebar {
-  border-inline-end: 1px solid var(--rule);
+  border-inline-end: 1px solid var(--page-line);
   padding: 26px 10px 18px;
   display: flex;
   flex-direction: column;
@@ -893,7 +902,8 @@ select.tb-pill option {
   padding: 0 12px 4px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--ink-2);
+  /* Retour client 15/12 : titre de rubrique plus pâle que les éléments, pour l'en distinguer. */
+  color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -909,8 +919,14 @@ select.tb-pill option {
   border-radius: 12px;
   color: var(--nav-ink);
   text-decoration: none;
-  font-size: 14px;
+  /* Retour client 15/12 : un peu plus petit (avant : 14px). */
+  font-size: 13px;
   min-width: 0;
+}
+
+/* Retour client 15/12 : éléments décalés sous le titre de leur rubrique, pour bien séparer les deux. */
+.side-group .side-item {
+  margin-inline-start: 10px;
 }
 
 .side-item:hover {
@@ -919,7 +935,7 @@ select.tb-pill option {
 
 .side-item.active {
   background: var(--k-mint);
-  color: var(--k-pri);
+  color: var(--nav-active-ink);
   font-weight: 600;
 }
 
@@ -928,11 +944,12 @@ select.tb-pill option {
   content: '';
   position: absolute;
   inset-block: 9px;
-  inset-inline-start: -10px;
+  /* Filet contre le bord de la barre latérale : compense le padding (10px) et le décalage de l'élément (10px). */
+  inset-inline-start: -20px;
   width: 3px;
   border-start-end-radius: 3px;
   border-end-end-radius: 3px;
-  background: var(--k-pri);
+  background: var(--nav-active-bar);
 }
 
 .side-icon {
@@ -941,7 +958,7 @@ select.tb-pill option {
 }
 
 .side-item.active .side-icon {
-  color: var(--k-pri);
+  color: var(--nav-active-ink);
 }
 
 .side-label {
@@ -1090,6 +1107,10 @@ select.tb-pill option {
   padding: 0;
 }
 
+.sidebar.collapsed .side-group .side-item {
+  margin-inline-start: 0;
+}
+
 .sidebar.collapsed .side-item.active::before {
   inset-inline-start: -8px;
 }
@@ -1107,7 +1128,6 @@ select.tb-pill option {
   .sheet-wrap,
   .shell:has(.sidebar.collapsed) .sheet-wrap {
     grid-template-columns: minmax(0, 1fr);
-    border-radius: 20px 20px 0 0;
   }
   .sidebar {
     display: none;
@@ -1374,7 +1394,8 @@ select.tb-pill option {
 
 .kpi {
   background: var(--k-soft);
-  border: 0;
+  /* Retour client 15/12 (maquette) : liseré très léger autour des tuiles. */
+  border: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
   border-radius: 16px;
   padding: 14px 16px 13px;
   min-width: 0;

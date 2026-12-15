@@ -5,7 +5,10 @@
  */
 
 :root {
-  /* --- Couleurs — thème clair --- */
+  /* --- Couleurs — thème clair ---
+   * Retour client 15/12 : maquette claire — bandeau, menu et page blancs, filets #E3E6E4, tuiles #F7F8F7,
+   * encre #17211E (secondaire #5C6966), écran courant sur #FDEEDF.
+   */
   --k-head: #000e08;
   --k-head-ink: #ffffff;
   --k-head-line: #363f3b;
@@ -22,11 +25,11 @@
   --k-grad: linear-gradient(135deg, #de6a0c 0%, #ef7515 100%);
   /* Texte posé sur un fond `--k-pri` (bouton plein, onglet actif…) : blanc en clair, encre sombre en sombre. */
   --k-on-pri: #ffffff;
-  --k-soft: #f2f7fb;
+  --k-soft: #f7f8f7;
   --k-soft-2: #f3f6f6;
-  --k-mint: #fff3e8;
+  --k-mint: #fdeedf;
   --k-line: #cdd1d0;
-  --k-line-2: #e6ebea;
+  --k-line-2: #e3e6e4;
   --k-red: #ea3736;
   --k-red-2: #f04a4c;
   --k-yellow: #ffc746;
@@ -35,10 +38,10 @@
   --paper: #ffffff;
   --paper-2: #f3f6f6;
   --sheet: #f2f7fb;
-  --ink: #000e08;
-  --ink-2: #6a6e6d;
-  --ink-3: #8c908f;
-  --rule: #e6ebea;
+  --ink: #17211e;
+  --ink-2: #5c6966;
+  --ink-3: #7d8885;
+  --rule: #e3e6e4;
   --rule-strong: #cdd1d0;
   /* Vert sémantique (Réglé, Éligible IDA, succès, Actif) : 5,41:1 sur blanc, 4,78:1 sur --ok-soft. */
   --ok: #18794c;
@@ -98,24 +101,27 @@
   --shadow-sheet: none;
 }
 
-/* --- Couleurs — thème sombre : préférence système --- */
+/* --- Couleurs — thème sombre : préférence système ---
+ * Retour client 15/12 : palette bleu nuit de la maquette — fond #131A2B (bandeau, menu, page, cf. globals.css),
+ * cartes #171E32 (--paper), champs et en-têtes de tableau #1B2338 (--paper-2), filets #263049.
+ */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --paper: #0f1524;
-    --paper-2: #151d30;
-    --sheet: #1a2338;
-    --ink: #e6eaf2;
-    --ink-2: #aeb7ca;
-    --ink-3: #7d88a0;
-    --rule: #2a3550;
-    --rule-strong: #3b4866;
-    --ok: #4cc38a;
+    --paper: #171e32;
+    --paper-2: #1b2338;
+    --sheet: #1b2338;
+    --ink: #e8ebf2;
+    --ink-2: #8d97ad;
+    --ink-3: #848ea4;
+    --rule: #263049;
+    --rule-strong: #34405e;
+    --ok: #5ac689;
     --ko: #f2766b;
     --warn: #e3c84a;
     /* Surfaces douces (tuiles, pastilles) */
-    --k-soft: #172036;
-    --k-soft-2: #182136;
-    --k-mint: #3a2414;
+    --k-soft: #1b2338;
+    --k-soft-2: #1b2338;
+    --k-mint: #33292a;
     /* Orange du logo #DE6A0C aussi en sombre (retour client 30/11) ; le texte posé dessus reste en encre
        sombre (--k-on-pri, 5,6:1). */
     --k-pri: #de6a0c;
@@ -125,33 +131,33 @@
     --k-grad: linear-gradient(135deg, #de6a0c 0%, #ef7515 100%);
     --k-on-pri: #1b0f05;
     --focus: #de6a0c;
-    --ok-soft: #12352a;
+    --ok-soft: #1a2f38;
     --ko-soft: #3a1c22;
     --warn-soft: #35300f;
   --on-warn: #1b1405;
   --contest: #d3a6ec;
   --contest-soft: #33233f;
-    --neutral-soft: #182136;
+    --neutral-soft: #1b2338;
   }
 }
 
 /* --- Couleurs — thème sombre : forcé explicitement --- */
 :root[data-theme='dark'] {
-  --paper: #0f1524;
-  --paper-2: #151d30;
-  --sheet: #1a2338;
-  --ink: #e6eaf2;
-  --ink-2: #aeb7ca;
-  --ink-3: #7d88a0;
-  --rule: #2a3550;
-  --rule-strong: #3b4866;
-  --ok: #4cc38a;
+  --paper: #171e32;
+  --paper-2: #1b2338;
+  --sheet: #1b2338;
+  --ink: #e8ebf2;
+  --ink-2: #8d97ad;
+  --ink-3: #848ea4;
+  --rule: #263049;
+  --rule-strong: #34405e;
+  --ok: #5ac689;
   --ko: #f2766b;
   --warn: #e3c84a;
   /* Surfaces douces (tuiles, pastilles) */
-  --k-soft: #172036;
-  --k-soft-2: #182136;
-  --k-mint: #3a2414;
+  --k-soft: #1b2338;
+  --k-soft-2: #1b2338;
+  --k-mint: #33292a;
   --k-pri: #de6a0c;
   --k-pri-2: #de6a0c;
   --k-acc: #f59a52;
@@ -159,11 +165,11 @@
   --k-grad: linear-gradient(135deg, #de6a0c 0%, #ef7515 100%);
   --k-on-pri: #1b0f05;
   --focus: #de6a0c;
-  --ok-soft: #12352a;
+  --ok-soft: #1a2f38;
   --ko-soft: #3a1c22;
   --warn-soft: #35300f;
   --on-warn: #1b1405;
   --contest: #d3a6ec;
   --contest-soft: #33233f;
-  --neutral-soft: #182136;
+  --neutral-soft: #1b2338;
 }
