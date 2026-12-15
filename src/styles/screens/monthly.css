@@ -459,30 +459,42 @@
   color: var(--ko);
 }
 
+/* Retour client 15/12 : bascule « À recevoir / À payer » en contrôle segmenté — un rail gris commun, l'option
+   active en pastille blanche surélevée (comme le choix de langue), l'autre en retrait : on voit qu'on bascule. */
 .mo-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 0 20px 16px;
+  display: flex;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  gap: 2px;
+  margin: 0 20px 16px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 
 .mo-switch-btn {
-  display: flex;
+  display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 44px;
+  gap: 14px;
+  height: 34px;
   padding: 0 14px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
   font: inherit;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.mo-switch-btn:hover {
-  border-color: var(--k-pri);
+.mo-switch-btn:hover:not(.on) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
 }
 
 .mo-switch-btn:focus-visible {
@@ -491,9 +503,14 @@
 }
 
 .mo-switch-btn.on {
-  border-color: var(--k-pri);
-  background: var(--k-mint);
+  background: var(--paper);
   color: var(--k-pri);
+  box-shadow: 0 1px 3px rgba(0, 14, 8, 0.14);
+  cursor: default;
+}
+
+.mo-switch-btn:not(.on) .mo-switch-amount {
+  color: var(--ink-2);
 }
 
 .mo-switch-label {
@@ -511,7 +528,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--k-r-pill);
-  background: var(--paper-2);
+  /* Sur le rail gris de la bascule : un gris plus soutenu, pour rester lisible sur l'option inactive. */
+  background: var(--rule);
   color: var(--ink-2);
   font-size: 11.5px;
   font-weight: 700;
@@ -551,8 +569,7 @@
 }
 
 @media (max-width: 760px) {
-  .mo-kpis.mo-kpis-4,
-  .mo-switch {
+  .mo-kpis.mo-kpis-4 {
     grid-template-columns: 1fr;
   }
 }
