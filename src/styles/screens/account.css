@@ -1,0 +1,283 @@
+/*
+ * Refonte UX 15/12 — page « Paramètres » du compte (`/compte`), d'après la maquette client : une section par bloc,
+ * titre et aide à gauche, carte à droite, sections séparées par un filet.
+ */
+
+.acct-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+.acct-title {
+  margin: 0 0 var(--s-6, 32px);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.acct-section {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  gap: var(--s-6, 32px);
+  padding: 0 0 28px;
+}
+
+.acct-section + .acct-section {
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+
+.acct-section-head h2 {
+  margin: 10px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.acct-section-head p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.acct-card {
+  padding: 20px 22px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+/* Profil : informations gérées par un administrateur, dans un encart gris. */
+.acct-readonly {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.acct-readonly dt {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.acct-readonly dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.acct-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.acct-hint-solo {
+  margin: 0;
+}
+
+/* Formulaires (nom affiché, mot de passe) : champs pleine largeur de la carte. */
+.acct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.acct-readonly + .acct-hint + .acct-form {
+  margin-top: 22px;
+}
+
+.acct-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acct-field label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.acct-control {
+  position: relative;
+}
+
+.acct-control input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.acct-control input:focus-visible {
+  outline: none;
+  border-color: var(--k-pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-pri) 18%, transparent);
+}
+
+.acct-control input[aria-invalid='true'] {
+  border-color: var(--ko);
+}
+
+/* Bouton afficher / masquer du mot de passe, dans le champ (côté fin de ligne, RTL compris). */
+.acct-control:has(.acct-eye) input {
+  padding-inline-end: 46px;
+}
+
+.acct-eye {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.acct-eye:hover {
+  color: var(--ink);
+}
+
+.acct-error {
+  font-size: 12.5px;
+  color: var(--ko);
+}
+
+.acct-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: 4px;
+}
+
+.acct-cancel {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.acct-cancel:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* Préférences : libellé et aide à gauche, contrôle à droite, lignes séparées par un filet. */
+.acct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  width: 100%;
+  padding: 4px 0;
+  color: var(--ink);
+}
+
+.acct-row + .acct-row {
+  margin-top: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.acct-row-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.acct-row-label strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.acct-row-label small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.acct-toggle {
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.acct-row.acct-toggle:first-child {
+  border-top: 0;
+}
+
+/* Langue : contrôle segmenté, langue courante en pastille blanche et orange. */
+.acct-lang {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--paper-2);
+}
+
+.acct-lang button {
+  min-width: 72px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.acct-lang button:hover:not(.on) {
+  color: var(--k-pri);
+}
+
+.acct-lang button.on {
+  background: var(--paper);
+  color: var(--k-pri);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 14, 8, 0.12);
+}
+
+@media (max-width: 860px) {
+  .acct-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .acct-section-head h2 {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .acct-row:not(.acct-toggle) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .acct-lang button {
+    min-width: 0;
+  }
+}

@@ -29,6 +29,7 @@ import '@/styles/screens/dossier.css';
 import '@/styles/screens/cancellation.css';
 import '@/styles/screens/agences.css';
 import '@/styles/screens/rectifications.css';
+import '@/styles/screens/account.css';
 
 export const metadata: Metadata = {
   title: 'IDA Place',

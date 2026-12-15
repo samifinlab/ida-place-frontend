@@ -25,6 +25,8 @@ export interface MeResponse {
   roleFamily?: 'ADMIN' | 'COMPAGNIE' | 'AGENCE' | 'COMMISSION' | 'SUPERVISION';
   /** Q3b, avis expert 30/11 — membre de la Commission : compagnie représentée, ou `UAR` (déport). */
   representedCompany?: string;
+  /** Refonte UX 15/12 : le mot de passe se change dans l'application (`POST /me/password`). */
+  passwordManaged?: boolean;
 }
 
 /** Notification (retour client 2026-11-16) — `GET /notifications`. */
