@@ -372,15 +372,10 @@ function Overview({ data, label, t, locale }: { data: PilotageOverview; label: s
               {data.coutMoyen.global === null ? null : <small> DA</small>}
             </div>
             <div className="pi-big-label pi-rule">{t('pilo.cost.scope')}</div>
-            <div className="pi-cost-cols">
-              <div>
-                <h3 className="pi-subhead">{t('pilo.cost.byWilaya')}</h3>
-                <CostList items={data.coutMoyen.parWilaya} t={t} locale={locale} withName />
-              </div>
-              <div>
-                <h3 className="pi-subhead">{t('pilo.cost.byVehicle')}</h3>
-                <CostList items={data.coutMoyen.parCategorieVehicule} t={t} locale={locale} />
-              </div>
+            {/* Retour client 15/12 : le détail « Par catégorie de véhicule » est retiré ; seul le détail par wilaya reste. */}
+            <div>
+              <h3 className="pi-subhead">{t('pilo.cost.byWilaya')}</h3>
+              <CostList items={data.coutMoyen.parWilaya} t={t} locale={locale} withName />
             </div>
           </div>
         </section>
