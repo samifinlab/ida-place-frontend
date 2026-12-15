@@ -1779,6 +1779,8 @@ export interface LedgerEntry {
   at: string;
   hash: string;
   prevHash: string | null;
+  /** Numéro d'ordre dans le journal (séquence d'écriture), indépendant des filtres — « #241 ». */
+  seq?: number;
 }
 
 export interface LedgerVerifyResult {
