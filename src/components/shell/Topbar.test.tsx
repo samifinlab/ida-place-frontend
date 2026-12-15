@@ -143,9 +143,12 @@ describe('Topbar — logo', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   // Retours client 30/11 : même logo que la page d'accueil publique, sans masque.
-  it('logo de l’en-tête = celui de la page d’accueil (/landing/site/ida-assurance.webp)', async () => {
+  // Retour client 15/12 : une version claire du logo pour le thème sombre ; le CSS n'en affiche qu'une.
+  it('logo de l’en-tête : celui de la page d’accueil en clair, sa version claire en sombre', async () => {
     render(MEMBRE, { unreadCount: 0, items: [] });
-    const logo = await screen.findByRole('img', { name: 'IDA Assurance' });
-    expect(logo).toHaveAttribute('src', '/landing/site/ida-assurance.webp');
+    await screen.findAllByRole('img', { name: 'IDA Assurance' });
+    const logos = screen.getAllByRole('img', { name: 'IDA Assurance' });
+    expect(logos.find((l) => l.classList.contains('idaa-logo-light'))).toHaveAttribute('src', '/landing/site/ida-assurance.webp');
+    expect(logos.find((l) => l.classList.contains('idaa-logo-dark'))).toHaveAttribute('src', '/ida-assurance-logo-dark.png');
   });
 });

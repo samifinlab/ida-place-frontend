@@ -283,8 +283,15 @@ body {
     background: #ffffff;
     border: 1px solid rgba(0, 14, 8, 0.08);
   }
-  :root:not([data-theme='light']) .idaa-wordmark {
-    padding: 5px 14px;
+  :root:not([data-theme='light']) .idaa-chip.idaa-wordmark {
+    background: transparent;
+    border: 0;
+  }
+  :root:not([data-theme='light']) .idaa-chip img.idaa-logo-light {
+    display: none;
+  }
+  :root:not([data-theme='light']) .idaa-chip img.idaa-logo-dark {
+    display: block;
   }
 }
 
@@ -293,11 +300,26 @@ body {
   border: 1px solid rgba(0, 14, 8, 0.08);
 }
 
-:root[data-theme='dark'] .idaa-wordmark {
-  padding: 5px 14px;
+/* Thème sombre : le logo clair se pose directement sur le bandeau, sans cartouche blanc. */
+:root[data-theme='dark'] .idaa-chip.idaa-wordmark {
+  background: transparent;
+  border: 0;
+}
+
+:root[data-theme='dark'] .idaa-chip img.idaa-logo-light {
+  display: none;
+}
+
+:root[data-theme='dark'] .idaa-chip img.idaa-logo-dark {
+  display: block;
 }
 
 .tb-sep {
+/* Retour client 15/12 : le logo a une version pour le thème sombre ; une seule des deux images est affichée. */
+.idaa-chip img.idaa-logo-dark {
+  display: none;
+}
+
   width: 1px;
   height: 28px;
   background: var(--shell-line);
