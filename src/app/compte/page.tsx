@@ -217,9 +217,13 @@ function PasswordForm() {
   const ready = !!current && next.length >= PASSWORD_MIN && next === confirm && next !== current;
 
   const change = useMutation({
-    mutationFn: () => apiPost<void>('/me/password', { currentPassword: current, newPassword: next }),
-    onSuccess: () => {
-      toast(t('account.password.saved'), 'ok');
+    mutationFn: () => apiPost<{ otherSessionsClosed?: number | null }>('/me/password', { currentPassword: current, newPassword: next }),
+    onSuccess: (res) => {
+      // Retour sécurité 15/12 : les autres sessions sont fermées par le serveur ; un échec est signalé, pas masqué.
+      const closed = res?.otherSessionsClosed;
+      if (closed === null) toast(t('account.password.sessionsFailed'), 'warn');
+      else if (closed && closed > 0) toast(t('account.password.sessionsClosed').replace('{count}', String(closed)), 'ok');
+      else toast(t('account.password.saved'), 'ok');
       setCurrent('');
       setNext('');
       setConfirm('');
