@@ -1,65 +1,535 @@
-/* Écran Pilotage (revue UX + métier 2026-10-27) — réutilise les classes `.st-*` de /stats
-   (sheet/card/empty/hbars/foot) ; seules les classes propres à cet écran sont ici. */
+/* Écran Pilotage — cockpit de place et pilotage fusionnés (maquette 14/12). */
 
-.pi-dl {
+.pi-screen {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0;
+  gap: 16px;
 }
 
-.pi-dl > div {
+.pi-screen .sheet + .sheet,
+.pi-screen .sheet + .pi-pair,
+.pi-screen .pi-pair + .pi-pair,
+.pi-screen .pi-pair + .sheet {
+  margin-top: 0;
+}
+
+.pi-screen .folio-h {
+  align-items: flex-start;
+}
+
+/* --- Sélecteur de période --- */
+.pi-pp {
+  position: relative;
+}
+
+.pi-pp-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pi-pp-button:hover {
+  background: var(--paper-2);
+}
+
+.pi-pp-button:focus-visible {
+  outline: 2px solid var(--k-pri);
+  outline-offset: 2px;
+}
+
+.pi-pp-pop {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow-sheet);
+}
+
+.pi-pp-presets {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.pi-dl dt {
+.pi-pp-chip {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--k-r-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.pi-pp-chip:hover {
+  background: var(--paper-2);
+}
+
+.pi-pp-chip[aria-pressed='true'] {
+  border-color: var(--k-pri);
+  background: var(--k-soft);
+  color: var(--k-pri);
+  font-weight: 600;
+}
+
+.pi-pp-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pi-pp-dates label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
-.pi-dl dd {
-  margin: 0;
+.pi-pp-dates input {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.pi-pp-error {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ko);
+}
+
+.pi-pp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.pi-pp-reset {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pi-pp-reset:hover {
+  color: var(--ink);
+}
+
+.pi-pp-apply {
+  border-radius: var(--k-r-pill);
+}
+
+/* --- Indicateurs : une seule carte, quatre colonnes séparées --- */
+.pi-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  overflow: hidden;
+}
+
+.pi-kpi {
+  padding: 24px;
+  border-inline-start: 1px solid var(--rule);
+}
+
+.pi-kpi:first-child {
+  border-inline-start: 0;
+}
+
+.pi-kpi-value {
+  font-family: var(--f-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  font-feature-settings: 'tnum';
+}
+
+.pi-kpi-value small {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.pi-kpi-label {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.pi-kpi-extra {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* --- Cartes --- */
+.pi-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pi-pair-wide {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+@media (max-width: 1020px) {
+  .pi-pair,
+  .pi-pair-wide {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pi-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 12px;
+}
+
+.pi-card-head h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pi-card-body {
+  padding: 4px 24px 24px;
+}
+
+.pi-pad {
+  padding: 0 24px 24px;
+}
+
+.pi-chip {
+  padding: 3px 12px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.pi-muted {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
 }
 
 .pi-subhead {
-  font-size: 12.5px;
-  font-weight: 700;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink-2);
-  margin: 0 0 8px;
 }
 
-.pi-global {
-  margin: 0 0 14px;
-  font-size: 14px;
+/* --- Compensation : à recevoir | à payer --- */
+.pi-comp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 24px 24px;
 }
 
-.pi-wilaya-list {
-  margin: 0 0 8px;
-  padding: 0 0 0 18px;
+.pi-comp-col + .pi-comp-col {
+  border-inline-start: 1px solid var(--rule);
+  padding-inline-start: 32px;
+}
+
+.pi-comp-col:first-child {
+  padding-inline-end: 32px;
+}
+
+@media (max-width: 1020px) {
+  .pi-comp {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .pi-comp-col + .pi-comp-col {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+
+  .pi-comp-col:first-child {
+    padding-inline-end: 0;
+  }
+}
+
+.pi-comp-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.pi-comp-head strong {
+  color: var(--ink-2);
+}
+
+.pi-comp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
+  gap: 10px;
 }
 
-.pi-wilaya-list li {
+.pi-comp-list li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 16px;
+}
+
+.pi-comp-co {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pi-comp-co b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pi-comp-track,
+.pi-cost-track {
+  display: block;
+  height: 10px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.pi-comp-track > span,
+.pi-cost-track > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--k-r-pill);
+}
+
+.pi-comp-col.receive .pi-comp-track > span {
+  background: var(--ok);
+}
+
+.pi-comp-col.pay .pi-comp-track > span {
+  background: var(--ko);
+}
+
+.pi-comp-amount {
+  text-align: end;
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+
+.pi-comp-col.receive .pi-comp-amount {
+  color: var(--ok);
+}
+
+.pi-comp-col.pay .pi-comp-amount {
+  color: var(--ko);
+}
+
+/* --- Grand chiffre (appariement, coût moyen) --- */
+.pi-big {
+  font-family: var(--f-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  font-feature-settings: 'tnum';
+}
+
+.pi-big small {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.pi-big-label {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.pi-rule {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pi-progress {
+  height: 8px;
+  margin: 16px 0 6px;
+  border-radius: var(--k-r-pill);
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.pi-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--k-r-pill);
+  background: var(--k-pri);
+}
+
+.pi-rows {
+  margin: 0;
+}
+
+.pi-rows > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
 }
 
-.pi-see-more {
-  display: inline-block;
-  margin-top: 6px;
+.pi-rows dt {
+  color: var(--ink-2);
+}
+
+.pi-rows dd {
+  margin: 0;
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+}
+
+/* --- Acteurs de la place --- */
+.pi-actors {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.pi-actors th,
+.pi-actors td {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: end;
+}
+
+.pi-actors th:first-child {
+  text-align: start;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.pi-actors thead th {
+  padding-top: 0;
   font-size: 12.5px;
-  color: var(--k-pri);
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
-.pi-scope-note {
-  margin-bottom: 14px;
+.pi-actors thead th + th {
+  padding-inline-start: 24px;
+}
+
+.pi-actors tbody tr:last-child th,
+.pi-actors tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pi-actors td {
+  font-feature-settings: 'tnum';
+}
+
+.pi-actors td.strong {
+  font-weight: 600;
+}
+
+/* --- Déclarations par mois --- */
+.pi-note {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.pi-note strong {
+  color: var(--ink);
+}
+
+/* --- Coût moyen --- */
+.pi-cost-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.pi-cost-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pi-cost-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.pi-cost-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.pi-cost-track {
+  height: 8px;
+}
+
+.pi-cost-track > span {
+  background: var(--k-pri-2);
+}
+
+.pi-cost-amount {
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
 }

@@ -166,10 +166,10 @@ describe('AuthProvider — mode Keycloak (SEC-01)', () => {
 describe('safeReturnTo', () => {
   it('n’accepte que des chemins internes', () => {
     expect(safeReturnTo('/matching?x=1')).toBe('/matching?x=1');
-    expect(safeReturnTo('https://evil.example')).toBe('/cockpit');
-    expect(safeReturnTo('//evil.example')).toBe('/cockpit');
-    expect(safeReturnTo('/\\evil.example')).toBe('/cockpit');
-    expect(safeReturnTo('/auth/callback?code=x')).toBe('/cockpit');
-    expect(safeReturnTo(undefined)).toBe('/cockpit');
+    expect(safeReturnTo('https://evil.example')).toBe('/pilotage');
+    expect(safeReturnTo('//evil.example')).toBe('/pilotage');
+    expect(safeReturnTo('/\\evil.example')).toBe('/pilotage');
+    expect(safeReturnTo('/auth/callback?code=x')).toBe('/pilotage');
+    expect(safeReturnTo(undefined)).toBe('/pilotage');
   });
 });

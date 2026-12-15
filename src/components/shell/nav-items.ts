@@ -10,7 +10,6 @@ import {
   FileText,
   FolderOpen,
   Gauge,
-  LayoutGrid,
   Link,
   LucideIcon,
   Network,
@@ -79,8 +78,8 @@ function hasNavPrivilege(item: NavItem, hasPrivilege: (p: string) => boolean, ro
 
 /** Inventaire des 16 écrans — A.4 + onglet Pilotage (revue UX + métier 2026-10-27) + écran Dossiers (2026-11-02). Ordre = ordre de la barre latérale. */
 export const NAV_ITEMS: NavItem[] = [
+  // Retour client 14/12 : le cockpit de place est fusionné dans « Pilotage » (`/cockpit` y redirige).
   // --- Vue d'ensemble ---
-  { href: '/cockpit', group: 'overview', labelKey: 'nav.cockpit', titleKey: 'cockpit.title', icon: LayoutGrid, mono: 'CO', placeOnly: true },
   { href: '/pilotage', group: 'overview', labelKey: 'nav.pilotage', titleKey: 'pilotage.title', icon: Gauge, mono: 'PI', placeOnly: true },
   // Retour client 24/11 (convention IDA : confrontation par les agences) : « Mes agences » — supervision
   // d'une compagnie (correspondant IDA, trésorier) ; la place l'ouvre en choisissant la compagnie. Fermé
@@ -178,7 +177,7 @@ export const COMMISSION_HOME = '/commission';
 
 export function homePath(companyActor: boolean, hasPrivilege: (p: string) => boolean = () => true, role?: string): string {
   if (role === 'MEMBRE_COMMISSION') return COMMISSION_HOME;
-  if (!companyActor) return '/cockpit';
+  if (!companyActor) return '/pilotage';
   if (hasPrivilege('matchDecide')) return COMPANY_HOME;
   return role === 'AGENCE' ? '/dossiers' : SUPERVISION_HOME;
 }
@@ -205,7 +204,7 @@ export function groupNavItems(items: NavItem[]): Array<{ group: NavGroup; items:
 }
 
 /** Barre mobile inférieure — 4 items principaux explicitement désignés par A.3 + "Plus". */
-export const MOBILE_PRIMARY_HREFS = ['/cockpit', '/exchanges', '/quarter', '/ledger'];
+export const MOBILE_PRIMARY_HREFS = ['/pilotage', '/exchanges', '/quarter', '/ledger'];
 
 /** Item de navigation correspondant au chemin courant (titre de l'en-tête). */
 export function currentNavItem(pathname: string | null): NavItem | undefined {

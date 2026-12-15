@@ -843,6 +843,26 @@ export interface CockpitAlerteConventionnelle {
   detectedAt: string;
 }
 
+/** Retour client 14/12 — `GET /cockpit/overview?from=&to=` (écran « Pilotage », cockpit fusionné). */
+export interface PilotageOverviewCost {
+  code: string;
+  name?: string;
+  count: number;
+  avgAmount: number;
+}
+
+export interface PilotageOverview {
+  period: { from: string | null; to: string | null };
+  kpis: { recoursEnCours: number; delaisDepasses: number; declarations: number; declarations24h: number; dossiers: number; dossiersIda: number; eligibiliteRatePct: number | null };
+  compensation: { positions: { code: string; net: number }[] };
+  appariement: { tauxAppariementPct: number | null; tauxAutoPct: number | null; enAttente: number; delaiMoyenJours: number | null; tauxHorsIdaPct: number | null };
+  acteurs: { profile: 'ADMIN' | 'COMPAGNIE' | 'AGENCE' | 'COMMISSION'; active: number; suspended: number }[];
+  monthlyDeclarations: { month: string; declarations: number }[];
+  topWilayas: { code: string; name: string; declarations: number }[];
+  coutMoyen: { global: number | null; parWilaya: PilotageOverviewCost[]; parCategorieVehicule: PilotageOverviewCost[] };
+  updatedAt: string;
+}
+
 export interface CockpitSummary {
   kpis: {
     dossiersDuJour: number;

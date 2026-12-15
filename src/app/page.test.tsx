@@ -32,10 +32,10 @@ describe('Accueil (/)', () => {
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/agences'));
   });
 
-  it('envoie un rôle place vers le cockpit', async () => {
+  it('envoie un rôle place vers le pilotage (cockpit fusionné, 14/12)', async () => {
     mockMe({ user: { id: 'op-1', name: 'Souad', email: 'souad@finlab.dz' }, role: 'OPERATEUR_PLACE', privileges: ['admin'] });
     renderWithProviders(<RootPage />);
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/cockpit'));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/pilotage'));
   });
 });

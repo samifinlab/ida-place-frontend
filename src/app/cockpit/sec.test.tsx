@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MeResponse } from '@/lib/types';
 import { renderWithProviders } from '@/test/render';
 import LedgerPage from '../ledger/page';
-import CockpitPage from './page';
+import PilotagePage from '../pilotage/page';
 
 /**
- * SEC-05 / SEC-21 — le cockpit et le journal scellé sont réservés aux rôles
+ * SEC-05 / SEC-21 — le pilotage (cockpit de place fusionné, 14/12) et le journal scellé sont réservés aux rôles
  * de la place (403 pour un rôle compagnie) : l'écran l'explique au lieu
  * d'afficher une erreur « Réessayer », et n'appelle pas l'API.
  */
@@ -33,7 +33,7 @@ describe('Écrans réservés à la place — rôle compagnie', () => {
   });
 
   it.each([
-    ['Cockpit', CockpitPage, 'Cockpit de place', ['/api/v1/cockpit/summary']],
+    ['Pilotage', PilotagePage, 'Pilotage', ['/api/v1/cockpit/overview', '/api/v1/cockpit/summary']],
     ['Journal scellé', LedgerPage, 'Journal scellé', ['/api/v1/ledger', '/api/v1/ledger/verify']],
   ] as const)('%s : notice « accès réservé », aucun appel à l’API de l’écran', async (_name, Page, title, routes) => {
     const calls = mockApi();

@@ -59,10 +59,11 @@ describe('navigation selon le profil', () => {
     expect(homePath(false, () => true, 'MEMBRE_COMMISSION')).toBe('/commission');
   });
 
-  it('un rôle place voit le cockpit ; une compagnie atterrit sur sa file de confrontation', () => {
-    expect(visibleNavItems(false).map((i) => i.href)).toContain('/cockpit');
+  it('un rôle place voit le pilotage (cockpit fusionné, 14/12) ; une compagnie atterrit sur sa file de confrontation', () => {
+    expect(visibleNavItems(false).map((i) => i.href)).toContain('/pilotage');
+    expect(visibleNavItems(false).map((i) => i.href)).not.toContain('/cockpit');
     expect(homePath(true)).toBe(COMPANY_HOME);
-    expect(homePath(false)).toBe('/cockpit');
+    expect(homePath(false)).toBe('/pilotage');
   });
 });
 
@@ -105,12 +106,12 @@ describe('navigation — agences (retour 24/11)', () => {
   it('place : file de confrontation et registre inchangés (sans privilège) ; « Agences des compagnies » retiré du menu Admin (15/12)', () => {
     const items = visibleNavItems(false, () => false, 'OPERATEUR_PLACE');
     const hrefs = items.map((i) => i.href);
-    expect(hrefs).toEqual(expect.arrayContaining(['/cockpit', '/matching', '/exchanges', '/dossiers']));
+    expect(hrefs).toEqual(expect.arrayContaining(['/pilotage', '/matching', '/exchanges', '/dossiers']));
     expect(hrefs).not.toContain('/agences');
     expect(visibleNavItems(false, () => false, 'ADMIN_UAR').map((i) => i.href)).not.toContain('/agences');
     // La Supervision garde l'entrée « Agences des compagnies ».
     expect(visibleNavItems(false, () => false, 'AUDITEUR_CSA').find((i) => i.href === '/agences')?.labelKey).toBe('nav.agencies.place');
-    expect(homePath(false, () => false, 'OPERATEUR_PLACE')).toBe('/cockpit');
+    expect(homePath(false, () => false, 'OPERATEUR_PLACE')).toBe('/pilotage');
   });
 });
 

@@ -131,11 +131,11 @@ describe('Topbar — cloche des notifications', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.pathname === '/api/v1/notifications/n-r/read')).toBe(true));
   });
 
-  it('alertHref : recours → fiche recours, commission → dossier de commission, sinon cockpit', () => {
+  it('alertHref : recours → fiche recours, commission → dossier de commission, sinon pilotage', () => {
     expect(alertHref('recours-abc')).toBe('/exchanges/abc');
     expect(alertHref('commission-xyz')).toBe('/commission/xyz');
     expect(alertHref('rectification-rev-1')).toBe('/rectifications/rev-1');
-    expect(alertHref('autre')).toBe('/cockpit');
+    expect(alertHref('autre')).toBe('/pilotage');
   });
 });
 

@@ -119,8 +119,8 @@ function currentLocation(): string {
 
 /** Destination après connexion : chemin interne uniquement (jamais d'URL absolue, ni de retour vers les pages d'authentification). */
 export function safeReturnTo(value: unknown): string {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/cockpit';
-  if (value.startsWith(CALLBACK_PATH) || value.startsWith(LOGGED_OUT_PATH)) return '/cockpit';
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/pilotage';
+  if (value.startsWith(CALLBACK_PATH) || value.startsWith(LOGGED_OUT_PATH)) return '/pilotage';
   return value;
 }
 
@@ -212,7 +212,7 @@ function BffAuthProvider({ children }: { children: React.ReactNode }) {
       mode: 'bff',
       status,
       logout,
-      login: () => login('/cockpit'),
+      login: () => login('/pilotage'),
     }),
     [data, isLoading, error, authenticated, status, logout, login],
   );
@@ -228,7 +228,7 @@ function BffAuthProvider({ children }: { children: React.ReactNode }) {
   } else if (authenticated) {
     content = children;
   } else {
-    content = <AuthScreen status={status} onLogin={() => login('/cockpit')} onRetry={retry} onLogout={logout} />;
+    content = <AuthScreen status={status} onLogin={() => login('/pilotage')} onRetry={retry} onLogout={logout} />;
   }
 
   return <AuthContext.Provider value={value}>{content}</AuthContext.Provider>;
@@ -383,7 +383,7 @@ function KeycloakAuthProvider({ children }: { children: React.ReactNode }) {
       mode: 'keycloak',
       status,
       logout,
-      login: () => login('/cockpit'),
+      login: () => login('/pilotage'),
     }),
     [data, isLoading, error, authenticated, status, logout, login],
   );
@@ -399,7 +399,7 @@ function KeycloakAuthProvider({ children }: { children: React.ReactNode }) {
   } else if (authenticated && pathname !== CALLBACK_PATH) {
     content = children;
   } else {
-    content = <AuthScreen status={status} onLogin={() => login('/cockpit')} onRetry={retry} onLogout={logout} />;
+    content = <AuthScreen status={status} onLogin={() => login('/pilotage')} onRetry={retry} onLogout={logout} />;
   }
 
   return <AuthContext.Provider value={value}>{content}</AuthContext.Provider>;

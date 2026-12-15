@@ -158,7 +158,7 @@ export function alertHref(alertId: string): string {
   if (alertId.startsWith('recours-')) return `/exchanges/${alertId.slice('recours-'.length)}`;
   if (alertId.startsWith('commission-')) return `/commission/${alertId.slice('commission-'.length)}`;
   if (alertId.startsWith('rectification-')) return rectificationHref(alertId.slice('rectification-'.length));
-  return '/cockpit';
+  return '/pilotage';
 }
 
 /**
