@@ -102,11 +102,14 @@ describe('navigation — agences (retour 24/11)', () => {
     expect(homePath(true, has(CORRESPONDANT_PRIVS), 'CORRESPONDANT_IDA')).toBe('/agences');
   });
 
-  it('place : file de confrontation et registre inchangés (sans privilège), « Agences des compagnies » proposé', () => {
+  it('place : file de confrontation et registre inchangés (sans privilège) ; « Agences des compagnies » retiré du menu Admin (15/12)', () => {
     const items = visibleNavItems(false, () => false, 'OPERATEUR_PLACE');
     const hrefs = items.map((i) => i.href);
-    expect(hrefs).toEqual(expect.arrayContaining(['/cockpit', '/matching', '/exchanges', '/agences', '/dossiers']));
-    expect(items.find((i) => i.href === '/agences')?.labelKey).toBe('nav.agencies.place');
+    expect(hrefs).toEqual(expect.arrayContaining(['/cockpit', '/matching', '/exchanges', '/dossiers']));
+    expect(hrefs).not.toContain('/agences');
+    expect(visibleNavItems(false, () => false, 'ADMIN_UAR').map((i) => i.href)).not.toContain('/agences');
+    // La Supervision garde l'entrée « Agences des compagnies ».
+    expect(visibleNavItems(false, () => false, 'AUDITEUR_CSA').find((i) => i.href === '/agences')?.labelKey).toBe('nav.agencies.place');
     expect(homePath(false, () => false, 'OPERATEUR_PLACE')).toBe('/cockpit');
   });
 });

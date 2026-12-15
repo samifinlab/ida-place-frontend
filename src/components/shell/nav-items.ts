@@ -32,8 +32,22 @@ import { TranslationKey } from '@/i18n/translations';
  */
 export type NavBadgeSource = 'matching' | 'exchanges' | 'commission' | 'payments';
 
+/** Rubriques de la barre latérale (refonte UX 14/12), dans l'ordre d'affichage. */
+export const NAV_GROUPS = ['overview', 'cases', 'recourse', 'control', 'admin'] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
+export const NAV_GROUP_LABELS: Record<NavGroup, TranslationKey> = {
+  overview: 'nav.group.overview',
+  cases: 'nav.group.cases',
+  recourse: 'nav.group.recourse',
+  control: 'nav.group.control',
+  admin: 'nav.group.admin',
+};
+
 export interface NavItem {
   href: string;
+  /** Rubrique de la barre latérale. */
+  group: NavGroup;
   labelKey: TranslationKey;
   /** Libellé long (titre de page de l'en-tête). */
   titleKey: TranslationKey;
@@ -65,24 +79,30 @@ function hasNavPrivilege(item: NavItem, hasPrivilege: (p: string) => boolean, ro
 
 /** Inventaire des 16 écrans — A.4 + onglet Pilotage (revue UX + métier 2026-10-27) + écran Dossiers (2026-11-02). Ordre = ordre de la barre latérale. */
 export const NAV_ITEMS: NavItem[] = [
-  { href: '/cockpit', labelKey: 'nav.cockpit', titleKey: 'cockpit.title', icon: LayoutGrid, mono: 'CO', placeOnly: true },
-  { href: '/pilotage', labelKey: 'nav.pilotage', titleKey: 'pilotage.title', icon: Gauge, mono: 'PI', placeOnly: true },
+  // --- Vue d'ensemble ---
+  { href: '/cockpit', group: 'overview', labelKey: 'nav.cockpit', titleKey: 'cockpit.title', icon: LayoutGrid, mono: 'CO', placeOnly: true },
+  { href: '/pilotage', group: 'overview', labelKey: 'nav.pilotage', titleKey: 'pilotage.title', icon: Gauge, mono: 'PI', placeOnly: true },
   // Retour client 24/11 (convention IDA : confrontation par les agences) : « Mes agences » — supervision
   // d'une compagnie (correspondant IDA, trésorier) ; la place l'ouvre en choisissant la compagnie. Fermé
   // au rôle AGENCE (une agence ne supervise pas les autres agences).
   {
     href: '/agences',
+    group: 'overview',
     labelKey: 'nav.agencies.place',
     titleKey: 'agencies.title.place',
     icon: Building2,
     mono: 'AG',
-    hiddenForRoles: ['AGENCE'],
+    // Retour client 14/12 : « Agences des compagnies » retiré du menu Admin (OPERATEUR_PLACE, ADMIN_UAR).
+    hiddenForRoles: ['AGENCE', 'OPERATEUR_PLACE', 'ADMIN_UAR'],
     company: { labelKey: 'nav.agencies', titleKey: 'agencies.title' },
   },
+  { href: '/stats', group: 'overview', labelKey: 'nav.stats', titleKey: 'nav.stats', icon: ChartColumn, mono: 'ST' },
+  // --- Dossiers ---
   // Retour client 24/11 : pour une compagnie, la file de confrontation est réservée à qui décide des
   // appariements (`matchDecide` — rôle AGENCE) ; le correspondant IDA, devenu superviseur, ne la voit plus.
   {
     href: '/matching',
+    group: 'cases',
     labelKey: 'nav.matching',
     titleKey: 'nav.matching',
     icon: Link,
@@ -97,14 +117,18 @@ export const NAV_ITEMS: NavItem[] = [
   // visible pour CORRESPONDANT_IDA (ses dossiers) et MEMBRE_COMMISSION (tous les dossiers, rôle
   // place) — aucune restriction `placeOnly`/`privilege` : chaque rôle voit son périmètre réel via
   // le scoping déjà fait par `GET /claims`/`GET /documents` (B.7).
-  { href: '/dossiers', labelKey: 'nav.dossiers', titleKey: 'nav.dossiers', icon: FolderOpen, mono: 'DO' },
-  // Retour client 2026-11-11 : suivi du paiement des assurés (délai de 10 jours après règlement) —
-  // assureur direct et rôles de place ; fermé à la commission (`GET /payments` répond 403).
-  { href: '/paiements', labelKey: 'nav.payments', titleKey: 'payments.title', icon: Wallet, mono: 'PY', badge: 'payments', hiddenForRoles: ['MEMBRE_COMMISSION'] },
+  { href: '/dossiers', group: 'cases', labelKey: 'nav.dossiers', titleKey: 'nav.dossiers', icon: FolderOpen, mono: 'DO' },
+  // Retours client 30/11 : « Rectifications » — toutes les demandes de l'appelant (envoyées, reçues, acceptées,
+  // refusées), pour tout compte connecté : une compagnie (agences et correspondant) voit son périmètre, la place
+  // les consulte toutes (`GET /rectifications`, périmètre appliqué par le serveur). Accepter ou refuser reste
+  // réservé à la compagnie adverse (`canDecide`, privilège `exchange` côté serveur).
+  { href: '/rectifications', group: 'cases', labelKey: 'nav.rectifications', titleKey: 'rectifications.title', icon: FilePen, mono: 'RV' },
+  // --- Recours & règlements ---
   // Retour client 24/11 : registre des recours d'une compagnie réservé à qui échange ou ouvre des recours
   // (`exchange` / `insert` — rôle AGENCE) ; inchangé pour la place.
   {
     href: '/exchanges',
+    group: 'recourse',
     labelKey: 'nav.exchanges',
     titleKey: 'nav.exchanges',
     icon: Network,
@@ -112,31 +136,30 @@ export const NAV_ITEMS: NavItem[] = [
     badge: 'exchanges',
     company: { labelKey: 'nav.exchanges', titleKey: 'nav.exchanges', privilege: ['exchange', 'insert'] },
   },
-  { href: '/monthly', labelKey: 'nav.monthly', titleKey: 'nav.monthly', icon: CalendarDays, mono: 'CY' },
-  { href: '/quarter', labelKey: 'nav.quarter', titleKey: 'nav.quarter', icon: Coins, mono: 'CT' },
-  { href: '/commission', labelKey: 'nav.commission', titleKey: 'nav.commission', icon: Scale, mono: 'CM', badge: 'commission' },
+  // Retour client 2026-11-11 : suivi du paiement des assurés (délai de 10 jours après règlement) —
+  // assureur direct et rôles de place ; fermé à la commission (`GET /payments` répond 403).
+  { href: '/paiements', group: 'recourse', labelKey: 'nav.payments', titleKey: 'payments.title', icon: Wallet, mono: 'PY', badge: 'payments', hiddenForRoles: ['MEMBRE_COMMISSION'] },
+  { href: '/monthly', group: 'recourse', labelKey: 'nav.monthly', titleKey: 'nav.monthly', icon: CalendarDays, mono: 'CY' },
+  { href: '/quarter', group: 'recourse', labelKey: 'nav.quarter', titleKey: 'nav.quarter', icon: Coins, mono: 'CT' },
+  // --- Contrôle ---
+  { href: '/commission', group: 'control', labelKey: 'nav.commission', titleKey: 'nav.commission', icon: Scale, mono: 'CM', badge: 'commission' },
   // Retour client 30/11 : retiré de l'interface de la compagnie (correspondant, trésorier, agence) : place seulement.
-  { href: '/monitoring', labelKey: 'nav.monitoring', titleKey: 'nav.monitoring', icon: ShieldCheck, mono: 'MO', placeOnly: true },
-  { href: '/fraude', labelKey: 'nav.fraude', titleKey: 'nav.fraude', icon: FileText, mono: 'AF' },
-  { href: '/metering', labelKey: 'nav.metering', titleKey: 'nav.metering', icon: Server, mono: 'ME', hiddenForRoles: ['AGENCE'] },
-  { href: '/stats', labelKey: 'nav.stats', titleKey: 'nav.stats', icon: ChartColumn, mono: 'ST' },
-  // « Compagnies & agences » (ex-Référentiel de place) : administrateur seulement (`onboardCompany`), qui y crée
-  // compagnies et agences. Une compagnie gère ses agences depuis « Mes agences » (création et modification).
-  { href: '/compagnies-agences', labelKey: 'nav.referential', titleKey: 'referential.title', icon: Database, mono: 'RF', placeOnly: true, privilege: 'onboardCompany' },
-  { href: '/ledger', labelKey: 'nav.ledger', titleKey: 'nav.ledger', icon: Award, mono: 'JS', placeOnly: true },
+  { href: '/monitoring', group: 'control', labelKey: 'nav.monitoring', titleKey: 'nav.monitoring', icon: ShieldCheck, mono: 'MO', placeOnly: true },
+  { href: '/fraude', group: 'control', labelKey: 'nav.fraude', titleKey: 'nav.fraude', icon: FileText, mono: 'AF' },
   // Incident 2026-11-09 (INC-2026-11-09-01) : annulations logiques à quatre yeux — rôles de place
   // disposant de `cancelPropose` ou `cancelApprove` (le backend répond 403 sinon).
-  { href: '/annulations', labelKey: 'nav.annulations', titleKey: 'cancellations.title', icon: Ban, mono: 'AN', placeOnly: true, privilege: ['cancelPropose', 'cancelApprove'] },
-  // Retours client 30/11 : « Rectifications » — toutes les demandes de l'appelant (envoyées, reçues, acceptées,
-  // refusées), pour tout compte connecté : une compagnie (agences et correspondant) voit son périmètre, la place
-  // les consulte toutes (`GET /rectifications`, périmètre appliqué par le serveur). Accepter ou refuser reste
-  // réservé à la compagnie adverse (`canDecide`, privilège `exchange` côté serveur).
-  { href: '/rectifications', labelKey: 'nav.rectifications', titleKey: 'rectifications.title', icon: FilePen, mono: 'RV' },
+  { href: '/annulations', group: 'control', labelKey: 'nav.annulations', titleKey: 'cancellations.title', icon: Ban, mono: 'AN', placeOnly: true, privilege: ['cancelPropose', 'cancelApprove'] },
+  // --- Administration ---
+  // « Compagnies & agences » (ex-Référentiel de place) : administrateur seulement (`onboardCompany`), qui y crée
+  // compagnies et agences. Une compagnie gère ses agences depuis « Mes agences » (création et modification).
+  { href: '/compagnies-agences', group: 'admin', labelKey: 'nav.referential', titleKey: 'referential.title', icon: Database, mono: 'RF', placeOnly: true, privilege: 'onboardCompany' },
+  { href: '/metering', group: 'admin', labelKey: 'nav.metering', titleKey: 'nav.metering', icon: Server, mono: 'ME', hiddenForRoles: ['AGENCE'] },
+  { href: '/ledger', group: 'admin', labelKey: 'nav.ledger', titleKey: 'nav.ledger', icon: Award, mono: 'JS', placeOnly: true },
   // Q3, avis expert 30/11 : la Supervision (AUDITEUR_CSA) consulte la liste des comptes en lecture seule
   // (le backend lui ouvre `GET /admin/users`) ; l'onglet « Rôles & privilèges » n'existe plus.
   // Retours « Paramétrage » 23/11 : le gestionnaire de comptes d'une compagnie (`accountCreate`) y crée les comptes de ses agences.
   // Retour client 30/11 : pour la compagnie et l'agence, l'entrée s'appelle « Utilisateurs » (seul paramètre).
-  { href: '/params', labelKey: 'nav.params', titleKey: 'nav.params', icon: Settings, mono: 'PA', privilege: ['admin', 'accountCreate'], roles: ['AUDITEUR_CSA'], company: { labelKey: 'nav.users', titleKey: 'nav.users', privilege: ['admin', 'accountCreate'] } },
+  { href: '/params', group: 'admin', labelKey: 'nav.params', titleKey: 'nav.params', icon: Settings, mono: 'PA', privilege: ['admin', 'accountCreate'], roles: ['AUDITEUR_CSA'], company: { labelKey: 'nav.users', titleKey: 'nav.users', privilege: ['admin', 'accountCreate'] } },
 ];
 
 /** Accueil d'un profil compagnie opérationnel : sa file de confrontation (le cockpit de place lui est fermé). */
@@ -174,6 +197,11 @@ export function visibleNavItems(companyActor: boolean, hasPrivilege: (p: string)
     if (i.companyOnly && !companyActor) return [];
     return !(companyActor && item.placeOnly) && hasNavPrivilege(item, hasPrivilege, role) ? [item] : [];
   });
+}
+
+/** Écrans visibles répartis par rubrique, dans l'ordre de `NAV_GROUPS` ; une rubrique sans écran visible est omise. */
+export function groupNavItems(items: NavItem[]): Array<{ group: NavGroup; items: NavItem[] }> {
+  return NAV_GROUPS.map((group) => ({ group, items: items.filter((i) => i.group === group) })).filter((g) => g.items.length > 0);
 }
 
 /** Barre mobile inférieure — 4 items principaux explicitement désignés par A.3 + "Plus". */

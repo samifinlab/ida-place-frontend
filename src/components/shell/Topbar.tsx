@@ -1,23 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, CheckCheck, Info, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, ChevronDown, Globe, LogOut, Moon, PanelLeft, Settings } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '@/components/theme-provider';
-import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/i18n/provider';
 import { Locale, TranslationKey } from '@/i18n/translations';
-import { apiGet, apiPath, apiPost } from '@/lib/api-client';
+import { apiGet } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { isCompanyActor } from '@/lib/recours-actions';
 import { clearAllDrafts } from '@/lib/form-drafts';
 import { chosenDevCompany, chosenDevRoleOnly, clearDevRole, DEV_AGENCIES, DEV_COMPANIES, DEV_COMPANY_SCOPED_ROLES, DEV_ROLES, setDevRole } from '@/lib/auth/dev-role';
-import type { NotificationList } from '@/lib/types';
+import type { MeResponse, NotificationList } from '@/lib/types';
 import { IdaAssuranceLogo } from './Brand';
 import { homePath } from './nav-items';
-import { formatDateTime } from '@/lib/date-format';
+import { NOTIFICATIONS_QUERY_KEY, NotificationRow, useNotificationActions } from './notifications-shared';
 import { rectificationHref } from '@/lib/rectification';
 
 /** Libellé d'un rôle (`params.role.<ROLE>`), repli sur le code brut. */
@@ -97,8 +96,9 @@ export function Topbar({ onToggleNav }: { onToggleNav: () => void }) {
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <button type="button" className="tb-circle" onClick={onToggleNav} aria-label={t('shell.toggleNav')}>
-          <Menu size={17} strokeWidth={2} />
+        {/* Mobile seulement : ouvre le tiroir de navigation (sur grand écran, « Réduire le menu » en pied de barre latérale). */}
+        <button type="button" className="tb-icon-btn tb-nav-toggle" onClick={onToggleNav} aria-label={t('shell.toggleNav')}>
+          <PanelLeft size={19} strokeWidth={1.8} />
         </button>
         <Link href={homePath(isCompanyActor(me), hasPrivilege, me?.role)} className="ida-brand" aria-label={t('app.brand')}>
           <IdaAssuranceLogo height={32} />
@@ -127,21 +127,28 @@ export function Topbar({ onToggleNav }: { onToggleNav: () => void }) {
               </select>
             ) : null}
           </>
-        ) : me ? (
-          <span className="tb-pill tb-role">{roleLabel(t, me.role)}</span>
         ) : null}
-        {me ? <NotificationsMenu data={notificationsQuery.data} loading={notificationsQuery.isLoading} failed={!!notificationsQuery.error && !notificationsQuery.data} placeUser={!me.company} /> : null}
+        {me ? <NotificationsMenu data={notificationsQuery.data} loading={notificationsQuery.isLoading} failed={!!notificationsQuery.error && !notificationsQuery.data} /> : null}
+        <span className="tb-sep" aria-hidden="true" />
         <UserMenu locale={locale} setLocale={setLocale} theme={theme} toggle={toggle} />
       </div>
     </header>
   );
 }
 
-export const NOTIFICATIONS_QUERY_KEY = ['notifications'] as const;
-
-function formatNotifDate(iso: string, _locale?: string): string {
-  return formatDateTime(iso);
+/** « Agence · CAAT-001 » : rôle, puis agence (à défaut compagnie) de rattachement ; le rôle seul pour la place. */
+export function scopeLabel(t: (k: TranslationKey) => string, me: MeResponse): string {
+  const scope = me.agency ?? me.company;
+  return scope ? `${roleLabel(t, me.role)} · ${scope}` : roleLabel(t, me.role);
 }
+
+export { NOTIFICATIONS_QUERY_KEY };
+
+/**
+ * Notifications affichées dans le menu de la cloche (retour client 15/12 : les 10 dernières, la liste défile) ; la
+ * page « Notifications » les montre toutes.
+ */
+const MENU_NOTIFICATIONS = 10;
 
 /**
  * Fiche visée par une alerte : `recours-<id>` → fiche recours, `commission-<id>` → dossier de commission,
@@ -156,14 +163,14 @@ export function alertHref(alertId: string): string {
 
 /**
  * Cloche des notifications (retour client 2026-11-16) — pour tous les comptes. Pastille = nombre de
- * notifications NON LUES ; une notification non lue a un fond distinct ; un clic mène à l'élément
- * concerné (dossier, recours, bordereau…) et la marque lue (son fond redevient normal) ;
- * « Tout marquer comme lu » d'un clic. Chaque ligne : titre court, description, date et heure.
+ * notifications NON LUES. Refonte UX 14/12 : en-tête « Notifications » / « Tout marquer comme lu », les
+ * cinq plus récentes (point orange si non lue, titre, description, date relative), puis « Voir toutes
+ * les notifications » (page `/notifications`). Un clic mène à l'élément concerné et la marque lue.
  * Fermeture au clic extérieur ou sur `Échap` (même disposition que `UserMenu`).
  */
-function NotificationsMenu({ data, loading, failed, placeUser }: { data?: NotificationList; loading: boolean; failed: boolean; placeUser: boolean }) {
-  const { t, locale } = useI18n();
-  const queryClient = useQueryClient();
+function NotificationsMenu({ data, loading, failed }: { data?: NotificationList; loading: boolean; failed: boolean }) {
+  const { t } = useI18n();
+  const actions = useNotificationActions(NOTIFICATIONS_QUERY_KEY);
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const items = data?.items ?? [];
@@ -185,97 +192,49 @@ function NotificationsMenu({ data, loading, failed, placeUser }: { data?: Notifi
     };
   }, [open]);
 
-  // Lecture optimiste : le fond redevient normal tout de suite, la liste est relue ensuite. Une
-  // relecture déjà en vol (sondage, signal temps réel) est annulée : elle ramènerait l'état « non lue ».
-  const markLocally = (ids: string[] | 'all') => {
-    void queryClient.cancelQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
-    queryClient.setQueryData<NotificationList>(NOTIFICATIONS_QUERY_KEY, (prev) => {
-      if (!prev) return prev;
-      const touched = prev.items.filter((n) => !n.read && (ids === 'all' || ids.includes(n.id))).length;
-      return {
-        items: prev.items.map((n) => (ids === 'all' || ids.includes(n.id) ? { ...n, read: true } : n)),
-        unreadCount: ids === 'all' ? 0 : Math.max(0, prev.unreadCount - touched),
-      };
-    });
-  };
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
-  const readOne = useMutation({ mutationFn: (id: string) => apiPost<void>(apiPath`/notifications/${id}/read`), onSettled: refresh });
-  // « Tout marquer comme lu » s'arrête à la plus récente notification affichée : une notification
-  // arrivée entre l'affichage et le clic reste non lue.
-  const readAll = useMutation({
-    mutationFn: (upTo?: string) => apiPost<void>(upTo ? apiPath`/notifications/read-all?upTo=${upTo}` : '/notifications/read-all'),
-    onSettled: refresh,
-  });
-
   return (
     <div className="tb-user" ref={boxRef}>
       <button
         type="button"
-        className="tb-circle tb-bell"
+        className="tb-icon-btn tb-bell"
         aria-label={`${t('shell.notifications.title')} (${unread} ${t('shell.notifications.unread')})`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <Bell size={16} strokeWidth={2} />
+        <Bell size={19} strokeWidth={1.8} />
         {unread > 0 ? <span className="tb-bell-count">{unread > 99 ? '99+' : unread}</span> : null}
       </button>
       {open ? (
         <div className="tb-user-pop tb-notif-pop" role="dialog" aria-label={t('shell.notifications.title')}>
-          <div className="tb-user-head tb-notif-head">
-            <div>
-              <strong>{t('shell.notifications.title')}</strong>
-              <small>
-                {loading ? t('common.loading') : failed ? t('common.error') : items.length === 0 ? t('shell.notifications.empty') : `${unread} ${t('shell.notifications.unread')}`}
-              </small>
-            </div>
+          <div className="tb-notif-head">
+            <strong>{t('shell.notifications.title')}</strong>
             {unread > 0 ? (
-              <button
-                type="button"
-                className="tb-notif-readall"
-                disabled={readAll.isPending}
-                onClick={() => {
-                  markLocally('all');
-                  readAll.mutate(items[0]?.createdAt);
-                }}
-              >
-                <CheckCheck size={14} strokeWidth={2} aria-hidden="true" />
+              <button type="button" className="tb-notif-readall" disabled={actions.readingAll} onClick={() => actions.readAll(items)}>
                 {t('shell.notifications.markAllRead')}
               </button>
             ) : null}
           </div>
-          {items.length > 0 ? (
+          {loading || failed || items.length === 0 ? (
+            <p className="tb-notif-status">{loading ? t('common.loading') : failed ? t('common.error') : t('shell.notifications.empty')}</p>
+          ) : (
             <ul className="tb-notif-list">
-              {items.map((n) => (
+              {items.slice(0, MENU_NOTIFICATIONS).map((n) => (
                 <li key={n.id}>
-                  <Link
-                    href={n.href}
-                    className={`tb-notif-item${n.read ? '' : ' is-unread'}`}
-                    onClick={() => {
+                  <NotificationRow
+                    n={n}
+                    onOpen={(row) => {
                       setOpen(false);
-                      if (!n.read) {
-                        markLocally([n.id]);
-                        readOne.mutate(n.id);
-                      }
+                      actions.open(row);
                     }}
-                  >
-                    {/* Nom accessible = contenu du lien (titre, description, date), précédé de « Non lue ». */}
-                    {n.read ? null : <span className="tb-notif-sr">{`${t('shell.notifications.unreadOne')} : `}</span>}
-                    <span className="tb-notif-desc">{n.title}</span>
-                    <span className="tb-notif-body">{n.body}</span>
-                    <time className="tb-notif-meta" dateTime={n.createdAt}>
-                      {formatNotifDate(n.createdAt, locale)}
-                    </time>
-                  </Link>
+                  />
                 </li>
               ))}
             </ul>
-          ) : null}
-          {placeUser ? (
-            <Link href="/cockpit" className="tb-user-item" onClick={() => setOpen(false)}>
-              {t('shell.notifications.viewCockpit')}
-            </Link>
-          ) : null}
+          )}
+          <Link href="/notifications" className="tb-notif-all" onClick={() => setOpen(false)}>
+            {t('shell.notifications.viewAll')}
+          </Link>
         </div>
       ) : null}
     </div>
@@ -290,11 +249,10 @@ function NotificationsMenu({ data, loading, failed, placeUser }: { data?: Notifi
  */
 function UserMenu({ locale, setLocale, theme, toggle }: { locale: Locale; setLocale: (l: Locale) => void; theme: 'light' | 'dark'; toggle: () => void }) {
   const { t } = useI18n();
-  const { me, mode, hasPrivilege, logout } = useAuth();
+  const { me, mode, logout } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -330,56 +288,64 @@ function UserMenu({ locale, setLocale, theme, toggle }: { locale: Locale; setLoc
 
   return (
     <div className="tb-user" ref={boxRef}>
-      <button type="button" className="tb-avatar" aria-label={me?.user.name ?? t('shell.role')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {initials(me?.user.name)}
+      {/* Refonte UX 14/12 : avatar, nom et rôle, chevron ; menu en trois blocs (identité, préférences, actions). */}
+      <button type="button" className="tb-account" aria-label={me?.user.name ?? t('shell.role')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="tb-avatar" aria-hidden="true">
+          {initials(me?.user.name)}
+        </span>
+        {me ? (
+          <span className="tb-account-text">
+            <strong>{me.user.name}</strong>
+            <small>{roleLabel(t, me.role)}</small>
+          </span>
+        ) : null}
+        <ChevronDown className={`tb-account-chevron${open ? ' open' : ''}`} size={16} strokeWidth={2} aria-hidden="true" />
       </button>
       {open ? (
-        <div className="tb-user-pop" role="menu" aria-label={me?.user.name}>
+        <div className="tb-user-pop tb-account-pop" role="menu" aria-label={me?.user.name}>
           {me ? (
-            <div className="tb-user-head">
-              <strong>{me.user.name}</strong>
-              <small>{roleLabel(t, me.role)}</small>
+            <div className="tb-account-head">
+              <span className="tb-avatar tb-avatar-lg" aria-hidden="true">
+                {initials(me.user.name)}
+              </span>
+              <span className="tb-account-id">
+                <strong>{me.user.name}</strong>
+                {me.user.email ? <small>{me.user.email}</small> : null}
+                <span className="tb-scope-chip">{scopeLabel(t, me)}</span>
+              </span>
             </div>
           ) : null}
-          <div className="tb-lang" role="group" aria-label={t('shell.language')}>
-            {LOCALES.map((l) => (
-              <button key={l.value} type="button" aria-pressed={locale === l.value} className={locale === l.value ? 'on' : undefined} onClick={() => setLocale(l.value)}>
-                {l.label}
-              </button>
-            ))}
+          <div className="tb-account-section">
+            <div className="tb-account-row">
+              <Globe size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span>{t('shell.language')}</span>
+              <div className="tb-lang" role="group" aria-label={t('shell.language')}>
+                {LOCALES.map((l) => (
+                  <button key={l.value} type="button" aria-pressed={locale === l.value} className={locale === l.value ? 'on' : undefined} onClick={() => setLocale(l.value)}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button type="button" role="menuitemcheckbox" aria-checked={theme === 'dark'} className="tb-account-row tb-account-toggle" onClick={toggle}>
+              <Moon size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span>{t('theme.darkMode')}</span>
+              <span className={`tb-switch${theme === 'dark' ? ' on' : ''}`} aria-hidden="true" />
+            </button>
           </div>
-          <button type="button" className="tb-user-item" onClick={toggle}>
-            {theme === 'light' ? <Moon size={15} strokeWidth={1.8} aria-hidden="true" /> : <Sun size={15} strokeWidth={1.8} aria-hidden="true" />}
-            {theme === 'light' ? t('theme.dark') : t('theme.light')}
-          </button>
-          {hasPrivilege('admin') ? (
-            <Link href="/params" className="tb-user-item" onClick={() => setOpen(false)}>
-              <Settings size={15} strokeWidth={1.8} aria-hidden="true" />
-              {t('nav.params')}
+          <div className="tb-account-section">
+            {/* Refonte UX 15/12 : « Paramètres » pour tout compte — page de son propre compte (`/compte`). */}
+            <Link href="/compte" role="menuitem" className="tb-user-item" onClick={() => setOpen(false)}>
+              <Settings size={17} strokeWidth={1.8} aria-hidden="true" />
+              {t('account.menu')}
             </Link>
-          ) : null}
-          <button
-            type="button"
-            className="tb-user-item"
-            onClick={() => {
-              setOpen(false);
-              setAboutOpen(true);
-            }}
-          >
-            <Info size={15} strokeWidth={1.8} aria-hidden="true" />
-            {t('shell.about')}
-          </button>
-          <button type="button" className="tb-user-item tb-user-logout" onClick={onLogout}>
-            <LogOut size={15} strokeWidth={1.8} aria-hidden="true" />
-            {t('shell.logout')}
-          </button>
+            <button type="button" role="menuitem" className="tb-user-item tb-user-logout" onClick={onLogout}>
+              <LogOut size={17} strokeWidth={1.8} aria-hidden="true" />
+              {t('shell.logout')}
+            </button>
+          </div>
         </div>
       ) : null}
-
-      <Modal open={aboutOpen} title={t('shell.about')} onClose={() => setAboutOpen(false)}>
-        <p style={{ marginTop: 0 }}>{t('shell.aboutText')}</p>
-        <p style={{ marginBottom: 0, color: 'var(--ink-2)', fontSize: 'var(--k-fs-s)' }}>{t('shell.poweredBy')}</p>
-      </Modal>
     </div>
   );
 }

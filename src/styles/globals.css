@@ -59,11 +59,12 @@ a {
   --brand-accent: #f0710a;
   --avatar-bg: #cdb17f;
   --head-h: 76px;
-  --side-w: 218px;
+  --side-w: 248px;
   --side-w-collapsed: 68px;
   --nav-ink: color-mix(in srgb, var(--ink) 74%, var(--paper));
 
-  --shell-bg: var(--k-canvas);
+  /* Retour client 14/12 : bandeau gris-vert #E3E6E4 (thème clair), au lieu de `--k-canvas`. */
+  --shell-bg: #e3e6e4;
   --shell-ink: var(--k-head);
   --shell-line: var(--k-line);
   --shell-pill-ink: var(--k-head);
@@ -157,6 +158,95 @@ body {
 
 .tb-circle:hover {
   background: var(--shell-hover);
+}
+
+/* Refonte UX 14/12 : bouton icône sans contour (panneau de navigation, cloche). */
+.tb-icon-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--shell-ink);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.tb-icon-btn:hover,
+.tb-icon-btn[aria-expanded='true'] {
+  background: var(--shell-hover);
+}
+
+/* Bouton de navigation de l'en-tête : tiroir mobile uniquement (voir la règle sous 860 px). */
+.tb-nav-toggle {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .tb-nav-toggle {
+    display: inline-grid;
+  }
+}
+
+.tb-account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: start;
+}
+
+.tb-account-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-account-text small {
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-account-text strong {
+  color: var(--shell-ink);
+}
+
+/* Bouton du compte : avatar, nom et rôle, chevron. */
+.tb-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 260px;
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: var(--k-r-pill);
+  background: transparent;
+  color: var(--shell-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tb-account:hover,
+.tb-account[aria-expanded='true'] {
+  background: var(--shell-hover);
+}
+
+.tb-account-chevron {
+  flex-shrink: 0;
+  color: var(--ink-2);
+  transition: transform 0.15s ease;
+}
+
+.tb-account-chevron.open {
+  transform: rotate(180deg);
 }
 
 /*
@@ -295,12 +385,13 @@ select.tb-pill option {
 
 .tb-bell-count {
   position: absolute;
-  top: -4px;
-  inset-inline-end: -4px;
-  min-width: 19px;
-  height: 19px;
+  top: 2px;
+  inset-inline-end: 2px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 5px;
-  border-radius: 10px;
+  border-radius: 9px;
+  border: 2px solid var(--shell-bg);
   background: var(--k-red);
   color: #fff;
   font-size: 10.5px;
@@ -313,12 +404,14 @@ select.tb-pill option {
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border: 0;
+  /* Retour client 15/12 (maquette) : rond, fond pêche de la pastille de rattachement, fin liseré orange clair,
+     initiales orange en demi-gras. */
+  border: 1px solid color-mix(in srgb, var(--k-pri) 22%, transparent);
   border-radius: 50%;
-  background: var(--avatar-bg);
-  color: var(--k-head);
+  background: var(--k-mint);
+  color: var(--k-pri);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   display: grid;
   place-items: center;
@@ -363,18 +456,180 @@ select.tb-pill option {
   color: var(--ink-2);
 }
 
-.tb-user-pop .tb-lang {
-  align-self: flex-start;
-  border-color: var(--rule-strong);
+.tb-avatar-lg {
+  width: 48px;
+  height: 48px;
+  font-size: 15px;
+  cursor: default;
 }
 
-.tb-user-pop .tb-lang button {
+/* Refonte UX 14/12 — menu du compte : identité, préférences (langue, mode sombre), actions ; filets entre les blocs. */
+.tb-account-pop {
+  width: 310px;
+  max-width: calc(100vw - 32px);
+  gap: 0;
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.tb-account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tb-account-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tb-account-id strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tb-account-id small {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-scope-chip {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--k-mint);
+  color: var(--k-pri);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tb-account-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+.tb-account-section + .tb-account-section {
+  border-top: 1px solid var(--rule);
+}
+
+.tb-account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 14px;
   color: var(--ink);
 }
 
-.tb-user-pop .tb-lang button.on {
+.tb-account-row > svg {
+  flex-shrink: 0;
+  color: var(--ink-2);
+}
+
+.tb-account-row > span:first-of-type {
+  flex: 1;
+}
+
+.tb-account-toggle {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Retour client 15/12 : toutes les lignes du menu (Langue, Mode sombre, Paramètres, Déconnexion) partagent la même
+   typographie et les mêmes icônes — `font: inherit` des boutons ne doit pas rétablir la taille du bandeau. */
+.tb-account-pop .tb-account-row,
+.tb-account-pop .tb-user-item {
+  min-height: 44px;
+  padding: 0 10px;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.tb-account-pop .tb-account-row > svg,
+.tb-account-pop .tb-user-item > svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+
+.tb-account-toggle:hover {
+  background: var(--paper-2);
+}
+
+/* Langue : contrôle segmenté, la langue courante en blanc sur fond gris. */
+.tb-account-pop .tb-lang {
+  height: 36px;
+  border: 0;
+  background: var(--paper-2);
+}
+
+.tb-account-pop .tb-lang button {
+  color: var(--ink-2);
+  min-width: 36px;
+}
+
+.tb-account-pop .tb-lang button.on {
+  background: var(--paper);
+  color: var(--k-pri);
+  box-shadow: 0 1px 3px rgba(0, 14, 8, 0.12);
+}
+
+/* Interrupteur du mode sombre. */
+.tb-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--rule-strong);
+  transition: background 0.15s ease;
+}
+
+.tb-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 14, 8, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.tb-switch.on {
   background: var(--k-pri);
-  color: var(--k-on-pri);
+}
+
+.tb-switch.on::after {
+  transform: translateX(18px);
+}
+
+[dir='rtl'] .tb-switch.on::after {
+  transform: translateX(-18px);
 }
 
 .tb-user-item {
@@ -399,31 +654,70 @@ select.tb-pill option {
   color: var(--k-pri);
 }
 
-.tb-user-logout:hover {
+.tb-account-pop .tb-user-item > svg {
+  color: var(--ink-2);
+}
+
+.tb-account-pop .tb-user-item:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.tb-user-logout,
+.tb-account-pop .tb-user-logout > svg,
+.tb-user-logout:hover,
+.tb-account-pop .tb-user-logout:hover {
   color: var(--k-red);
 }
 
-/* Retour client 2026-11-10 : panneau de notifications ouvert par la cloche (rôles de place). */
+/* Refonte UX 14/12 — panneau de la cloche : en-tête (titre, « Tout marquer comme lu »), notifications (point orange
+   si non lue, titre, description, date relative), pied « Voir toutes les notifications ». */
 .tb-notif-pop {
-  width: 380px;
+  width: 360px;
   max-width: calc(100vw - 32px);
+  gap: 0;
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.tb-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 8px;
+}
+
+.tb-notif-head strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tb-notif-status {
+  margin: 0;
+  padding: 8px 18px 16px;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
 .tb-notif-list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  max-height: 420px;
+  padding: 4px 8px 8px;
+  max-height: min(420px, calc(100vh - 220px));
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: 2px;
 }
 
 .tb-notif-item {
-  display: grid;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
   color: var(--ink);
   text-decoration: none;
 }
@@ -433,21 +727,37 @@ select.tb-pill option {
   background: var(--paper-2);
 }
 
-/* Retour client 2026-11-16 : notification non lue = fond distinct ; lue = fond normal. */
+/* Retour client 2026-11-16 : une notification non lue se distingue ; maquette 15/12 : par un fond gris. */
 .tb-notif-item.is-unread {
-  background: var(--k-mint);
-  box-shadow: inset 3px 0 0 var(--k-pri);
+  background: var(--paper-2);
 }
 
 .tb-notif-item.is-unread:hover,
 .tb-notif-item.is-unread:focus-visible {
-  background: var(--k-soft);
+  background: var(--k-soft-2);
+}
+
+.tb-notif-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tb-notif-desc {
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .tb-notif-body {
   font-size: 12.5px;
   color: var(--ink-2);
   line-height: 1.4;
+}
+
+.tb-notif-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
 }
 
 /* « Non lue » pour les lecteurs d'écran : le nom du lien reste son contenu (titre, description, date). */
@@ -460,49 +770,48 @@ select.tb-pill option {
   white-space: nowrap;
 }
 
-.tb-notif-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-/* Retours 23/11 : « Notifications0 non lue(s) » collés — le compteur passe sous le titre, comme dans le menu du compte. */
-.tb-notif-head > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .tb-notif-readall {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   flex-shrink: 0;
-  padding: 4px 8px;
+  padding: 0;
   border: 0;
-  border-radius: var(--k-r-pill);
   background: transparent;
   color: var(--k-pri);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .tb-notif-readall:hover,
 .tb-notif-readall:focus-visible {
-  background: var(--k-mint);
+  text-decoration: underline;
 }
 
-.tb-notif-desc {
+.tb-notif-readall:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tb-notif-all {
+  display: block;
+  padding: 14px 18px;
+  border-top: 1px solid var(--rule);
+  text-align: center;
+  color: var(--k-pri);
   font-size: 13.5px;
   font-weight: 600;
+  text-decoration: none;
 }
 
-.tb-notif-meta {
-  font-size: 11.5px;
-  color: var(--ink-2);
+.tb-notif-all:hover,
+.tb-notif-all:focus-visible {
+  background: var(--paper-2);
+}
+
+/* Page « Notifications » : toute la liste, sans hauteur maximale. */
+.notif-page-list {
+  max-height: none;
+  padding: 0;
 }
 
 /* --- Feuille claire : barre latérale + contenu --- */
@@ -548,14 +857,32 @@ select.tb-pill option {
 .side-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 14px;
+}
+
+/* Refonte UX 14/12 : rubriques de la barre latérale (titre discret au-dessus de chaque groupe d'écrans). */
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-group-title {
+  padding: 0 12px 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .side-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 12px;
   border-radius: 12px;
   color: var(--nav-ink);
@@ -574,6 +901,18 @@ select.tb-pill option {
   font-weight: 600;
 }
 
+/* Écran courant : filet orange contre le bord de la barre latérale. */
+.side-item.active::before {
+  content: '';
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-start: -10px;
+  width: 3px;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  background: var(--k-pri);
+}
+
 .side-icon {
   flex-shrink: 0;
   color: var(--ink-2);
@@ -590,47 +929,26 @@ select.tb-pill option {
   min-width: 0;
 }
 
-.side-badge {
-  margin-inline-start: auto;
-  flex-shrink: 0;
-  min-width: 21px;
-  height: 21px;
-  padding: 0 6px;
-  border-radius: 11px;
-  font-size: 11px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  font-family: var(--f-text);
-}
-
-.side-badge.matching {
-  background: var(--warn);
-  color: var(--on-warn);
-}
-
-.side-badge.exchanges {
-  background: var(--k-red);
-  color: #fff;
-}
-
-.side-badge.payments {
-  background: var(--k-red);
-  color: #fff;
-}
-
-.side-badge.commission {
-  background: var(--paper-2);
-  color: var(--ink-2);
-}
-
 .side-foot {
   margin-top: auto;
   border-top: 1px solid var(--rule);
-  padding: var(--s-4) 6px 0;
+  padding: 12px 0 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.side-collapse {
+  width: 100%;
+  min-height: 42px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--nav-ink);
+}
+
+.side-collapse svg {
+  flex-shrink: 0;
+  color: var(--ink-2);
 }
 
 .side-user {
@@ -726,15 +1044,32 @@ select.tb-pill option {
 }
 
 .sidebar.collapsed .side-label,
-.sidebar.collapsed .side-user,
-.sidebar.collapsed .side-badge {
+.sidebar.collapsed .side-user {
   display: none;
+}
+
+/* Barre repliée : le titre de rubrique devient un filet entre deux groupes. */
+.sidebar.collapsed .side-group-title {
+  height: 0;
+  padding: 0;
+  margin: 0 8px 4px;
+  border-top: 1px solid var(--rule);
+  font-size: 0;
+}
+
+.sidebar.collapsed .side-group:first-child .side-group-title {
+  border-top: 0;
+  margin-bottom: 0;
 }
 
 .sidebar.collapsed .side-item,
 .sidebar.collapsed .side-link {
   justify-content: center;
   padding: 0;
+}
+
+.sidebar.collapsed .side-item.active::before {
+  inset-inline-start: -8px;
 }
 
 .content {
@@ -760,7 +1095,7 @@ select.tb-pill option {
     position: fixed;
     inset-block: var(--head-h) 0;
     inset-inline-start: 0;
-    width: 260px;
+    width: 272px;
     height: auto;
     background: var(--paper);
     z-index: 40;
@@ -768,7 +1103,13 @@ select.tb-pill option {
   }
   .tb-role,
   .idaa-wordmark,
-  .tb-sep {
+  .tb-sep,
+  .tb-account-text,
+  .tb-account-chevron {
+    display: none;
+  }
+  /* Le tiroir mobile se ferme par le bouton de l'en-tête : pas de « Réduire le menu ». */
+  .side-foot {
     display: none;
   }
   .topbar {

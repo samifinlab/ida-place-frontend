@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Topbar onToggleNav={onToggleNav} />
       <div className="sheet-wrap">
         <span className="sheet-grip" aria-hidden="true" />
-        <Sidebar collapsed={navCollapsed} onNavigate={() => setDrawerOpen(false)} />
+        <Sidebar collapsed={navCollapsed} onNavigate={() => setDrawerOpen(false)} onToggleCollapse={onToggleNav} />
         <main className="content">{children}</main>
       </div>
       <MobileBar />

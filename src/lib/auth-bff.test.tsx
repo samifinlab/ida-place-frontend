@@ -119,7 +119,7 @@ describe('Menu utilisateur — mode bff', () => {
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Nadia B.' }));
-    await user.click(screen.getByRole('button', { name: 'Déconnexion' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Déconnexion' }));
     await waitFor(() => expect(navigateTo).toHaveBeenCalledWith('https://ida.test/auth/realms/ida-place/protocol/openid-connect/logout?id_token_hint=x'));
     expect(calls.find((c) => c.url === '/bff/logout')).toMatchObject({ method: 'POST', headers: { 'x-ida-bff': '1' } });
   });

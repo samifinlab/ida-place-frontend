@@ -41,6 +41,8 @@ export interface NotificationView {
 export interface NotificationList {
   items: NotificationView[];
   unreadCount: number;
+  /** Nombre total de notifications (pagination de la page « Notifications »). */
+  total?: number;
 }
 
 export type CompanyKind = 'INSURER' | 'MUTUAL' | 'SUBSIDIARY';

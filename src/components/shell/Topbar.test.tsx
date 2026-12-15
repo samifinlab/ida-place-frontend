@@ -73,7 +73,7 @@ describe('Topbar — cloche des notifications', () => {
     expect(unread.querySelector('time')?.textContent).toMatch(/2026/);
     const read = within(panel).getByRole('link', { name: /^Échéance proche — Commission Dossier CSC-2026-004/ });
     expect(read).not.toHaveClass('is-unread');
-    expect(within(panel).getByRole('link', { name: 'Voir le cockpit de place' })).toHaveAttribute('href', '/cockpit');
+    expect(within(panel).getByRole('link', { name: 'Voir toutes les notifications' })).toHaveAttribute('href', '/notifications');
   });
 
   it('clic sur une notification : marquée lue (fond normal, pastille à 0) et appel au serveur', async () => {
