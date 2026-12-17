@@ -5,10 +5,12 @@ import { Check, ChevronLeft, ChevronRight, Download, FileText } from 'lucide-rea
 import { useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CoChip } from '@/components/ui/CoChip';
-import { companyLongName, PartyCell } from '@/components/ui/PartyCell';
+import { CellMain, CellSub } from '@/components/ui/Cell';
+import { ListParty } from '@/components/ui/ListParty';
+import { companyLongName } from '@/components/ui/PartyCell';
 import { CompanySelect } from '@/components/ui/CompanySelect';
 import { MonthPicker } from '@/components/ui/MonthPicker';
-import { SearchField } from '@/components/ui/SearchField';
+import { SearchInput } from '@/components/ui/SearchField';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Column, SortOrder, Table } from '@/components/ui/Table';
 import { TruncationNote } from '@/components/ui/TruncationNote';
@@ -34,17 +36,23 @@ const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
 type SortKey = 'createdAt' | 'settledAt' | 'amount';
 type Direction = 'receive' | 'pay';
 
-/** Montant + unité « DA » (maquette) — le nombre reste formaté par `Intl` (séparateurs de la langue). */
-function formatDzd(amount: number, locale: string): string {
-  return `${formatNumber(amount, locale)} DA`;
+/** Montant + unité « DA » (modèle 16/12) : espace insécable avant « DA ». */
+function formatDzd(amount: number, locale: string, signed = false): string {
+  return `${formatNumber(amount, locale, signed)} DA`;
 }
 
+/**
+ * Nombre formaté par `Intl` (chiffres de la langue), puis normalisé (modèle 16/12) : espace simple entre les
+ * milliers, vrai signe moins « − » (U+2212) pour les négatifs.
+ */
 function formatNumber(amount: number, locale: string, signed = false): string {
+  let text: string;
   try {
-    return new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: signed ? 'exceptZero' : 'auto' }).format(amount);
+    text = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: signed ? 'exceptZero' : 'auto' }).format(amount);
   } catch {
-    return `${signed && amount > 0 ? '+' : ''}${amount.toLocaleString()}`;
+    text = `${signed && amount > 0 ? '+' : ''}${amount.toLocaleString()}`;
   }
+  return text.replace(/[  ]/g, ' ').replace(/-/g, '−');
 }
 
 function currentPeriod(): string {
@@ -124,34 +132,36 @@ function positionsCsv(positions: CompanyPosition[]): string {
   );
 }
 
-/** Compagnie de la synthèse : logo, code, raison sociale. */
+/** Compagnie de la synthèse : cartouche logo, code, raison sociale sur une ligne (« … », nom complet au survol). */
 function CompanyCell({ code }: { code: string }) {
   const entry = useCompanyEntry(code);
   const longName = companyLongName(code, entry?.name);
   return (
-    <span className="party">
+    <span className="list-party mo-co">
       <CoChip code={code} />
-      <span className="party-text">
-        <span className="mo-co-code">{code}</span>
-        {longName ? <span className="mo-co-name">{longName}</span> : null}
+      <span className="list-party-text" title={longName ?? code}>
+        <CellMain>{code}</CellMain>
+        {longName ? <CellSub>{longName}</CellSub> : null}
       </span>
     </span>
   );
 }
 
-/** Ligne d'un bordereau téléchargeable (icône, nom, état « PDF · prête » ou raison d'indisponibilité). */
-function BordereauItem({ title, status, hint, ready, pending, onClick }: { title: string; status: string; hint: string; ready: boolean; pending: boolean; onClick: () => void }) {
+/** Ligne d'un bordereau : icône, nom, état (« PDF · prêt » ou raison d'indisponibilité), bouton rond de téléchargement. */
+function BordereauItem({ title, status, hint, ready, pending, onClick, downloadLabel }: { title: string; status: string; hint: string; ready: boolean; pending: boolean; onClick: () => void; downloadLabel: string }) {
   return (
-    <li>
-      <button type="button" className="mo-doc" disabled={!ready || pending} onClick={onClick} title={hint} aria-label={`${title} : ${status}`}>
-        <span className="mo-doc-icon" aria-hidden="true">
-          <FileText size={18} strokeWidth={2} />
+    <li className="mo-doc">
+      <span className="mo-doc-icon" aria-hidden="true">
+        <FileText size={18} strokeWidth={2} />
+      </span>
+      <span className="mo-doc-text">
+        <span className="mo-doc-title" title={title}>
+          {title}
         </span>
-        <span className="mo-doc-text">
-          <span className="mo-doc-title">{title}</span>
-          <span className="mo-doc-status">{status}</span>
-        </span>
-        <Download size={16} strokeWidth={2} className="mo-doc-dl" aria-hidden="true" />
+        <span className="mo-doc-status">{status}</span>
+      </span>
+      <button type="button" className="mo-doc-dl" disabled={!ready || pending} onClick={onClick} title={hint} aria-label={downloadLabel}>
+        <Download size={16} strokeWidth={2} aria-hidden="true" />
       </button>
     </li>
   );
@@ -365,7 +375,10 @@ export default function MonthlyPage() {
 
   // --- Libellés de l'en-tête ---
   const selectedCompany = companyList.find((c) => c.code === company);
-  const scopeLabel = company
+  // Compte « Agence » : le nom de son agence seul (modèle 16/12), sans la raison sociale de la compagnie.
+  const scopeLabel = agencyUser
+    ? (agencyName(company, agency) ?? agency)
+    : company
     ? [companyNameForDisplay(selectedCompany?.name ?? company), agency ? (agencyName(company, agency) ?? agency) : undefined].filter(Boolean).join(' · ')
     : t('monthly.filter.company.all');
 
@@ -390,13 +403,14 @@ export default function MonthlyPage() {
   }, [company, filterAgenciesQuery.data, monthRows, agencyNames]);
 
   const lotColumns: Column<RecoursItem>[] = [
-    { key: 'ref', header: t('monthly.lot.col.ref'), render: (r) => <span className="mono mo-ref" title={r.id}>{r.reference}</span> },
-    { key: 'creditor', header: t('monthly.lot.col.creditor'), render: (r) => <PartyCell company={r.from} agency={r.fromAgency} agencyName={agencyName(r.from, r.fromAgency)} /> },
-    { key: 'debtor', header: t('monthly.lot.col.debtor'), render: (r) => <PartyCell company={r.to} agency={r.toAgency} agencyName={agencyName(r.to, r.toAgency)} /> },
-    { key: 'createdAt', header: t('monthly.lot.col.createdAt'), sortable: true, render: (r) => <span className="mono">{formatDate(r.createdAt)}</span> },
-    { key: 'settledAt', header: t('monthly.lot.col.settledAt'), sortable: true, render: (r) => <span className="mono">{formatDate(r.settledAt ?? r.requestSentAt)}</span> },
-    { key: 'amount', header: t('monthly.lot.col.amount'), sortable: true, align: 'right', render: (r) => <span className="mono">{formatDzd(r.amount, locale)}</span> },
+    { key: 'ref', header: t('monthly.lot.col.ref'), render: (r) => <CellMain>{r.reference}</CellMain> },
+    { key: 'creditor', header: t('monthly.lot.col.creditor'), render: (r) => <ListParty company={r.from} agency={r.fromAgency} agencyName={agencyName(r.from, r.fromAgency)} /> },
+    { key: 'debtor', header: t('monthly.lot.col.debtor'), render: (r) => <ListParty company={r.to} agency={r.toAgency} agencyName={agencyName(r.to, r.toAgency)} /> },
+    { key: 'createdAt', header: t('monthly.lot.col.createdAt'), sortable: true, render: (r) => <CellMain className="is-date">{formatDate(r.createdAt)}</CellMain> },
+    { key: 'settledAt', header: t('monthly.lot.col.settledAt'), sortable: true, render: (r) => <CellMain className="is-date">{formatDate(r.settledAt ?? r.requestSentAt)}</CellMain> },
+    { key: 'amount', header: t('monthly.lot.col.amount'), sortable: true, align: 'right', render: (r) => <CellMain>{formatDzd(r.amount, locale)}</CellMain> },
   ];
+  const atLatestMonth = period >= currentPeriod();
 
   const activeCompanyOptions = companyList.filter((c) => c.status === 'ACTIF').map((c) => ({ value: c.code, code: c.code, name: c.name, color: c.color }));
 
@@ -405,7 +419,7 @@ export default function MonthlyPage() {
   const positionsSubtitle: TranslationKey = !viewer ? 'monthly.companies.subtitle.place' : ownCompany ? 'monthly.companies.subtitle.own' : 'monthly.companies.subtitle.selected';
 
   return (
-    <div className="mo-screen">
+    <div className="mo-screen list-screen">
       <FolioHeader
         title={t('monthly.title')}
         subtitle={`${scopeLabel} · ${t('monthly.subtitle')}`}
@@ -458,7 +472,7 @@ export default function MonthlyPage() {
                 nextYearLabel={t('monthly.period.nextYear')}
                 onChange={changePeriod}
               />
-              <button type="button" className="mo-month-nav" aria-label={t('monthly.period.nextMonth')} onClick={() => changePeriod(shiftPeriod(period, 1))}>
+              <button type="button" className="mo-month-nav" aria-label={t('monthly.period.nextMonth')} disabled={atLatestMonth} onClick={() => changePeriod(shiftPeriod(period, 1))}>
                 <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
@@ -512,7 +526,7 @@ export default function MonthlyPage() {
         </div>
       </div>
 
-      <div className="sheet mo-lot-card">
+      <div className="sheet list-card mo-lot-card">
         <div className="mo-card-head">
           <div>
             <h2 className="mo-card-title">{t('monthly.lot.title')}</h2>
@@ -521,7 +535,7 @@ export default function MonthlyPage() {
             </p>
           </div>
           <div className="mo-card-actions">
-            <SearchField
+            <SearchInput
               value={search}
               onChange={(v) => {
                 setSearch(v);
@@ -531,7 +545,7 @@ export default function MonthlyPage() {
             />
             <button
               type="button"
-              className="mo-dl"
+              className="lbtn lbtn-secondary"
               onClick={() => downloadCsv(`recours-du-lot-${period}${viewer ? `-${direction === 'receive' ? 'a-recevoir' : 'a-payer'}` : ''}.csv`, lotRowsCsv(tableRows))}
               disabled={tableRows.length === 0}
               title={t('common.exportExcel.note')}
@@ -564,7 +578,7 @@ export default function MonthlyPage() {
               <TruncationNote truncated={regleQuery.data?.truncated} shown={regleQuery.data?.items.length ?? 0} total={regleQuery.data?.total ?? 0} />
             </div>
             {viewer ? (
-              <div className="mo-switch" role="group" aria-label={t('monthly.lot.title')}>
+              <div className="mo-switch" role="tablist" aria-label={t('monthly.lot.title')}>
                 {(
                   [
                     ['receive', t('monthly.kpi.receive'), receiveRows.length, receiveTotal],
@@ -574,8 +588,9 @@ export default function MonthlyPage() {
                   <button
                     key={key}
                     type="button"
+                    role="tab"
                     className={`mo-switch-btn${direction === key ? ' on' : ''}`}
-                    aria-pressed={direction === key}
+                    aria-selected={direction === key}
                     onClick={() => {
                       setDirection(key);
                       setLotPage(1);
@@ -585,13 +600,14 @@ export default function MonthlyPage() {
                       {label}
                       <span className="mo-switch-count">{count}</span>
                     </span>
-                    <span className="mono mo-switch-amount">{formatDzd(amount, locale)}</span>
+                    <span className="mo-switch-amount">{formatDzd(amount, locale)}</span>
                   </button>
                 ))}
               </div>
             ) : null}
             <div className="mo-table mo-lot">
               <Table
+                variant="list"
                 columns={lotColumns}
                 rows={pageRows}
                 page={lotPage}
@@ -608,11 +624,15 @@ export default function MonthlyPage() {
                 emptyLabel={t('monthly.lot.empty')}
               />
               {tableRows.length > 0 ? (
-                <div className={`mo-total${viewer ? ` ${direction}` : ''}`}>
+                <div className="mo-total">
                   <span>
-                    {t(!viewer ? 'monthly.lot.total' : direction === 'receive' ? 'monthly.lot.total.receive' : 'monthly.lot.total.pay')} · {tableRows.length} {t('monthly.lot.recoursUnit')}
+                    {t(!viewer ? 'monthly.lot.total' : direction === 'receive' ? 'monthly.lot.total.receive' : 'monthly.lot.total.pay')}
+                    <span className="mo-total-count">
+                      {' · '}
+                      {tableRows.length} {t('monthly.lot.recoursUnit')}
+                    </span>
                   </span>
-                  <strong className="mono">{formatDzd(tableTotal, locale)}</strong>
+                  <strong>{formatDzd(tableTotal, locale)}</strong>
                 </div>
               ) : null}
             </div>
@@ -621,7 +641,7 @@ export default function MonthlyPage() {
       </div>
 
       <div className="mo-bottom">
-        <div className="sheet">
+        <div className="sheet list-card mo-positions-card">
           <div className="mo-card-head">
             <div>
               <h2 className="mo-card-title">{t('monthly.companies.title')}</h2>
@@ -630,17 +650,18 @@ export default function MonthlyPage() {
             <div className="mo-card-actions">
               <button
                 type="button"
-                className="mo-dl"
+                className="lbtn lbtn-secondary"
                 onClick={() => downloadCsv(`synthese-par-compagnie-${period}.csv`, positionsCsv(positions))}
                 disabled={positions.length === 0}
                 title={t('common.exportExcel.note')}
               >
-                <Download size={15} strokeWidth={2} aria-hidden="true" />
-                {t('common.exportExcel')}
+                <Download size={16} strokeWidth={2} aria-hidden="true" />
+                {t('monthly.companies.download')}
               </button>
             </div>
           </div>
-          <div className="t-wrap mo-table mo-positions">
+          <div className="t-list">
+          <div className={`t-wrap mo-table mo-positions${showClosure ? ' with-closure' : ''}`}>
             <table className="t">
               <thead>
                 <tr>
@@ -666,9 +687,11 @@ export default function MonthlyPage() {
                         <td>
                           <CompanyCell code={p.code} />
                         </td>
-                        <td className="mono mo-plus">{p.receive ? `${formatNumber(p.receive, locale, true)} DA` : '0 DA'}</td>
-                        <td className="mono mo-minus">{p.pay ? `${formatNumber(-p.pay, locale, true)} DA` : '0 DA'}</td>
-                        <td className="mono mo-net">{formatNumber(p.receive - p.pay, locale, true)} DA</td>
+                        <td className="mo-plus">{formatDzd(p.receive, locale, true)}</td>
+                        <td className="mo-minus">{formatDzd(-p.pay, locale, true)}</td>
+                        <td>
+                          <CellMain>{formatDzd(p.receive - p.pay, locale, true)}</CellMain>
+                        </td>
                         {showClosure ? (
                           <td>
                             {closure?.status === 'CLOTURE' ? (
@@ -702,24 +725,24 @@ export default function MonthlyPage() {
                 <tfoot>
                   <tr className="mo-tfoot">
                     <td>{t('monthly.companies.total')}</td>
-                    <td className="mono mo-plus">{formatNumber(positionTotals.receive, locale, true)} DA</td>
-                    <td className="mono mo-minus">{formatNumber(-positionTotals.pay, locale, true)} DA</td>
-                    <td className="mono mo-net">{formatNumber(positionTotals.receive - positionTotals.pay, locale, true)} DA</td>
+                    <td className="mo-plus">{formatDzd(positionTotals.receive, locale, true)}</td>
+                    <td className="mo-minus">{formatDzd(-positionTotals.pay, locale, true)}</td>
+                    <td className="mo-net">{formatDzd(positionTotals.receive - positionTotals.pay, locale, true)}</td>
                     {showClosure ? <td /> : null}
                   </tr>
                 </tfoot>
               ) : null}
             </table>
           </div>
+          </div>
         </div>
 
-        <div className="sheet">
-          <div className="mo-card-head">
-            <h2 className="mo-card-title">{t('monthly.bordereaux.title')}</h2>
-          </div>
+        <div className="sheet mo-docs-card">
+          <h2 className="mo-card-title">{t('monthly.bordereaux.title')}</h2>
           <ul className="mo-docs">
             <BordereauItem
               title={t('monthly.doc.synthesis')}
+              downloadLabel={t('monthly.doc.downloadAria').replace('{title}', t('monthly.doc.synthesis'))}
               status={synthReady ? ready : agencyDocStatus}
               hint={allCompaniesSynthesis ? t('monthly.bordereaux.annexe7.allHint') : t('monthly.bordereaux.annexe7agence.hint')}
               ready={synthReady}
@@ -728,6 +751,7 @@ export default function MonthlyPage() {
             />
             <BordereauItem
               title={t('monthly.doc.interAgency')}
+              downloadLabel={t('monthly.doc.downloadAria').replace('{title}', t('monthly.doc.interAgency'))}
               status={agencyDocStatus}
               hint={t('monthly.bordereaux.annexe6.hint')}
               ready={interAgencyReady}
@@ -736,6 +760,7 @@ export default function MonthlyPage() {
             />
             <BordereauItem
               title={t('monthly.doc.interCompany')}
+              downloadLabel={t('monthly.doc.downloadAria').replace('{title}', t('monthly.doc.interCompany'))}
               status={interCompanyReady ? ready : t('monthly.doc.pickCompany')}
               hint={t('monthly.bordereaux.annexe8.hint')}
               ready={interCompanyReady}

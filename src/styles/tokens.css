@@ -99,6 +99,30 @@
   --s-8: 32px;
 
   --shadow-sheet: none;
+
+  /* Modèle de liste (retour client 16/12) : cartes, champs de filtre, boutons, tableaux, pastilles d'état
+     (réussite / en cours / bloqué). Valeurs du thème clair ; équivalents sombres plus bas. */
+  --list-card-line: #e3e6e4;
+  --list-line: #eef0ef;
+  --list-head-bg: #fafbfa;
+  --list-hover: #fbf8f5;
+  --list-count-bg: #f4f5f4;
+  --field-line: #c9cfcc;
+  --icon-ink: #3f4b48;
+  --accent-strong: #c4560a;
+  --accent-strong-hover: #a94b08;
+  --accent-strong-ink: #ffffff;
+  --link-ink: #a94b08;
+  --badge-done-bg: #e8f5ee;
+  --badge-done-ink: #14573a;
+
+  /* Barre de progression « dans les délais » (modèle 16/12). */
+
+  --progress-ok: #2e8b57;
+  --badge-run-bg: #fdeedf;
+  --badge-run-ink: #a94b08;
+  --badge-stop-bg: #fdf5f4;
+  --badge-stop-ink: #b3261e;
 }
 
 /* --- Couleurs — thème sombre : préférence système ---
@@ -138,6 +162,26 @@
   --contest: #d3a6ec;
   --contest-soft: #33233f;
     --neutral-soft: #1b2338;
+    /* Modèle de liste (16/12), thème sombre. */
+    --list-card-line: var(--rule);
+    --list-line: var(--rule);
+    --list-head-bg: var(--paper-2);
+    --list-hover: color-mix(in srgb, var(--k-pri) 7%, var(--paper));
+    --list-count-bg: var(--paper-2);
+    --field-line: var(--rule-strong);
+    --icon-ink: color-mix(in srgb, var(--ink) 74%, var(--paper));
+    --accent-strong: var(--k-pri);
+    --accent-strong-hover: #f07c1e;
+    --accent-strong-ink: var(--k-on-pri);
+    --link-ink: var(--k-acc);
+    --badge-done-bg: var(--ok-soft);
+    --badge-done-ink: var(--ok);
+
+    --progress-ok: var(--ok);
+    --badge-run-bg: var(--k-mint);
+    --badge-run-ink: var(--k-acc);
+    --badge-stop-bg: var(--ko-soft);
+    --badge-stop-ink: var(--ko);
   }
 }
 
@@ -172,4 +216,24 @@
   --contest: #d3a6ec;
   --contest-soft: #33233f;
   --neutral-soft: #1b2338;
+  /* Modèle de liste (16/12), thème sombre. */
+  --list-card-line: var(--rule);
+  --list-line: var(--rule);
+  --list-head-bg: var(--paper-2);
+  --list-hover: color-mix(in srgb, var(--k-pri) 7%, var(--paper));
+  --list-count-bg: var(--paper-2);
+  --field-line: var(--rule-strong);
+  --icon-ink: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  --accent-strong: var(--k-pri);
+  --accent-strong-hover: #f07c1e;
+  --accent-strong-ink: var(--k-on-pri);
+  --link-ink: var(--k-acc);
+  --badge-done-bg: var(--ok-soft);
+  --badge-done-ink: var(--ok);
+
+  --progress-ok: var(--ok);
+  --badge-run-bg: var(--k-mint);
+  --badge-run-ink: var(--k-acc);
+  --badge-stop-bg: var(--ko-soft);
+  --badge-stop-ink: var(--ko);
 }

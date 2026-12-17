@@ -7,6 +7,7 @@ import { TruncationNote } from '@/components/ui/TruncationNote';
 import { FolioHeader } from '@/components/FolioHeader';
 import { PlaceOnlyGuard } from '@/components/PlaceOnlyGuard';
 import { useToast } from '@/components/ui/Toast';
+import { hasTextSelection } from '@/components/ui/Table';
 import { useI18n } from '@/i18n/provider';
 import { apiGet, apiGetBlob } from '@/lib/api-client';
 import { fetchAllPages } from '@/lib/paginate';
@@ -442,7 +443,7 @@ function LedgerRow({ entry, open, onToggle, broken, prevSeq }: { entry: Entry; o
   const summary = formatSummary(entry.summary);
   return (
     <Fragment>
-      <tr id={`lg-row-${entry.id}`} className={`lg-row${broken ? ' is-broken' : ''}${open ? ' is-open' : ''}`} onClick={onToggle}>
+      <tr id={`lg-row-${entry.id}`} className={`lg-row${broken ? ' is-broken' : ''}${open ? ' is-open' : ''}`} onClick={() => !hasTextSelection() && onToggle()}>
         <td className="lg-seq mono">#{entry.seq}</td>
         <td className="lg-event">
           <div className="lg-event-title">

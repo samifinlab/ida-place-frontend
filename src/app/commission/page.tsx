@@ -5,11 +5,12 @@ import { Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
-import { ConciliationCell, PhaseTag, formatDzd, shortRef } from '@/components/commission/commission-shared';
-import { LabeledSelect } from '@/components/referential/fields';
-import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
-import { Kpi, KpiRow } from '@/components/ui/Kpi';
-import { SearchField } from '@/components/ui/SearchField';
+import { ART24_CONCILIATION_DAYS, ConciliationListCell, PhaseBadge, PhaseBreakdown, formatDzd, shortRef } from '@/components/commission/commission-shared';
+import { CellMain, CellSub } from '@/components/ui/Cell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { ListParty } from '@/components/ui/ListParty';
+import { useAgencyNames } from '@/components/ui/PartyCell';
+import { SearchInput } from '@/components/ui/SearchField';
 import { Table, Column } from '@/components/ui/Table';
 import { Tabs } from '@/components/ui/Tabs';
 import { useI18n } from '@/i18n/provider';
@@ -76,60 +77,46 @@ export default function CommissionPage() {
 
   const columns: Column<CommissionCase>[] = useMemo(
     () => [
+      // Modèle de liste 16/12 : n° de recours et n° de dossier sous la référence de l'affaire (la recherche serveur les couvre toujours).
       {
         key: 'case',
         header: t('commission.col.case'),
         render: (r) => (
-          <span className="cm-ref">
-            <span className="mono" title={r.id}>
-              {r.reference}
-            </span>
-          </span>
+          <>
+            <CellMain>{r.reference}</CellMain>
+            <CellSub>
+              {r.recoursReference ?? shortRef(r.recoursId)} · {r.claimRef ?? shortRef(r.claimId)}
+            </CellSub>
+          </>
         ),
       },
-      // N° de recours dans sa propre colonne (plus sous la référence de l'affaire).
-      {
-        key: 'recours',
-        header: t('commission.col.recours'),
-        render: (r) => (
-          <span className="mono" title={r.recoursId}>
-            {r.recoursReference ?? shortRef(r.recoursId)}
-          </span>
-        ),
-      },
-      // Retour client 2026-11-08 : n° de dossier métier (n° e-constat) de l'affaire.
-      {
-        key: 'claim',
-        header: t('commission.col.claim'),
-        render: (r) => (
-          <span className="mono" title={r.claimId}>
-            {r.claimRef ?? shortRef(r.claimId)}
-          </span>
-        ),
-      },
-      // Parties A et B au même modèle que « Dossiers IDA » (logo, agence, « CODE · agence »).
       {
         key: 'partyA',
         header: t('matching.col.partyA'),
-        render: (r) => <PartyCell company={r.companyA} agency={r.agencyA} agencyName={agencyName(r.companyA, r.agencyA)} />,
+        render: (r) => <ListParty company={r.companyA} agency={r.agencyA} agencyName={agencyName(r.companyA, r.agencyA)} />,
       },
       {
         key: 'partyB',
         header: t('matching.col.partyB'),
-        render: (r) => <PartyCell company={r.companyB} agency={r.agencyB} agencyName={agencyName(r.companyB, r.agencyB)} />,
+        render: (r) => <ListParty company={r.companyB} agency={r.agencyB} agencyName={agencyName(r.companyB, r.agencyB)} />,
       },
-      { key: 'amount', header: t('commission.col.amount'), render: (r) => <span className="mono cm-amount">{formatDzd(r.amount, locale)}</span> },
-      { key: 'status', header: t('commission.col.status'), render: (r) => <PhaseTag status={r.status} label={t(`commission.status.${r.status}` as TranslationKey)} /> },
-      { key: 'conciliation', header: t('commission.col.conciliation'), render: (r) => <ConciliationCell row={r} t={t} locale={locale} /> },
+      { key: 'amount', header: t('commission.col.amount'), align: 'right', render: (r) => <CellMain>{formatDzd(r.amount, locale)}</CellMain> },
+      { key: 'status', header: t('commission.col.status'), render: (r) => <PhaseBadge status={r.status} label={t(`commission.status.${r.status}` as TranslationKey)} /> },
+      {
+        key: 'conciliation',
+        header: t('commission.col.conciliation').replace('{days}', String(ART24_CONCILIATION_DAYS)),
+        render: (r) => <ConciliationListCell row={r} t={t} />,
+      },
     ],
     [t, locale, agencyName],
   );
 
   return (
-    <div className="cm-screen">
+    <div className={`cm-screen list-screen${tab === 'stats' ? ' is-stats' : ''}`}>
       <FolioHeader title={t('commission.title')} />
 
       <Tabs
+        variant="pill"
         items={[
           // Client 06/12 : plus de compteur dans l'onglet « Rôle des affaires » (le menu latéral garde le sien).
           { key: 'role', label: t('commission.tab.role') },
@@ -152,60 +139,59 @@ export default function CommissionPage() {
           </div>
         ) : (
           <>
-            <KpiRow>
-              <Kpi value={summaryQuery.data.pendingCount} label={t('commission.kpi.pendingCount')} />
-              <Kpi value={summaryQuery.data.overdue15dCount} label={t('commission.kpi.overdue15dCount')} />
-              <Kpi value={summaryQuery.data.recoursFondesCount} label={t('commission.kpi.recoursFondesCount')} />
-              <Kpi value={summaryQuery.data.oppositionsFondeesCount} label={t('commission.kpi.oppositionsFondeesCount')} />
-            </KpiRow>
-            <div className="sheet" style={{ marginTop: 'var(--s-3)' }}>
-              <div className="sheet-head">
-                <span>{t('commission.stats.byPhase')}</span>
-              </div>
-              <div className="sheet-body">
-                <KpiRow>
-                  {COMMISSION_CASE_STATUSES.map((s, i) => (
-                    <Kpi key={s} value={phaseCounts[i]?.data?.total ?? ''} label={t(`commission.status.${s}` as TranslationKey)} />
-                  ))}
-                </KpiRow>
-              </div>
+            {/* Modèle 16/12 : une carte, quatre cellules séparées par un filet. */}
+            <div className="cm-kpis">
+              {(
+                [
+                  [String(summaryQuery.data.pendingCount), 'commission.kpi.pendingCount', 'commission.kpi.pendingCount.detail'],
+                  [String(summaryQuery.data.overdue15dCount), 'commission.kpi.overdue15dCount', 'commission.kpi.overdue15dCount.detail'],
+                  [String(summaryQuery.data.recoursFondesCount), 'commission.kpi.recoursFondesCount', 'commission.kpi.recoursFondesCount.detail'],
+                  [String(summaryQuery.data.oppositionsFondeesCount), 'commission.kpi.oppositionsFondeesCount', 'commission.kpi.oppositionsFondeesCount.detail'],
+                ] as const
+              ).map(([value, label, detail]) => (
+                <div key={label} className="cm-kpi">
+                  <span className="cm-kpi-value">{value}</span>
+                  <span className="cm-kpi-label">{t(label).replace('{days}', String(ART24_CONCILIATION_DAYS))}</span>
+                  <span className="cm-kpi-detail">{t(detail)}</span>
+                </div>
+              ))}
             </div>
+            <PhaseBreakdown counts={COMMISSION_CASE_STATUSES.map((s, i) => ({ status: s, label: t(`commission.status.${s}` as TranslationKey), count: phaseCounts[i]?.data?.total ?? 0 }))} />
           </>
         )
       ) : (
         <>
           {/* Retour client 2026-11-08 : filtre par phase et recherche, comme l'écran Dossiers. */}
-          <div className="sheet">
-            <div className="sheet-body" style={{ display: 'flex', gap: 'var(--s-3)', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-              <SearchField
-                value={search}
-                onChange={(v) => {
-                  setSearch(v);
-                  setPage(1);
-                }}
-                placeholder={t('commission.search.placeholder')}
-              />
-              <div style={{ minWidth: 200 }}>
-                <LabeledSelect
-                  label={t('commission.filter.status')}
-                  value={status}
-                  onChange={(v) => {
-                    setStatus(v);
-                    setPage(1);
-                  }}
-                  options={[{ value: '', label: t('commission.filter.status.all') }, ...COMMISSION_CASE_STATUSES.map((s) => ({ value: s, label: t(`commission.status.${s}` as TranslationKey) }))]}
-                />
-              </div>
-            </div>
+          <div className="sheet list-filters">
+            <SearchInput
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder={t('commission.search.placeholder')}
+            />
+            <FilterSelect
+              label={t('commission.filter.status')}
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+              options={[{ value: '', label: t('commission.filter.status.all') }, ...COMMISSION_CASE_STATUSES.map((s) => ({ value: s, label: t(`commission.status.${s}` as TranslationKey) }))]}
+            />
           </div>
 
-          <div className="sheet cm-role" style={{ marginTop: 'var(--s-3)' }}>
-            <div className="sheet-head">
-              <span>{t('commission.role.title')}</span>
+          <div className="sheet list-card cm-role">
+            <div className="list-card-head">
+              <h2 className="list-card-title">
+                {t('commission.role.title')}
+                <span className="list-count">{casesQuery.data?.total ?? 0}</span>
+              </h2>
               <span className="cm-head-actions">
                 <button
                   type="button"
-                  className="cm-ghost"
+                  className="lbtn lbtn-secondary"
                   disabled={pageRows.length === 0}
                   title={t('common.exportExcel.note')}
                   onClick={() =>
@@ -218,12 +204,12 @@ export default function CommissionPage() {
                     )
                   }
                 >
-                  <Download size={15} strokeWidth={2} aria-hidden="true" />
+                  <Download size={16} strokeWidth={2} aria-hidden="true" />
                   {t('common.exportExcel')}
                 </button>
               </span>
             </div>
-            <div className="sheet-body flush">
+            <div>
               {casesQuery.isLoading ? (
                 <p className="pad">{t('common.loading')}</p>
               ) : casesQuery.error ? (
@@ -237,6 +223,7 @@ export default function CommissionPage() {
                 </div>
               ) : (
                 <Table
+                  variant="list"
                   columns={columns}
                   rows={pageRows}
                   page={page}

@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Kpi, KpiRow } from '@/components/ui/Kpi';
 import { SearchField } from '@/components/ui/SearchField';
 import { Tag } from '@/components/ui/Tag';
+import { hasTextSelection } from '@/components/ui/Table';
 import { useI18n } from '@/i18n/provider';
 import { TranslationKey } from '@/i18n/translations';
 import { agencyDossiersHref, agencyFicheHref, NO_AGENCY } from '@/lib/agency-links';
@@ -364,7 +365,7 @@ export default function AgencesPage() {
                             className="click"
                             tabIndex={0}
                             aria-label={`${a.code} · ${a.name} : ${t('agx.row.open')}`}
-                            onClick={() => open(a.code)}
+                            onClick={() => !hasTextSelection() && open(a.code)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault();

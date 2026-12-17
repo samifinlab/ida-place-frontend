@@ -7,12 +7,14 @@ import { useMemo, useState } from 'react';
 import { TruncationNote } from '@/components/ui/TruncationNote';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CancelRowButton, DirectCancelDialog, DirectCancelTarget } from '@/components/cancellation/DirectCancelDialog';
-import { LabeledSelect } from '@/components/referential/fields';
-import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
-import { SearchField } from '@/components/ui/SearchField';
+import { CellMain } from '@/components/ui/Cell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { ListParty } from '@/components/ui/ListParty';
+import { useAgencyNames } from '@/components/ui/PartyCell';
+import { SearchInput } from '@/components/ui/SearchField';
 import { Table, Column } from '@/components/ui/Table';
 import { Tabs } from '@/components/ui/Tabs';
-import { Tag } from '@/components/ui/Tag';
+import { Tag, TagTone } from '@/components/ui/Tag';
 import { useI18n } from '@/i18n/provider';
 import { TranslationKey } from '@/i18n/translations';
 import { fetchAllPages } from '@/lib/paginate';
@@ -20,9 +22,9 @@ import { apiGet } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
 import { useRealtime } from '@/lib/realtime';
 import { isInterAgencyRecours } from '@/lib/recours-actions';
-import { formatDzd, shortId, StatePill, useCompanies } from '@/components/exchanges/exchanges-shared';
+import { formatDzd, shortId, useCompanies } from '@/components/exchanges/exchanges-shared';
 import { NewRecoursDialog } from './NewRecoursDialog';
-import { Paginated, RecoursFilter, RecoursItem, SettlementQuarterClosure } from '@/lib/types';
+import { Paginated, RecoursFilter, RecoursItem, RecoursState, SettlementQuarterClosure } from '@/lib/types';
 
 const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
 
@@ -87,13 +89,22 @@ const TABS: { key: RecoursFilter; label: TranslationKey }[] = [
   // ces dossiers restent visibles sous « Tous », le filtre backend `FORCLOS` n'est pas touché.
 ];
 
+/** Modèle de liste 16/12 : vert réglé, rouge pour les issues bloquées (rejeté, forclos, annulé), orange sinon. */
+function listStateTone(state: RecoursState): TagTone {
+  if (state === 'REGLE') return 'ok';
+  if (state === 'REJETE' || state === 'FORCLOS' || state === 'ANNULE') return 'ko';
+  return 'warn';
+}
+
 function recoursQuery(filter: RecoursFilter, page: number, q: string) {
   return { filter, page, pageSize: PAGE_SIZE, q: q || undefined };
 }
 
 export default function ExchangesPage() {
   const { t, locale } = useI18n();
-  const { hasPrivilege } = useAuth();
+  const { me, hasPrivilege } = useAuth();
+  // Étiquette « Vous » : seulement sur l'agence de rattachement d'un compte « Agence ».
+  const isMine = (company: string, agency?: string) => !!me?.agency && !!agency && company === me.company && agency === me.agency;
   const router = useRouter();
 
   const [filter, setFilter] = useState<RecoursFilter>('TOUS');
@@ -218,6 +229,18 @@ export default function ExchangesPage() {
     setReglePage(1);
   }
 
+  // Partie A ou B d'un recours, avec son rôle : la demande de A a A pour créancière, celle de B (`side: 'B'`) B.
+  function partyCell(r: RecoursItem, party: 'A' | 'B') {
+    const creditor = (r.side ?? 'A') === party;
+    const company = creditor ? r.from : r.to;
+    const agency = creditor ? r.fromAgency : r.toAgency;
+    return (
+      <ListParty company={company} agency={agency} agencyName={agencyName(company, agency)} you={isMine(company, agency)}>
+        {t(creditor ? 'monthly.lot.col.creditor' : 'monthly.lot.col.debtor')}
+      </ListParty>
+    );
+  }
+
   const columns: Column<RecoursItem>[] = useMemo(
     () => [
       {
@@ -226,9 +249,7 @@ export default function ExchangesPage() {
         // Identifiants complets dans le DOM (recherche, lecteurs d'écran) ; tronqués visuellement en CSS.
         render: (r) => (
           <>
-            <span className="mono ex-ref-id" title={r.id}>
-              {r.reference}
-            </span>
+            <CellMain>{r.reference}</CellMain>
             {/* Retour client 01/12, cas 50/50 : recours croisé (l'autre compagnie réclame aussi sur cet accident). */}
             {r.crossed ? (
               <span className="ex-split-mini" title={t('exchanges.crossed.hint')}>
@@ -253,25 +274,23 @@ export default function ExchangesPage() {
         key: 'claim',
         header: t('exchanges.col.claim'),
         render: (r) => (
-          <span className="mono ex-ref-sub" title={r.claimId}>
-            {r.claimRef ?? shortId(r.claimId)}
-          </span>
+          <span className="ex-claim-no">{r.claimRef ?? shortId(r.claimId)}</span>
         ),
       },
-      // Client 10/12 : colonnes « Créancier » et « Débiteur » séparées, comme la synthèse mensuelle (logo, nom de
-      // l'agence, « CODE · agence »).
+      // Retour client 16/12 : « Partie A » / « Partie B », comme Dossiers et Dossiers IDA. Recours de la partie B
+      // (`side: 'B'`) : le créancier est B ; son rôle (créancier / débiteur) est rappelé sous le nom.
       {
-        key: 'creditor',
-        header: t('monthly.lot.col.creditor'),
-        render: (r) => <PartyCell company={r.from} agency={r.fromAgency} agencyName={agencyName(r.from, r.fromAgency)} />,
+        key: 'partyA',
+        header: t('matching.col.partyA'),
+        render: (r) => partyCell(r, 'A'),
       },
       {
-        key: 'debtor',
-        header: t('monthly.lot.col.debtor'),
-        render: (r) => <PartyCell company={r.to} agency={r.toAgency} agencyName={agencyName(r.to, r.toAgency)} />,
+        key: 'partyB',
+        header: t('matching.col.partyB'),
+        render: (r) => partyCell(r, 'B'),
       },
-      { key: 'amount', header: t('exchanges.col.amount'), align: 'right', render: (r) => <span className="mono ex-amount-cell">{formatDzd(r.amount, locale)}</span> },
-      { key: 'state', header: t('exchanges.col.state'), render: (r) => <StatePill state={r.state} label={t(`exchanges.state.${r.state}` as TranslationKey)} /> },
+      { key: 'amount', header: t('exchanges.col.amount'), align: 'right', render: (r) => <CellMain>{formatDzd(r.amount, locale)}</CellMain> },
+      { key: 'state', header: t('exchanges.col.state'), render: (r) => <Tag tone={listStateTone(r.state)}>{t(`exchanges.state.${r.state}` as TranslationKey)}</Tag> },
       ...(canCancel
         ? [
             {
@@ -287,20 +306,20 @@ export default function ExchangesPage() {
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, locale, agencyName, canCancel],
+    [t, locale, agencyName, canCancel, me?.company, me?.agency],
   );
 
   const registryTotal = isRegleFilter ? regleActiveItems.length : listQuery.data?.total;
 
   return (
-    <>
+    <div className="ex-screen list-screen">
       <FolioHeader
         title={t('exchanges.title')}
         actions={
           <>
             {canOpenRecours ? (
               // Point d'entrée normal : la fiche du dossier (Dossiers IDA) ; ce bouton reste pour les cas hors file.
-              <button type="button" className="btn-outline" onClick={() => setNewRecoursOpen(true)} title={t('exchanges.newRecours.buttonHint')}>
+              <button type="button" className="lbtn lbtn-primary" onClick={() => setNewRecoursOpen(true)} title={t('exchanges.newRecours.buttonHint')}>
                 <FilePlus2 size={16} strokeWidth={2} aria-hidden="true" />
                 {t('exchanges.newRecours.button')}
               </button>
@@ -327,9 +346,8 @@ export default function ExchangesPage() {
        * Même présentation que l'onglet Dossiers : barre de recherche + liste déroulante « État »
        * (compteur de chaque état conservé dans son libellé). Mêmes filtres serveur qu'avant.
        */}
-      <div className="sheet ex-filters">
-        <div className="sheet-body" style={{ display: 'flex', gap: 'var(--s-3)', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <SearchField
+      <div className="sheet list-filters ex-filters">
+          <SearchInput
             value={search}
             onChange={(v) => {
               setSearch(v);
@@ -338,19 +356,18 @@ export default function ExchangesPage() {
             }}
             placeholder={t('exchanges.search.label')}
           />
-          <div style={{ minWidth: 220 }}>
-            <LabeledSelect
-              label={t('exchanges.filter.state')}
-              value={filter}
-              onChange={changeFilter}
-              options={TABS.map((tab) => {
-                const count = countersQuery.data?.[tab.key];
-                const label = tab.key === 'TOUS' ? t('exchanges.filter.state.all') : t(tab.label);
-                return { value: tab.key, label: count !== undefined ? `${label} (${count})` : label };
-              })}
-            />
-          </div>
-        </div>
+          <FilterSelect
+            label={t('exchanges.filter.state')}
+            value={filter}
+            onChange={changeFilter}
+            options={TABS.map((tab) => {
+              // Modèle de liste 16/12 : « Tous les états » sans compteur ; les autres états gardent le leur.
+              if (tab.key === 'TOUS') return { value: tab.key, label: t('exchanges.filter.state.all') };
+              const count = countersQuery.data?.[tab.key];
+              const label = t(tab.label);
+              return { value: tab.key, label: count !== undefined ? `${label} (${count})` : label };
+            })}
+          />
       </div>
 
       {isRegleFilter ? (
@@ -366,14 +383,14 @@ export default function ExchangesPage() {
         </div>
       ) : null}
 
-      <div className="sheet ex-registry">
-        <div className="sheet-head">
-          <span>
+      <div className="sheet list-card ex-registry">
+        <div className="list-card-head">
+          <h2 className="list-card-title">
             {t('exchanges.registry.title')}
-            {registryTotal !== undefined ? ` (${registryTotal})` : ''}
-          </span>
+            {registryTotal !== undefined ? <span className="list-count">{registryTotal.toLocaleString(locale)}</span> : null}
+          </h2>
         </div>
-        <div className="sheet-body flush">
+        <div>
           {(isRegleFilter ? regleAllQuery.isLoading || closuresQuery.isLoading : listQuery.isLoading) ? (
             <p className="pad muted">{t('common.loading')}</p>
           ) : (isRegleFilter ? regleAllQuery.error || closuresQuery.error : listQuery.error) ? (
@@ -412,6 +429,7 @@ export default function ExchangesPage() {
                   onPageChange={isRegleFilter ? setReglePage : setPage}
                   onRowClick={(r) => router.push(`/exchanges/${r.id}`)}
                   getRowKey={(r) => r.id}
+                  variant="list"
                 />
               </div>
             </>
@@ -419,6 +437,6 @@ export default function ExchangesPage() {
         </div>
       </div>
       <DirectCancelDialog target={cancelTarget} onClose={() => setCancelTarget(null)} />
-    </>
+    </div>
   );
 }

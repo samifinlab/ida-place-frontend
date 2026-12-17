@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockFetchRouter, renderWithProviders } from '@/test/render';
 import { AgencyView, CompanyListItem, MeResponse, SettlementMonthly } from '@/lib/types';
@@ -48,7 +48,12 @@ function mockApi(me: MeResponse) {
   return pdfs;
 }
 
-const doc = (title: string, status: string) => screen.findByRole('button', { name: `${title} : PDF · ${status}` });
+/** Modèle 16/12 : bouton rond « Télécharger <titre> » ; l'état (« PDF · prêt », raison d'indisponibilité) sur la ligne. */
+async function doc(title: string, status: string): Promise<HTMLElement> {
+  const button = await screen.findByRole('button', { name: `Télécharger ${title}` });
+  await waitFor(() => expect(within(button.closest('li') as HTMLElement).getByText(`PDF · ${status}`)).toBeInTheDocument());
+  return button;
+}
 
 async function pick(select: 'Compagnie' | 'Agence', option: RegExp) {
   const button = screen.getByRole('button', { name: select });
@@ -72,9 +77,9 @@ describe('Synthèse mensuelle, carte « Bordereaux »', () => {
     const pdfs = mockApi(ORAN);
     renderWithProviders(<MonthlyPage />);
 
-    const synth = await doc('Synthèse mensuelle agence', 'prête');
-    const interAgency = await doc('Recours inter-agences', 'prête');
-    const interCompany = await doc('Recours inter-compagnies', 'prête');
+    const synth = await doc('Synthèse mensuelle agence', 'prêt');
+    const interAgency = await doc('Recours inter-agences', 'prêt');
+    const interCompany = await doc('Recours inter-compagnies', 'prêt');
     expect(interAgency).toHaveAttribute('title', expect.stringContaining('émis et reçus'));
 
     fireEvent.click(synth);
@@ -102,18 +107,18 @@ describe('Synthèse mensuelle, carte « Bordereaux »', () => {
 
     expect(await doc('Synthèse mensuelle agence', 'choisissez une agence')).toBeDisabled();
     expect(await doc('Recours inter-agences', 'choisissez une agence')).toBeDisabled();
-    fireEvent.click(await doc('Recours inter-compagnies', 'prête'));
+    fireEvent.click(await doc('Recours inter-compagnies', 'prêt'));
     await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(expect.anything(), 'Annexe-8-2026-10-CASH.pdf'));
     expect(pdfs[0].pathname).toBe('/api/v1/settlement/monthly/2026-10/annexe8-totals/pdf');
     expect(pdfs[0].searchParams.get('company')).toBe('CASH');
     expect(pdfs[0].searchParams.has('agency')).toBe(false);
 
     await pick('Agence', /AG-31-01/);
-    fireEvent.click(await doc('Recours inter-agences', 'prête'));
+    fireEvent.click(await doc('Recours inter-agences', 'prêt'));
     await waitFor(() => expect(pdfs).toHaveLength(2));
     expect(pdfs[1].searchParams.get('companyA')).toBe('CASH');
     expect(pdfs[1].searchParams.get('agency')).toBe('AG-31-01');
-    fireEvent.click(await doc('Synthèse mensuelle agence', 'prête'));
+    fireEvent.click(await doc('Synthèse mensuelle agence', 'prêt'));
     await waitFor(() => expect(pdfs).toHaveLength(3));
     expect(pdfs[2].pathname).toBe('/api/v1/settlement/monthly/2026-10/annexe7-agence/pdf');
     expect(pdfs[2].searchParams.get('company')).toBe('CASH');
@@ -124,7 +129,7 @@ describe('Synthèse mensuelle, carte « Bordereaux »', () => {
     const pdfs = mockApi(OPERATEUR);
     renderWithProviders(<MonthlyPage />);
 
-    const synth = await doc('Synthèse mensuelle agence', 'prête');
+    const synth = await doc('Synthèse mensuelle agence', 'prêt');
     expect(synth).toHaveAttribute('title', expect.stringContaining('toutes les compagnies'));
     expect(await doc('Recours inter-agences', 'choisissez une compagnie')).toBeDisabled();
     expect(await doc('Recours inter-compagnies', 'choisissez une compagnie')).toBeDisabled();
@@ -135,9 +140,9 @@ describe('Synthèse mensuelle, carte « Bordereaux »', () => {
     await pick('Compagnie', /CASH/);
     expect(await doc('Synthèse mensuelle agence', 'choisissez une agence')).toBeDisabled();
     expect(await doc('Recours inter-agences', 'choisissez une agence')).toBeDisabled();
-    expect(await doc('Recours inter-compagnies', 'prête')).toBeEnabled();
+    expect(await doc('Recours inter-compagnies', 'prêt')).toBeEnabled();
     await pick('Agence', /AG-31-01/);
-    expect(await doc('Recours inter-agences', 'prête')).toBeEnabled();
-    expect(await doc('Synthèse mensuelle agence', 'prête')).toBeEnabled();
+    expect(await doc('Recours inter-agences', 'prêt')).toBeEnabled();
+    expect(await doc('Synthèse mensuelle agence', 'prêt')).toBeEnabled();
   });
 });

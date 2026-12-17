@@ -116,13 +116,13 @@ describe('Écran Commission (/commission)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('affiche la référence CSC du dossier et la référence REC du recours, l’UUID restant en infobulle', async () => {
-    mockCommissionApi(ME_WITH_BOTH, [commissionCase({ id: '0b5f7c2e-1111-4111-8111-000000000011', recoursReference: 'REC-2026-00296' })]);
+  // Modèle de liste 16/12 : colonne « Affaire » = référence CSC, puis « n° recours · n° dossier » dessous.
+  it('affiche la référence CSC de l’affaire, puis le n° REC du recours et le n° de dossier, jamais l’UUID', async () => {
+    mockCommissionApi(ME_WITH_BOTH, [commissionCase({ id: '0b5f7c2e-1111-4111-8111-000000000011', recoursReference: 'REC-2026-00296', claimRef: 'DOS-2026-00002' })]);
     renderWithProviders(<CommissionPage />);
 
-    await waitFor(() => expect(within(table()).getByText('REC-2026-00296')).toBeInTheDocument());
-    expect(within(table()).getByText('REC-2026-00296')).toHaveAttribute('title', 'r-1');
-    expect(within(table()).getByText('CSC-2026-011')).toHaveAttribute('title', '0b5f7c2e-1111-4111-8111-000000000011');
+    await waitFor(() => expect(within(table()).getByText('REC-2026-00296 · DOS-2026-00002')).toBeInTheDocument());
+    expect(within(table()).getByText('CSC-2026-011')).toBeInTheDocument();
     expect(within(table()).queryByText('0b5f7c2e')).not.toBeInTheDocument();
   });
 
@@ -130,7 +130,7 @@ describe('Écran Commission (/commission)', () => {
     mockCommissionApi(ME_WITH_BOTH, [commissionCase()]);
     renderWithProviders(<CommissionPage />);
 
-    await waitFor(() => expect(within(table()).getByText('r-1')).toBeInTheDocument());
+    await waitFor(() => expect(within(table()).getByText('CSC-2026-011')).toBeInTheDocument());
     // EN_DELIBERE -> "Audience" (relabellisage d'affichage, voir HANDOFF.md ;
     // la valeur `status` et la logique métier restent inchangées). Le même
     // badge d'état apparaît aussi dans l'en-tête du panneau de détail
@@ -153,10 +153,14 @@ describe('Écran Commission (/commission)', () => {
     ]);
     renderWithProviders(<CommissionPage />);
 
-    await waitFor(() => expect(within(table()).getByText('r-1')).toBeInTheDocument());
-    expect(within(table()).getByText('J-13 · 13 jours restant(s)')).toBeInTheDocument();
-    expect(within(table()).getByText('dépassé de 5 jours')).toBeInTheDocument();
-    expect(within(table()).getByText(/Décidé le .* \(14 j\)/)).toBeInTheDocument();
+    await waitFor(() => expect(within(table()).getByText('r-1 · c-1')).toBeInTheDocument());
+    // Modèle 16/12 : jours restants, barre des jours écoulés, échéance ; en retard en rouge ; affaire tranchée : date et durée.
+    expect(within(table()).getByText('13 jours restants')).toBeInTheDocument();
+    expect(within(table()).getByRole('progressbar', { name: '2 jours écoulés sur 15' })).toHaveAttribute('aria-valuenow', '2');
+    expect(within(table()).getByText('En retard de 5 jours')).toBeInTheDocument();
+    expect(within(table()).getByText('Décidé le 15/09/2026')).toBeInTheDocument();
+    expect(within(table()).getByText('après 14 jours')).toBeInTheDocument();
+    expect(within(table()).getByRole('columnheader', { name: 'Conciliation (15 jours)' })).toBeInTheDocument();
   });
 
   // Retour client 2026-11-08 : sans privilège, les actions sont MASQUÉES (plus affichées puis bloquées).
@@ -174,23 +178,23 @@ describe('Écran Commission (/commission)', () => {
     mockCommissionApi(ME_WITH_BOTH, [commissionCase()]);
     renderWithProviders(<CommissionPage />);
 
-    await waitFor(() => expect(within(table()).getByText('r-1')).toBeInTheDocument());
-    fireEvent.click(within(table()).getByText('r-1').closest('tr')!);
+    await waitFor(() => expect(within(table()).getByText('CSC-2026-011')).toBeInTheDocument());
+    fireEvent.click(within(table()).getByText('CSC-2026-011').closest('tr')!);
     expect(pushMock).toHaveBeenCalledWith('/commission/cc-1');
   });
 
-  it('affiche la colonne « N° dossier » et filtre le rôle par recherche (paramètre serveur `q`)', async () => {
+  it('affiche le n° de dossier sous l’affaire et filtre le rôle par recherche (paramètre serveur `q`)', async () => {
     mockCommissionApi(ME_WITH_BOTH, [
       commissionCase({ id: 'cc-1', reference: 'CSC-2026-011', claimRef: 'ECN-AAA-001' }),
       commissionCase({ id: 'cc-2', reference: 'CSC-2026-012', recoursId: 'r-2', claimRef: 'ECN-BBB-002' }),
     ]);
     renderWithProviders(<CommissionPage />);
 
-    await waitFor(() => expect(within(table()).getByText('ECN-AAA-001')).toBeInTheDocument());
-    expect(within(table()).getByRole('columnheader', { name: 'N° dossier' })).toBeInTheDocument();
+    await waitFor(() => expect(within(table()).getByText('r-1 · ECN-AAA-001')).toBeInTheDocument());
+    expect(within(table()).queryByRole('columnheader', { name: 'N° dossier' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'BBB' } });
-    await waitFor(() => expect(within(table()).queryByText('ECN-AAA-001')).not.toBeInTheDocument());
-    expect(within(table()).getByText('ECN-BBB-002')).toBeInTheDocument();
+    await waitFor(() => expect(within(table()).queryByText('r-1 · ECN-AAA-001')).not.toBeInTheDocument());
+    expect(within(table()).getByText('r-2 · ECN-BBB-002')).toBeInTheDocument();
   });
 
   // Retour client 2026-11-11 (convention IDA) : la commission examine et décide — ni pénalité ni
@@ -238,11 +242,11 @@ describe('Écran Commission (/commission)', () => {
     mockCommissionApi(ME_WITH_BOTH, [commissionCase()]);
     const { container } = renderWithProviders(<CommissionPage />);
 
-    await waitFor(() => expect(within(table()).getByText('r-1')).toBeInTheDocument());
-    expect(container.querySelector('.kpi-row')).toBeNull();
+    await waitFor(() => expect(within(table()).getByText('CSC-2026-011')).toBeInTheDocument());
+    expect(container.querySelector('.cm-kpis')).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Statistiques' }));
-    const kpis = () => within(container.querySelector('.kpi-row') as HTMLElement);
+    const kpis = () => within(container.querySelector('.cm-kpis') as HTMLElement);
     await waitFor(() => expect(kpis().getByText('5')).toBeInTheDocument());
     expect(kpis().getAllByText('2').length).toBeGreaterThan(0);
     expect(screen.getByText('Affaires par phase')).toBeInTheDocument();

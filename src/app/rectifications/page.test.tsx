@@ -116,7 +116,7 @@ describe('Rectifications : liste', () => {
     mockApi(AGENCE);
     renderWithProviders(<RectificationsPage />);
     const headers = (await screen.findAllByRole('columnheader')).map((h) => h.textContent);
-    expect(headers).toEqual(['Dossier', 'Sens', 'Compagnie', 'Changements', 'Motif', 'Statut', 'Échéance', 'Date']);
+    expect(headers).toEqual(['Dossier', 'Sens', 'Compagnie', 'Changements', 'Motif', 'Statut', 'Échéance', 'Créée le']);
 
     const received = (await screen.findByRole('link', { name: /ECO-2026-001/ })).closest('tr') as HTMLElement;
     expect(within(received).getByText('Reçue')).toBeInTheDocument();

@@ -1364,3 +1364,28 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===================== Liste « Dossiers » (modèle de liste 16/12, styles communs dans globals.css) =====================
+   Cellules plus serrées et cartouche logo plus petit, pour que les 9 colonnes tiennent sans défilement à 1440px. */
+.do-screen {
+  --list-th-pad: 11px 8px;
+  --list-td-pad: 14px 8px;
+  --list-logo-w: 46px;
+  --list-logo-img-w: 38px;
+  --list-logo-gap: 10px;
+  --list-party-max: 150px;
+}
+
+/* Éligibilité : icône et texte, sans pastille — vert si éligible IDA, gris sinon. */
+.do-elig {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.do-elig.is-ok {
+  color: var(--badge-done-ink);
+}

@@ -1,65 +1,76 @@
 /* Suivi du paiement des assurés — retour client 2026-11-11 (avis UI/UX). Tokens existants uniquement. */
 
-.py-toolbar {
-  display: flex;
-  gap: var(--s-3);
-  flex-wrap: wrap;
-  align-items: flex-end;
-}
+/* --- Liste : modèle de liste (16/12) --- */
 
-.py-screen td .tag {
-  white-space: nowrap;
-}
-
-.py-client {
-  display: inline-block;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
+/* N° de dossier : lien, demi-gras, jamais en chasse fixe. */
 .py-link {
-  color: var(--k-pri);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--link-ink);
   text-decoration: none;
 }
 
 .py-link:hover {
+  color: var(--accent-strong);
   text-decoration: underline;
 }
 
-.py-action {
+.py-link:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.py-screen .cell-main.py-amount {
+  font-weight: 600;
+}
+
+.py-screen .cell-main.py-muted,
+.py-none {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.py-screen .cell-main.py-overdue {
+  color: var(--badge-stop-ink);
+}
+
+/* « Marquer payé » / « Annuler le paiement » : bouton secondaire ; « Marquer payé » vire au vert au survol. */
+.py-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  padding: 4px 10px;
-  font-size: var(--k-fs-xs);
-}
-
-/* Paiement en retard : liseré rouge (propriété logique, correcte en RTL) + fond teinté ; le texte reste lisible. */
-.py-screen tr.py-late td {
-  background: color-mix(in srgb, var(--ko-soft) 55%, var(--paper));
-}
-
-.py-screen tr.py-late:hover td {
-  background: var(--ko-soft);
-}
-
-.py-screen tr.py-late td:first-child {
-  border-inline-start: 3px solid var(--ko);
-}
-
-.py-paid {
-  color: var(--ink-2);
-  white-space: nowrap;
-  font-size: var(--k-fs-s);
-}
-
-.py-paid-late {
-  color: var(--ko);
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--list-card-line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--f-text);
+  font-size: 13.5px;
   font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.py-btn:hover {
+  background: var(--list-count-bg);
+}
+
+.py-btn-pay svg {
+  color: var(--badge-done-ink);
+}
+
+.py-btn.py-btn-pay:hover {
+  border-color: var(--badge-done-ink);
+  background: var(--badge-done-bg);
+  color: var(--badge-done-ink);
+}
+
+.py-btn:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 .py-dialog {

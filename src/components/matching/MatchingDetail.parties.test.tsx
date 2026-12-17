@@ -103,7 +103,7 @@ describe('Fiche « Dossiers IDA » : parties au sinistre (avis expert 01/12)', (
     mockFetchRouter((pathname) => baseRoutes(PLACE, detail, pathname));
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    await waitFor(() => expect(screen.getByText('MAT-261201-001')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('ECN-1')[0]).toBeInTheDocument());
     expect(screen.queryByText('Parties au sinistre')).not.toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe('Fiche « Dossiers IDA » : parties au sinistre (avis expert 01/12)', (
     unmount();
 
     renderWithProviders(<MatchingPage />);
-    const row = (await screen.findByText('MAT-261201-001')).closest('tr')!;
+    const row = (await screen.findAllByText('ECN-1'))[0].closest('tr')!;
     // Client 06/12 : cellules « Partie A / Partie B » sans étiquette d'agence (logo, immatriculation, date).
     expect(within(row).queryByText('Agence A : AG-31-01')).not.toBeInTheDocument();
     expect(within(row).queryByText('Agence B : DG-01')).not.toBeInTheDocument();

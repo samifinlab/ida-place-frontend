@@ -4,21 +4,24 @@ import { Suspense, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FilePlus2, Upload } from 'lucide-react';
+import { Check, FilePlus2, Minus, Upload } from 'lucide-react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CancelRowButton, DirectCancelDialog, DirectCancelTarget } from '@/components/cancellation/DirectCancelDialog';
 import { CreateDossierDialog } from '@/components/dossier/CreateDossierDialog';
 import { claimStateTone, formatClaimDate, formatDzd } from '@/components/dossier/DossierDetail';
 import { listHref, ListSortKey, listStateQuery, parseListState, saveListState } from '@/components/dossier/list-state';
-import { LabeledSelect } from '@/components/referential/fields';
-import { PartyCell, useAgencyNames } from '@/components/ui/PartyCell';
-import { SearchField } from '@/components/ui/SearchField';
+import { CellMain, CellSub } from '@/components/ui/Cell';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { ListParty } from '@/components/ui/ListParty';
+import { useAgencyNames } from '@/components/ui/PartyCell';
+import { SearchInput } from '@/components/ui/SearchField';
 import { Table, Column, SortOrder } from '@/components/ui/Table';
 import { Tag } from '@/components/ui/Tag';
 import { useI18n } from '@/i18n/provider';
 import { TranslationKey } from '@/i18n/translations';
 import { apiGet } from '@/lib/api-client';
-import { DateTimeCell } from '@/components/ui/DateTimeCell';
+import { formatDateTime } from '@/lib/date-format';
+import { useWilayaNames } from '@/lib/wilaya-names';
 import { useAuth } from '@/lib/auth-context';
 import { isAgencyScoped, isCompanyRole } from '@/lib/auth/roles';
 import { NO_AGENCY } from '@/lib/agency-links';
@@ -34,6 +37,11 @@ const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
  * `CLOS_SANS_SUITE` (demande classée sans suite par la Commission) reste listé par défaut.
  */
 const CLAIM_STATES = ['RECU', 'A_APPARIER', 'APPARIE', 'ELIGIBLE', 'HORS_IDA', 'EN_RECOURS', 'REGLE', 'REJETE', 'FORCLOS', 'CLOS_SANS_SUITE', 'ANNULE'] as const;
+
+/** Montant avec une espace insécable avant « DA » (modèle de liste 16/12 : jamais « DA » seul à la ligne). */
+function amountLabel(amount: number | undefined, locale: string): string {
+  return formatDzd(amount, locale).replace(/ DA$/, '\u00a0DA');
+}
 
 /**
  * Écran « Dossiers » (demande utilisateur 2026-11-02) : lecteur des pièces de
@@ -160,41 +168,81 @@ function DossiersList() {
 
   // Noms des agences des colonnes « Agence déclarante » / « Agence adverse » (à défaut, leur code).
   const agencyName = useAgencyNames();
+  const wilayaNames = useWilayaNames();
 
+  // Modèle de liste (16/12) : texte courant (plus de chasse fixe), deux niveaux de texte par cellule (CellMain / CellSub).
   const columns: Column<ClaimView>[] = [
-    { key: 'numEconstat', header: t('dossiers.col.numEconstat'), render: (c) => <span className="mono" style={{ whiteSpace: 'nowrap' }}>{c.numEconstat || ''}</span> },
-    // Client 06/12 : « Date de création » juste après le n° de dossier, avec l'heure (JJ/MM/AAAA HH:MM, heure d'Alger),
-    // comme la colonne du même nom de « Dossiers IDA ».
-    { key: 'createdAt', header: t('dossiers.col.createdAt'), render: (c) => <DateTimeCell value={c.createdAt} />, sortable: true },
-    // Client 10/12 : « Date accident » juste après « Date de création », même typo (mono) que les autres dates.
-    { key: 'accidentDate', header: t('dossiers.col.accidentDate'), render: (c) => <span className="mono" style={{ whiteSpace: 'nowrap' }}>{formatClaimDate(c.accidentDate, locale)}</span>, sortable: true },
-    // Client 10/12 : « Agence déclarante » et « Agence adverse » au lieu de « Compagnies », au modèle de la synthèse
-    // mensuelle (logo, nom de l'agence, « CODE · agence »).
+    { key: 'numEconstat', header: t('dossiers.col.numEconstat'), render: (c) => (c.numEconstat ? <CellMain>{c.numEconstat}</CellMain> : null) },
+    // Client 06/12 : « Créé le » juste après le n° de dossier, avec l'heure (heure d'Alger), sur sa propre ligne.
+    {
+      key: 'createdAt',
+      header: t('dossiers.col.createdAt'),
+      sortable: true,
+      render: (c) => {
+        const [date, time] = formatDateTime(c.createdAt).split(' ');
+        return date ? (
+          <>
+            <CellMain className="is-date">{date}</CellMain>
+            {time ? <CellSub>{time}</CellSub> : null}
+          </>
+        ) : null;
+      },
+    },
+    {
+      key: 'accidentDate',
+      header: t('dossiers.col.accidentDate'),
+      sortable: true,
+      render: (c) => {
+        const date = formatClaimDate(c.accidentDate, locale);
+        return date ? <CellMain className="is-date">{date}</CellMain> : null;
+      },
+    },
+    // Client 10/12 : « Agence déclarante » et « Agence adverse » (logo, nom de l'agence, « CODE · agence »).
     {
       key: 'agency',
-      header: t('dossiers.col.agency'),
-      render: (c) => <PartyCell company={c.company} agency={c.agency} agencyName={agencyName(c.company, c.agency)} />,
+      header: t('matching.col.partyA'),
+      render: (c) => <ListParty company={c.company} agency={c.agency} agencyName={agencyName(c.company, c.agency)} />,
     },
     {
       key: 'counterpartyAgency',
-      header: t('dossiers.col.counterpartyAgency'),
+      header: t('matching.col.partyB'),
       render: (c) =>
-        c.counterpartyCompany ? (
-          <PartyCell company={c.counterpartyCompany} agency={c.counterpartyAgency} agencyName={agencyName(c.counterpartyCompany, c.counterpartyAgency)} />
+        c.counterpartyCompany ? <ListParty company={c.counterpartyCompany} agency={c.counterpartyAgency} agencyName={agencyName(c.counterpartyCompany, c.counterpartyAgency)} /> : null,
+    },
+    // Code de la wilaya, puis son nom (référentiel des wilayas) ; le code seul si le nom manque.
+    {
+      key: 'wilaya',
+      header: t('dossiers.col.wilaya'),
+      render: (c) =>
+        c.wilaya ? (
+          <>
+            <CellMain className="is-date">{c.wilaya}</CellMain>
+            {wilayaNames.get(c.wilaya) ? <CellSub>{wilayaNames.get(c.wilaya)}</CellSub> : null}
+          </>
         ) : null,
     },
-    { key: 'wilaya', header: t('dossiers.col.wilaya'), render: (c) => c.wilaya ?? '' },
-    // Retour client 2026-11-10 : badges État / Éligibilité centrés dans leur colonne, sur une ligne (`.do-screen td .tag`).
-    { key: 'state', header: t('dossiers.col.state'), align: 'center', render: (c) => (c.state ? <Tag tone={claimStateTone(c.state)}>{t(`dossiers.state.${c.state}` as TranslationKey)}</Tag> : null) },
+    { key: 'state', header: t('dossiers.col.state'), render: (c) => (c.state ? <Tag tone={claimStateTone(c.state)}>{t(`dossiers.state.${c.state}` as TranslationKey)}</Tag> : null) },
     {
       key: 'eligibility',
       header: t('dossiers.col.eligibility'),
-      align: 'center',
-      // Retour client 01/12 : plus de badge « Hors recours, même compagnie » (accident entre deux agences d'une même
-      // compagnie : dossier IDA ordinaire).
-      render: (c) => (c.eligibilityVerdict ? <Tag tone={c.eligibilityVerdict === 'ELIGIBLE_IDA' ? 'ok' : 'ko'}>{t(`dossiers.eligibility.${c.eligibilityVerdict}` as TranslationKey)}</Tag> : null),
+      // Retour client 01/12 : plus de badge « Hors recours, même compagnie ». Modèle de liste 16/12 : icône et texte, sans pastille.
+      render: (c) =>
+        c.eligibilityVerdict ? (
+          <span className={c.eligibilityVerdict === 'ELIGIBLE_IDA' ? 'do-elig is-ok' : 'do-elig'}>
+            {c.eligibilityVerdict === 'ELIGIBLE_IDA' ? <Check size={14} strokeWidth={2.4} aria-hidden="true" /> : <Minus size={14} strokeWidth={2.4} aria-hidden="true" />}
+            {t(`dossiers.eligibility.${c.eligibilityVerdict}` as TranslationKey)}
+          </span>
+        ) : null,
     },
-    { key: 'amount', header: t('dossiers.col.amount'), render: (c) => <span className="mono">{formatDzd(c.expertAmount ?? c.estimatedAmount, locale)}</span> },
+    {
+      key: 'amount',
+      header: t('dossiers.col.amount'),
+      align: 'right',
+      render: (c) => {
+        const amount = amountLabel(c.expertAmount ?? c.estimatedAmount, locale);
+        return amount ? <CellMain>{amount}</CellMain> : null;
+      },
+    },
     ...(canCancel
       ? [
           {
@@ -214,21 +262,22 @@ function DossiersList() {
   ];
 
   return (
-    <div className="do-screen">
+    <div className="do-screen list-screen">
       <FolioHeader
         title={t('dossiers.title')}
         actions={
           canImport ? (
             <>
-              {/* Retour client 2026-11-11 : saisie d'un dossier sans fichier Excel (mêmes règles que l'import). */}
-              <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
-                <FilePlus2 size={15} strokeWidth={2} aria-hidden="true" />
-                {t('dossiers.actions.create')}
-              </button>
-              <Link href="/import" className="btn-outline">
-                <Upload size={15} strokeWidth={2} aria-hidden="true" />
+              {/* Modèle de liste 16/12 : « Importer des dossiers » (secondaire) puis « Créer un dossier » (principal). */}
+              <Link href="/import" className="lbtn lbtn-secondary">
+                <Upload size={16} strokeWidth={2} aria-hidden="true" />
                 {t('dossiers.actions.import')}
               </Link>
+              {/* Retour client 2026-11-11 : saisie d'un dossier sans fichier Excel (mêmes règles que l'import). */}
+              <button type="button" className="lbtn lbtn-primary" onClick={() => setCreateOpen(true)}>
+                <FilePlus2 size={16} strokeWidth={2} aria-hidden="true" />
+                {t('dossiers.actions.create')}
+              </button>
             </>
           ) : null
         }
@@ -240,95 +289,93 @@ function DossiersList() {
         onOpenClaim={openClaim}
       />
 
-      <div className="sheet">
-        <div className="sheet-body" style={{ display: 'flex', gap: 'var(--s-3)', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <SearchField
-            value={search}
+      <div className="sheet list-filters">
+        <SearchInput
+          value={search}
+          onChange={(v) => {
+            setSearch(v);
+            setPage(1);
+          }}
+          placeholder={t('dossiers.search.placeholder')}
+        />
+        <FilterSelect
+          label={t('dossiers.filter.state')}
+          value={state}
+          onChange={(v) => {
+            setState(v);
+            setPage(1);
+          }}
+          options={[{ value: '', label: t('dossiers.filter.state.all') }, ...CLAIM_STATES.map((s) => ({ value: s, label: t(`dossiers.state.${s}` as TranslationKey) }))]}
+        />
+        {!companyRole ? (
+          <FilterSelect
+            label={t('dossiers.filter.company')}
+            value={company}
+            disabled={companiesQuery.isLoading}
             onChange={(v) => {
-              setSearch(v);
+              setCompany(v);
+              // Une agence n'appartient qu'à une compagnie : seul « Sans agence » survit au changement.
+              setAgency((a) => (a === NO_AGENCY ? a : ''));
               setPage(1);
             }}
-            placeholder={t('dossiers.search.placeholder')}
+            options={[
+              { value: '', label: companiesQuery.isLoading ? t('common.loading') : t('dossiers.filter.company.all') },
+              ...activeCompanies.map((c) => ({ value: c.code, label: companyDisplayLabel(c.code, c.name) })),
+            ]}
           />
-          <div style={{ minWidth: 200 }}>
-            <LabeledSelect
-              label={t('dossiers.filter.state')}
-              value={state}
-              onChange={(v) => {
-                setState(v);
-                setPage(1);
-              }}
-              options={[{ value: '', label: t('dossiers.filter.state.all') }, ...CLAIM_STATES.map((s) => ({ value: s, label: t(`dossiers.state.${s}` as TranslationKey) }))]}
-            />
-          </div>
-          {!companyRole ? (
-            <div style={{ minWidth: 220 }}>
-              <LabeledSelect
-                label={t('dossiers.filter.company')}
-                value={company}
-                disabled={companiesQuery.isLoading}
-                onChange={(v) => {
-                  setCompany(v);
-                  // Une agence n'appartient qu'à une compagnie : seul « Sans agence » survit au changement.
-                  setAgency((a) => (a === NO_AGENCY ? a : ''));
-                  setPage(1);
-                }}
-                options={[
-                  { value: '', label: companiesQuery.isLoading ? t('common.loading') : t('dossiers.filter.company.all') },
-                  ...activeCompanies.map((c) => ({ value: c.code, label: companyDisplayLabel(c.code, c.name) })),
-                ]}
-              />
-            </div>
-          ) : null}
-          {!agencyScoped ? (
-            <div style={{ minWidth: 220 }}>
-              <LabeledSelect
-                label={t('dossiers.filter.agency')}
-                value={agency}
-                disabled={agenciesQuery.isLoading && !!agencyCompany}
-                onChange={(v) => {
-                  setAgency(v);
-                  setPage(1);
-                }}
-                options={[
-                  { value: '', label: t('dossiers.filter.agency.all') },
-                  { value: NO_AGENCY, label: t('dossiers.filter.agency.none') },
-                  ...(agenciesQuery.data ?? []).map((a) => ({ value: a.code, label: agencyOptionLabel(a) })),
-                  // Agence venue de l'URL (lien « Mes agences ») pas (encore) dans la liste : gardée sélectionnable.
-                  ...(agency && agency !== NO_AGENCY && !(agenciesQuery.data ?? []).some((a) => a.code === agency) ? [{ value: agency, label: agency }] : []),
-                ]}
-              />
-            </div>
-          ) : null}
-        </div>
+        ) : null}
+        {!agencyScoped ? (
+          <FilterSelect
+            label={t('dossiers.filter.agency')}
+            value={agency}
+            disabled={agenciesQuery.isLoading && !!agencyCompany}
+            onChange={(v) => {
+              setAgency(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: t('dossiers.filter.agency.all') },
+              { value: NO_AGENCY, label: t('dossiers.filter.agency.none') },
+              ...(agenciesQuery.data ?? []).map((a) => ({ value: a.code, label: agencyOptionLabel(a) })),
+              // Agence venue de l'URL (lien « Mes agences ») pas (encore) dans la liste : gardée sélectionnable.
+              ...(agency && agency !== NO_AGENCY && !(agenciesQuery.data ?? []).some((a) => a.code === agency) ? [{ value: agency, label: agency }] : []),
+            ]}
+          />
+        ) : null}
       </div>
 
-      <div className="sheet" style={{ marginTop: 'var(--s-3)' }}>
-        <div className="sheet-body flush">
-          {query.isPending ? (
-            <p className="pad">{t('common.loading')}</p>
-          ) : query.error || !query.data ? (
-            <div className="note ko pad" role="alert">
-              <span>{t('common.error')}</span>
-              <button type="button" onClick={() => query.refetch()}>
-                {t('common.retry')}
-              </button>
-            </div>
-          ) : (
-            <Table
-              columns={columns}
-              rows={query.data.items}
-              page={page}
-              total={query.data.total}
-              pageSize={PAGE_SIZE}
-              onPageChange={onPageChange}
-              onRowClick={(c) => openClaim(c.id)}
-              getRowKey={(r) => r.id}
-              sort={sort}
-              onSortChange={changeSort}
-            />
-          )}
+      <div className="sheet list-card">
+        {/* Modèle de liste 16/12 : titre de la carte suivi du nombre total de dossiers. */}
+        <div className="list-card-head">
+          <h2 className="list-card-title">
+            {t('dossiers.list.title')}
+            {query.data ? <span className="list-count">{query.data.total.toLocaleString(locale)}</span> : null}
+          </h2>
         </div>
+        {query.isPending ? (
+          <p className="pad">{t('common.loading')}</p>
+        ) : query.error || !query.data ? (
+          <div className="note ko pad" role="alert">
+            <span>{t('common.error')}</span>
+            <button type="button" onClick={() => query.refetch()}>
+              {t('common.retry')}
+            </button>
+          </div>
+        ) : (
+          <Table
+            variant="list"
+            columns={columns}
+            rows={query.data.items}
+            page={page}
+            total={query.data.total}
+            pageSize={PAGE_SIZE}
+            onPageChange={onPageChange}
+            onRowClick={(c) => openClaim(c.id)}
+            getRowKey={(r) => r.id}
+            sort={sort}
+            onSortChange={changeSort}
+          />
+        )}
       </div>
 
       <DirectCancelDialog target={cancelTarget} onClose={() => setCancelTarget(null)} />

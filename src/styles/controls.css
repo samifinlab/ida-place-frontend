@@ -1,0 +1,18 @@
+/*
+ * Retour client 16/12 — rayon unique des listes déroulantes et des listes avec recherche : même pastille que le champ
+ * de recherche et les boutons (`.search-field`, `.lbtn`). Feuille chargée en dernier (layout) : elle l'emporte sur les
+ * rayons réglés écran par écran, à spécificité égale. Les panneaux déroulés (`.csel-pop`, options) gardent le leur ;
+ * le sélecteur « souligné » de l'import (`.im-select`, sans cadre) n'est pas concerné.
+ */
+
+/* Listes déroulantes natives à choix unique, partout (spécificité 0-3-1 : au-dessus des règles d'écran). */
+select:not([multiple]):not([size]):not(.im-select) {
+  border-radius: 999px;
+}
+
+/* Listes avec recherche (SearchSelect, CompanySelect) et saisie avec suggestions (Combobox). */
+.csel.csel-field,
+.csel.csel-pill,
+.ex-new-field.cb-input {
+  border-radius: 999px;
+}

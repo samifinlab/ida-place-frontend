@@ -104,19 +104,21 @@ describe('DossiersPage — liste', () => {
     await waitFor(() => expect(screen.getByText('ECO-2026-001')).toBeInTheDocument());
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent ?? '');
     expect(headers[0]).toContain('N° de dossier');
-    expect(headers[1]).toContain('Date de création');
-    // Client 10/12 : « Date accident » juste après « Date de création ».
+    expect(headers[1]).toContain('Créé le');
+    // Client 10/12 : « Date accident » juste après la date de création.
     expect(headers[2]).toContain('Date accident');
-    // Client 10/12 : « Agence déclarante » et « Agence adverse » au lieu de « Compagnies ».
-    expect(headers[3]).toContain('Agence déclarante');
-    expect(headers[4]).toContain('Agence adverse');
+    // Client 16/12 : « Partie A » / « Partie B », comme Dossiers IDA et Recours.
+    expect(headers[3]).toContain('Partie A');
+    expect(headers[4]).toContain('Partie B');
     const first = within(screen.getByText('ECO-2026-001').closest('tr')!).getAllByRole('cell');
-    expect(first[3].querySelector('.party-sub')).toHaveTextContent('CAAT · CAAT-001');
-    expect(first[4].querySelector('.party-sub')).toHaveTextContent('SAA · SAA-001');
+    expect(first[3].querySelector('.list-party .cell-sub')).toHaveTextContent('CAAT · CAAT-001');
+    expect(first[4].querySelector('.list-party .cell-sub')).toHaveTextContent('SAA · SAA-001');
     // 08:00 UTC = 09:00 à Alger ; la date d'accident garde son format.
     const row = screen.getByText('ECO-2026-001').closest('tr')!;
     const cells = within(row).getAllByRole('cell');
-    expect(cells[1]).toHaveTextContent('11/09/2026 · 09:00');
+    // Modèle de liste 16/12 : la date, puis l'heure sur sa propre ligne (sans « · »).
+    expect(cells[1].querySelector('.cell-main')).toHaveTextContent('11/09/2026');
+    expect(cells[1].querySelector('.cell-sub')).toHaveTextContent('09:00');
     expect(row).toHaveTextContent('10/09/2026');
     const listCall = fetchFn.mock.calls.map(([input]) => new URL(String(input))).find((u) => u.pathname === '/api/v1/claims');
     expect(listCall?.searchParams.get('sort')).toBe('createdAt');

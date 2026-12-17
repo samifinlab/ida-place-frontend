@@ -99,46 +99,21 @@
   cursor: not-allowed;
 }
 
-/* --- Tableau de la file --- */
-.mt-queue .sheet-head {
-  padding-bottom: 8px;
+/* --- File (modèle de liste 16/12, styles communs dans globals.css) : espacement des cellules et cartouche logo
+   propres à cet écran ; étape du dossier puis lien vers le recours, empilés. --- */
+.mt-screen {
+  --list-th-pad: 11px 12px;
+  --list-td-pad: 14px 12px;
+  --list-logo-w: 58px;
+  --list-logo-img-w: 46px;
+  --list-logo-gap: 12px;
 }
 
-.mt-queue .t thead th {
-  padding: 8px 8px;
-}
-
-.mt-queue .t tbody td {
-  padding: 7px 8px;
-  vertical-align: middle;
-}
-
-.mt-queue .t thead th:first-child,
-.mt-queue .t tbody td:first-child {
-  padding-inline-start: 16px;
-}
-
-.mt-queue .t thead th:last-child,
-.mt-queue .t tbody td:last-child {
-  padding-inline-end: 12px;
-}
-
-.mt-ref {
-  display: flex;
+.mt-queue .mt-stage-cell {
+  display: inline-flex;
   flex-direction: column;
-  gap: 1px;
-  white-space: nowrap;
-}
-
-.mt-ref-id {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.mt-ref-at {
-  font-size: 11px;
-  color: var(--ink-2);
+  align-items: flex-start;
+  gap: 0;
 }
 
 .mt-party {

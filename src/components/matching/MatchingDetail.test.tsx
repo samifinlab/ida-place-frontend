@@ -78,7 +78,7 @@ describe('Fiche dossier (/matching/[id])', () => {
     mockItemApi(ME_WITH_MATCH_DECIDE, queueItem(1));
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    await waitFor(() => expect(screen.getByText('MAT-261013-001')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('ECN-1')[0]).toBeInTheDocument());
     expect(within(panel()).getByRole('button', { name: /^Confirmer/ })).toBeEnabled();
     expect(within(panel()).getByRole('button', { name: /^Rejeter/ })).toBeEnabled();
     expect(screen.queryByText(/n'avez pas le privilège requis/i)).not.toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('Fiche dossier (/matching/[id])', () => {
     mockItemApi(ME_WITHOUT_MATCH_DECIDE, queueItem(1));
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    await waitFor(() => expect(screen.getByText('MAT-261013-001')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('ECN-1')[0]).toBeInTheDocument());
     expect(within(panel()).getByRole('button', { name: /^Confirmer/ })).toBeDisabled();
     expect(within(panel()).getByRole('button', { name: /^Rejeter/ })).toBeDisabled();
     expect(within(panel()).getByRole('button', { name: /^Demander un complément/ })).toBeDisabled();
@@ -116,7 +116,7 @@ describe('Fiche dossier (/matching/[id])', () => {
     });
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    await waitFor(() => expect(screen.getByText('MAT-261013-001')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('ECN-1')[0]).toBeInTheDocument());
     fireEvent.click(within(panel()).getByRole('button', { name: /^Confirmer/ }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe('Fiche dossier (/matching/[id])', () => {
     mockItemApi(ME_WITH_MATCH_DECIDE, vrai);
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    await waitFor(() => expect(screen.getByText('MAT-261013-001')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('ECN-1')[0]).toBeInTheDocument());
     expect(screen.getByText('35/35')).toBeInTheDocument();
     expect(screen.queryByText(/21\/35|67\s?%/)).not.toBeInTheDocument();
   });
@@ -144,7 +144,7 @@ describe('Fiche dossier (/matching/[id])', () => {
     mockItemApi(ME_WITH_MATCH_DECIDE, faux);
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    await waitFor(() => expect(screen.getByText('MAT-261013-001')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('ECN-1')[0]).toBeInTheDocument());
     expect(screen.getByText('0/35')).toBeInTheDocument();
   });
 
@@ -176,7 +176,10 @@ describe('Fiche dossier (/matching/[id])', () => {
     mockItemApi(ME_WITH_MATCH_DECIDE, queueItem(1, { status: 'A_CONFIRMER', level: 'MANUEL', score: 60 }));
     renderWithProviders(<MatchingDetail id="m-1" />);
 
-    expect(await within(panel()).findByText('MAT-261013-001')).toHaveAttribute('title', 'm-1');
+    // Client 16/12 : le n° du dossier (partie A) en titre, plus la référence MAT- ; l'id reste en infobulle.
+    await waitFor(() => expect(panel().querySelector('.mt-panel-id')).toHaveTextContent('ECN-1'));
+    expect(panel().querySelector('.mt-panel-id')).toHaveAttribute('title', 'm-1');
+    expect(panel()).not.toHaveTextContent('MAT-261013-001');
   });
 
   /** Parcours unique (revue UX + métier 2026-10-27) — un dossier se traite de bout en bout dans la fiche. */
@@ -300,7 +303,7 @@ describe('Fiche dossier : immatriculation héritée « — » traitée comme abs
     const { container } = renderWithProviders(<MatchingDetail id="m-1" />);
 
     // Retour client 01/12 : les cartes véhicule (« Vue de confrontation ») sont retirées ; le panneau n'affiche jamais le tiret.
-    await waitFor(() => expect(within(panel()).getByText('MAT-261013-001')).toBeInTheDocument());
+    await waitFor(() => expect(within(panel()).getAllByText('ECN-1')[0]).toBeInTheDocument());
     expect(container.textContent).not.toContain('—');
   });
 });
@@ -416,7 +419,7 @@ describe('Fiche dossier (/matching/[id]) : partie adverse désignée', () => {
     renderWithProviders(<MatchingDetail id="m-7" />);
 
     await waitFor(() => expect(within(panel()).getByText('Historique des décisions')).toBeInTheDocument());
-    await waitFor(() => expect(within(panel()).getByText('MAT-261013-007')).toBeInTheDocument());
+    await waitFor(() => expect(within(panel()).getAllByText('ECN-7')[0]).toBeInTheDocument());
     expect(within(panel()).queryByText('Dossier déclaré par CAAT vous désignant comme partie adverse')).not.toBeInTheDocument();
     expect(within(panel()).queryByRole('button', { name: 'S’opposer' })).not.toBeInTheDocument();
     expect(within(panel()).queryByRole('button', { name: 'Confirmer' })).not.toBeInTheDocument();

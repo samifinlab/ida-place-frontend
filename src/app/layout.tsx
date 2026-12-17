@@ -30,6 +30,7 @@ import '@/styles/screens/cancellation.css';
 import '@/styles/screens/agences.css';
 import '@/styles/screens/rectifications.css';
 import '@/styles/screens/account.css';
+import '@/styles/controls.css';
 
 export const metadata: Metadata = {
   title: 'IDA Place',

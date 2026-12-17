@@ -26,11 +26,6 @@
   flex: 0 1 300px;
 }
 
-.rx-table .t tbody td:first-child,
-.rx-table .t thead th:first-child {
-  padding-inline-start: 20px;
-}
-
 /* Le lien du dossier porte la navigation au clavier ; la ligne entière s'éclaire quand il a le focus. */
 .rx-row-link {
   color: var(--ink);
@@ -161,5 +156,436 @@
 @media (max-width: 640px) {
   .rx-toolbar .search-field {
     flex-basis: 100%;
+  }
+}
+
+/* --- Liste : modèle de liste (16/12) --- */
+
+.rx-screen .rx-toolbar {
+  gap: 16px;
+}
+
+.rx-screen .rx-toolbar .search-field {
+  flex: 0 1 420px;
+}
+
+.rx-screen .list-card {
+  margin-top: 0;
+}
+
+.rx-table .t-list .t {
+  --list-th-pad: 11px 8px;
+  --list-td-pad: 14px 8px;
+}
+
+.rx-table .rx-row-link {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rx-table .rx-row-link:hover {
+  color: var(--accent-strong);
+}
+
+.rx-table .rx-row-link:focus-visible {
+  outline: 3px solid var(--accent-strong);
+}
+
+.rx-table .t tbody tr:focus-within {
+  background: var(--list-hover);
+}
+
+/* Changements : libellé du champ, puis « avant → après » ; un bloc par champ. */
+.rx-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rx-change-label {
+  margin: 0 0 2px;
+}
+
+.rx-change-values {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.rx-change-before {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.rx-change-arrow {
+  flex-shrink: 0;
+  color: var(--ink-2);
+}
+
+.rx-change-after {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rx-motif {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--icon-ink);
+}
+
+/* Échéance d'une demande close (appliquée ou refusée). */
+.cell-main.is-date.rx-date-closed {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* --- Détail : modèle 16/12 --- */
+
+.rx-dpage {
+  gap: 18px;
+  font-family: var(--f-text);
+}
+
+.rx-dpage .rx-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-dpage .rx-back-link {
+  font-size: 14px;
+  color: var(--icon-ink);
+}
+
+.rx-dpage .rx-back-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.rx-dpage .rx-back-link:focus-visible {
+  outline: 3px solid var(--accent-strong);
+}
+
+/* En-tête : titre et ligne « Dossier … · créée le … » à gauche, sens et statut à droite, alignés en bas. */
+.rx-dhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.rx-dtitle {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.rx-dsub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.rx-claim-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  color: var(--link-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-claim-link:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+
+.rx-claim-link:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rx-dsep {
+  color: var(--field-line);
+}
+
+.rx-dhead-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Pastilles d'état hors tableau : même gabarit que la liste. */
+.rx-dpage .tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--f-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+
+.rx-dpage .tag.ok {
+  background: var(--badge-done-bg);
+  color: var(--badge-done-ink);
+}
+
+.rx-dpage .tag.warn,
+.rx-dpage .tag.a,
+.rx-dpage .tag.pri {
+  background: var(--badge-run-bg);
+  color: var(--badge-run-ink);
+}
+
+.rx-dpage .tag.ko {
+  background: var(--badge-stop-bg);
+  color: var(--badge-stop-ink);
+}
+
+/* Grille : cartes principales + « Suivi » à droite ; une seule colonne sous 1100 px (suivi en dernier). */
+.rx-dgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+
+.rx-dmain {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.rx-dcard {
+  padding: 20px 22px;
+  border: 1px solid var(--list-card-line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.rx-dcard-title {
+  margin: 0 0 16px;
+  font-family: var(--f-text);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rx-dcard .rx-decision {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rx-dcard .rx-decision-title {
+  margin-bottom: 16px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Changements demandés : un bloc par champ. */
+.rx-dchanges {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rx-dchange {
+  padding: 16px 18px;
+  border: 1px solid var(--list-line);
+  border-radius: 12px;
+  background: var(--list-head-bg);
+}
+
+.rx-dchange-label {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.rx-dchange-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-dchange-before {
+  font-size: 18px;
+  color: var(--ink-2);
+}
+
+.rx-dchange-arrow {
+  flex-shrink: 0;
+  color: var(--ink-2);
+}
+
+.rx-dchange-after {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rx-ddiff {
+  margin-inline-start: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--list-count-bg);
+  color: var(--icon-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Listes de définitions sur deux colonnes. */
+.rx-ddl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 32px;
+  margin: 0;
+}
+
+.rx-ddl dt {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.rx-ddl dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rx-ddl dd.is-muted {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.rx-dresponse {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rx-dmeta {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* Suivi : pastilles 24 px reliées par un trait de 2 px. */
+.rx-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rx-step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.rx-step:last-child {
+  padding-bottom: 0;
+}
+
+.rx-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: 4px;
+  left: 11px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--list-card-line);
+}
+
+[dir="rtl"] .rx-step:not(:last-child)::after {
+  left: auto;
+  right: 11px;
+}
+
+.rx-step.is-done:not(:last-child)::after {
+  background: color-mix(in srgb, var(--badge-done-ink) 6%, var(--badge-done-bg));
+}
+
+.rx-step-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--list-count-bg);
+}
+
+.rx-step.is-done .rx-step-icon {
+  background: var(--badge-done-bg);
+  color: var(--badge-done-ink);
+}
+
+.rx-step.is-refused .rx-step-icon {
+  background: var(--badge-stop-bg);
+  color: var(--badge-stop-ink);
+}
+
+.rx-step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--field-line);
+}
+
+.rx-step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.rx-step-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rx-step-detail {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1100px) {
+  .rx-dgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .rx-ddl {
+    grid-template-columns: 1fr;
   }
 }

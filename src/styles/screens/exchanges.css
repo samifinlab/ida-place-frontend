@@ -76,26 +76,6 @@
   color: var(--ink);
 }
 
-/* --- Registre des recours --- */
-.ex-table .t thead th:first-child,
-.ex-table .t tbody td:first-child {
-  padding-inline-start: 20px;
-}
-
-.ex-table .t thead th,
-.ex-table .t tbody td {
-  padding-inline: 10px;
-}
-
-.ex-table .t thead th:last-child,
-.ex-table .t tbody td:last-child {
-  padding-inline-end: 20px;
-}
-
-.ex-table .t tbody td {
-  padding-top: 14px;
-  padding-bottom: 14px;
-}
 
 .ex-ref {
   display: flex;
@@ -1198,4 +1178,30 @@
 
 .ex-msg.commission .ex-msg-author {
   color: var(--neutral);
+}
+
+/* --- Registre des recours : modèle de liste (16/12) --- */
+
+.ex-screen .ex-registry {
+  margin-top: 12px;
+}
+
+/* N° de dossier complet (jamais tronqué). */
+.ex-claim-no {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--icon-ink);
+}
+
+/* Badges « 50 / 50 » et « inter-agences » sous le n° de recours. */
+.ex-registry .ex-split-mini,
+.ex-registry .ex-interagency-mini {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+}
+
+/* Montant : demi-gras, aligné à droite (en-tête compris, via la colonne). */
+.ex-registry .t-list .t td .cell-main {
+  font-weight: 600;
 }

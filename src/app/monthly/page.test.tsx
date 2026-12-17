@@ -97,7 +97,7 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     renderWithProviders(<MonthlyPage />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Synthèse mensuelle' })).toBeInTheDocument();
-    expect(screen.getByText('Toutes les compagnies · recours réglés du mois.')).toBeInTheDocument();
+    expect(screen.getByText('Toutes les compagnies · recours réglés du mois')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Période : octobre 2026' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Agence' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Agence' })).toHaveTextContent('Choisissez une compagnie');
@@ -121,8 +121,7 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     // Le recours réglé en août n'est pas dans le lot d'octobre.
     expect(screen.queryByText('REC-2026-00001')).not.toBeInTheDocument();
     expect(within(lotCard()).getByText('4 recours intégrés · 1 exclu')).toBeInTheDocument();
-    expect(within(lotCard()).getByText('Total · 4 recours')).toBeInTheDocument();
-    expect(within(lotCard()).getByText(/^158\s000 DA$/)).toBeInTheDocument();
+    expect(lotCard().querySelector('.mo-total')!.textContent).toBe('Total · 4 recours158 000\u00a0DA');
     expect(screen.getByText('Total réglé · 4 recours')).toBeInTheDocument();
     expect(screen.getByText('Exclus (oppositions)').previousElementSibling).toHaveTextContent('1');
   });
@@ -135,10 +134,10 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compagnie' }));
     fireEvent.mouseDown(await screen.findByRole('option', { name: /CASH/ }));
     // Compagnie choisie : bascule « À recevoir / À payer » de son point de vue ; CASH n'est que débitrice (00052).
-    await waitFor(() => expect(screen.getByText('CASH · recours réglés du mois.')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /^À recevoir/ })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(screen.getByText('CASH · recours réglés du mois')).toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: /^À recevoir/ })).toHaveAttribute('aria-selected', 'true');
     expect(lotRefs()).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: /^À payer/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^À payer/ }));
     expect(lotRefs()).toEqual(['REC-2026-00052']);
     // L'opposition CASH → SAA reste comptée parmi les exclus de CASH.
     expect(within(lotCard()).getByText('1 recours intégrés · 1 exclu')).toBeInTheDocument();
@@ -147,7 +146,7 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compagnie' }));
     fireEvent.mouseDown(await screen.findByRole('option', { name: /CAAT/ }));
     await waitFor(() => expect(lotRefs()).toEqual(['REC-2026-00067']));
-    fireEvent.click(screen.getByRole('button', { name: /^À recevoir/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^À recevoir/ }));
     expect(lotRefs().sort()).toEqual(['REC-2026-00052', 'REC-2026-00063', 'REC-2026-00065']);
 
     const agency = screen.getByRole('button', { name: 'Agence' });
@@ -156,8 +155,8 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     fireEvent.mouseDown(await screen.findByRole('option', { name: 'Succursale Oran · 220' }));
     // Oran est créancière de 00063 et débitrice de 00067.
     await waitFor(() => expect(lotRefs()).toEqual(['REC-2026-00063']));
-    expect(screen.getByText('CAAT · Succursale Oran · recours réglés du mois.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^À payer/ }));
+    expect(screen.getByText('CAAT · Succursale Oran · recours réglés du mois')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^À payer/ }));
     expect(lotRefs()).toEqual(['REC-2026-00067']);
   });
 
@@ -170,7 +169,7 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     expect(screen.getByText('À recevoir · 3 recours').parentElement!.textContent).toMatch(/140\s000/);
     expect(screen.getByText('À payer · 1 recours').parentElement!.textContent).toMatch(/18\s000/);
     expect(screen.getByText('Position nette du mois').parentElement!.textContent).toMatch(/\+122\s000/);
-    expect(lotCard().querySelector('.mo-total')!.textContent).toMatch(/3 recours.*140\s000 DA/);
+    expect(lotCard().querySelector('.mo-total')!.textContent).toMatch(/3 recours.*140\s000\sDA/);
 
     const agency = screen.getByRole('button', { name: 'Agence' });
     await waitFor(() => expect(agency).toBeEnabled());
@@ -190,7 +189,7 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     expect(screen.queryByRole('button', { name: 'Compagnie' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Agence' })).not.toBeInTheDocument();
     expect(lotRefs()).toEqual(['REC-2026-00063']);
-    fireEvent.click(screen.getByRole('button', { name: /^À payer/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^À payer/ }));
     expect(lotRefs()).toEqual(['REC-2026-00067']);
   });
 
@@ -213,7 +212,7 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     fireEvent.change(search, { target: { value: '00067' } });
     expect(lotRefs()).toEqual(['REC-2026-00067']);
     // Le total suit les lignes affichées.
-    expect(lotCard().querySelector('.mo-total')!.textContent).toMatch(/Total · 1 recours18\s000 DA/);
+    expect(lotCard().querySelector('.mo-total')!.textContent).toMatch(/Total · 1 recours18\s000\sDA/);
   });
 
   it('synthèse par compagnie, rôle de compagnie : ce que chaque partenaire lui doit, ce qu’elle lui doit, solde net', async () => {
@@ -224,13 +223,13 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     expect(within(positionsCard()).getByText('Ce que chaque compagnie vous doit et ce que vous lui devez ce mois')).toBeInTheDocument();
     // SAA : CAAT reçoit 27 000 + 63 000, paie 18 000.
     const saa = within(positionsCard()).getByAltText('SAA').closest('tr') as HTMLElement;
-    expect(saa.textContent).toMatch(/\+90\s000 DA/);
-    expect(saa.textContent).toMatch(/-18\s000 DA/);
-    expect(saa.textContent).toMatch(/\+72\s000 DA/);
+    expect(saa.textContent).toMatch(/\+90\s000\sDA/);
+    expect(saa.textContent).toMatch(/\u221218\s000\sDA/);
+    expect(saa.textContent).toMatch(/\+72\s000\sDA/);
     const cash = within(positionsCard()).getByAltText('CASH').closest('tr') as HTMLElement;
-    expect(cash.textContent).toMatch(/\+50\s000 DA/);
+    expect(cash.textContent).toMatch(/\+50\s000\sDA/);
     const total = within(positionsCard()).getByText('Total').closest('tr') as HTMLElement;
-    expect(total.textContent).toMatch(/\+140\s000 DA.*-18\s000 DA.*\+122\s000 DA/);
+    expect(total.textContent).toMatch(/\+140\s000\sDA.*\u221218\s000\sDA.*\+122\s000\sDA/);
     // Clôture : rôle de la place uniquement.
     expect(within(positionsCard()).queryByRole('columnheader', { name: 'Clôture' })).not.toBeInTheDocument();
   });
@@ -242,9 +241,9 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
 
     expect(within(positionsCard()).getByText('Position de chaque compagnie ce mois')).toBeInTheDocument();
     const caat = within(positionsCard()).getByAltText('CAAT').closest('tr') as HTMLElement;
-    expect(caat.textContent).toMatch(/\+140\s000 DA.*-18\s000 DA.*\+122\s000 DA/);
+    expect(caat.textContent).toMatch(/\+140\s000\sDA.*\u221218\s000\sDA.*\+122\s000\sDA/);
     const total = within(positionsCard()).getByText('Total').closest('tr') as HTMLElement;
-    expect(total.textContent).toMatch(/\+158\s000 DA.*-158\s000 DA/);
+    expect(total.textContent).toMatch(/\+158\s000\sDA.*\u2212158\s000\sDA/);
   });
 
   it('clôture par compagnie (place) : désactivée avant la fin du mois avec la date visible, puis possible sur un mois échu', async () => {
@@ -279,7 +278,9 @@ describe('Écran « Synthèse mensuelle » (/monthly)', () => {
     renderWithProviders(<MonthlyPage />);
     await screen.findByText('REC-2026-00063');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mois suivant' }));
+    // Mois courant : « Mois suivant » désactivé (modèle 16/12) ; septembre n'a aucun recours réglé.
+    expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Mois précédent' }));
     await waitFor(() => expect(within(lotCard()).getAllByText('Aucun recours réglé ce mois-ci').length).toBeGreaterThan(0));
     expect(screen.getByText('Total réglé · 0 recours')).toBeInTheDocument();
     expect(within(lotCard()).getByRole('button', { name: 'Télécharger la liste' })).toBeDisabled();

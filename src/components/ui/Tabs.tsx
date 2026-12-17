@@ -10,9 +10,22 @@ export interface TabItem {
 }
 
 /** Composant transverse `.tabs[role=tablist]` (A.3), avec compteurs par onglet. */
-export function Tabs({ items, activeKey, onChange, ariaLabel }: { items: TabItem[]; activeKey: string; onChange: (key: string) => void; ariaLabel?: string }) {
+export function Tabs({
+  items,
+  activeKey,
+  onChange,
+  ariaLabel,
+  variant,
+}: {
+  items: TabItem[];
+  activeKey: string;
+  onChange: (key: string) => void;
+  ariaLabel?: string;
+  /** Modèle de liste (16/12) : `pill` = pastilles de filtre bordées avec compteur (classe `.tabs-pill`). */
+  variant?: 'pill';
+}) {
   return (
-    <div className="tabs" role="tablist" aria-label={ariaLabel}>
+    <div className={variant === 'pill' ? 'tabs tabs-pill' : 'tabs'} role="tablist" aria-label={ariaLabel}>
       {items.map((item) => (
         <button
           key={item.key}

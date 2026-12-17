@@ -141,7 +141,7 @@ describe('Fiche dossier — formulaire de rectification', () => {
     const groups = within(select)
       .getAllByRole('group')
       .map((g) => g.getAttribute('label'));
-    expect(groups).toEqual(['Données de l’assuré', 'Éligibilité', 'Montants', 'Responsabilité', 'Appariement', 'Procédure (visa et pièce exigés)']);
+    expect(groups).toEqual(['Données de l’assuré', 'Éligibilité', 'Montants', 'Responsabilité', 'Appariement', 'Procédure (pièce exigée)']);
     expect(within(select).getByRole('option', { name: 'Montant expertisé (DA)' })).toBeInTheDocument();
     expect(within(select).getByRole('option', { name: 'Responsabilité déclarée A (%)' })).toBeInTheDocument();
     expect(within(select).queryByRole('option', { name: 'numEconstat' })).not.toBeInTheDocument();
@@ -304,7 +304,7 @@ describe('Fiche dossier — formulaire de rectification', () => {
         return { body: { id: NEW_DOC, filename: 'pv-police.pdf', contentType: 'application/pdf', sizeBytes: 10, url: 'https://storage.example/n' } };
       },
       documents: () => (uploaded ? [{ ...DOCS[0], id: NEW_DOC, filename: 'pv-police.pdf', category: 'PV_POLICE_GENDARMERIE' }] : []),
-      rectify: () => ({ body: revision({ id: 'rev-9', status: 'A_VALIDER', version: undefined, visaReasons: ['dates de procédure ou expertise'] }) }),
+      rectify: () => ({ body: revision({ id: 'rev-9', status: 'APPLIQUEE', version: 2 }) }),
     });
     const form = await openForm(await openDetail());
     const user = userEvent.setup();
@@ -394,9 +394,9 @@ describe('Fiche dossier — formulaire de rectification', () => {
     expect(gets('/api/v1/claims/clm-1')).toBeGreaterThanOrEqual(2);
   });
 
-  it('transmise pour visa : date de procédure avec pièce, corps envoyé, toast avec les raisons', async () => {
+  it('date de procédure avec pièce : appliquée directement, corps envoyé (visa retiré 16/12)', async () => {
     const requests = mockApi(CORRESPONDANT_CAAT, claim(), {
-      rectify: () => ({ body: revision({ id: 'rev-3', version: undefined, status: 'A_VALIDER', changes: [{ field: 'dateDeclaration', category: 'C3e', before: null, after: '2026-09-12' }], motif: 'PIECE_RECUE', documentId: DOC_ID, visaReasons: ['dates de procédure ou expertise'] }) }),
+      rectify: () => ({ body: revision({ id: 'rev-3', version: 2, status: 'APPLIQUEE', changes: [{ field: 'dateDeclaration', category: 'C3e', before: null, after: '2026-09-12' }], motif: 'PIECE_RECUE', documentId: DOC_ID }) }),
     });
     const user = userEvent.setup();
     const form = await openForm(await openDetail());
@@ -405,7 +405,7 @@ describe('Fiche dossier — formulaire de rectification', () => {
     expect(within(form).getByText('Non affichée sur la fiche')).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText('Nouvelle valeur : Date de déclaration'), { target: { value: '2026-09-12' } });
     await user.selectOptions(within(form).getByLabelText('Motif'), 'PIECE_RECUE');
-    // Visa annoncé ; la pièce est exigée avant l'envoi.
+    // La pièce est exigée avant l'envoi.
     // Retours 22/11 (choix b) : plus de visa de la place — aucune note « attendra le visa » avant l'envoi.
     expect(within(form).queryByText(/attendra le visa de la place/)).not.toBeInTheDocument();
     const submit = within(form).getByRole('button', { name: 'Envoyer la rectification' });
@@ -417,8 +417,8 @@ describe('Fiche dossier — formulaire de rectification', () => {
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1));
     expect(requests.find((r) => r.method === 'POST')?.body).toEqual({ changes: { dateDeclaration: '2026-09-12' }, motif: 'PIECE_RECUE', documentId: DOC_ID });
-    expect(await screen.findByText('Rectification transmise pour visa : dates de procédure ou expertise.')).toBeInTheDocument();
-    expect(await screen.findByText('Rectification soumise au visa de la place, donné par une autre personne que vous : dates de procédure ou expertise.')).toBeInTheDocument();
+    expect(await screen.findByText('Rectification appliquée (version 2).')).toBeInTheDocument();
+    expect(await screen.findByText('Rectification appliquée directement (version 2).')).toBeInTheDocument();
   });
 
   it('lot 2 — demande soumise à l’adverse : compagnie et échéance expliquées après l’envoi', async () => {
@@ -430,7 +430,6 @@ describe('Fiche dossier — formulaire de rectification', () => {
           status: 'A_ACCEPTER_ADVERSE',
           changes: [{ field: 'montantExpertise', category: 'C3b', before: 120000, after: 150000 }],
           motif: 'RAPPORT_EXPERTISE',
-          visaReasons: ['demande acceptée par la compagnie adverse, recours ouvert'],
           adverseCompany: 'SAA',
           adverseDeadline: '2026-11-19T12:00:00.000Z',
         }),
@@ -449,7 +448,7 @@ describe('Fiche dossier — formulaire de rectification', () => {
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1));
     expect(await screen.findByText('Demande transmise à la compagnie adverse SAA (réponse attendue avant le 19/11/2026).')).toBeInTheDocument();
-    const outcome = await within(page).findByText(/Demande soumise à la compagnie adverse SAA : elle doit l’accepter au plus tard le 19\/11\/2026, puis la place la visera/);
+    const outcome = await within(page).findByText(/Demande soumise à la compagnie adverse SAA : elle doit l’accepter au plus tard le 19\/11\/2026 ; son acceptation applique la rectification/);
     expect(outcome.closest('.note')).toHaveClass('warn');
   });
 
@@ -490,7 +489,7 @@ describe('Fiche dossier — formulaire de rectification', () => {
   });
 
   it('motif « Autre » : explication d’au moins 20 caractères exigée et transmise', async () => {
-    const requests = mockApi(CORRESPONDANT_CAAT, claim(), { rectify: () => ({ body: revision({ status: 'A_VALIDER', version: undefined, visaReasons: ['motif « Autre »'] }) }) });
+    const requests = mockApi(CORRESPONDANT_CAAT, claim(), { rectify: () => ({ body: revision({ status: 'APPLIQUEE', version: 2 }) }) });
     const user = userEvent.setup();
     const form = await openForm(await openDetail());
 
@@ -565,7 +564,7 @@ describe('Fiche dossier — formulaire de rectification', () => {
 describe('Fiche dossier — historique des versions', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('compagnie adverse : champ de l’assuré « masqué », champs substantiels avant → après, visa, verdict et état', async () => {
+  it('compagnie adverse : champ de l’assuré « masqué », champs substantiels avant → après, verdict et état (visa retiré 16/12)', async () => {
     mockApi(CORRESPONDANT_SAA, claim(), {
       history: () => [
         revision({
@@ -576,15 +575,13 @@ describe('Fiche dossier — historique des versions', () => {
             { field: 'montantExpertise', category: 'C3b', before: 100000, after: 140000 },
           ],
           motif: 'DEMANDE_ASSURE',
-          visaReasons: ['le dossier devient éligible IDA'],
           verdictBefore: 'HORS_IDA',
           verdictAfter: 'ELIGIBLE_IDA',
           stateBefore: 'HORS_IDA',
           stateAfter: 'A_APPARIER',
-          validatedBy: 'Admin UAR',
           decidedAt: '2026-11-09T11:00:00.000Z',
         }),
-        revision({ id: 'rev-r', version: undefined, status: 'REJETEE', rejectReason: 'Pièce illisible', validatedBy: 'Admin UAR' }),
+        revision({ id: 'rev-r', version: undefined, status: 'REJETEE', rejectReason: 'Pièce illisible' }),
       ],
     });
     const page = await openDetail();
@@ -607,8 +604,7 @@ describe('Fiche dossier — historique des versions', () => {
     expect(within(v3).getByText('Compagnie')).toBeInTheDocument();
     expect(within(v3).getByText('CC')).toBeInTheDocument();
     expect(within(v3).getByText('Aucune')).toBeInTheDocument();
-    expect(within(v3).getByText(/^Admin UAR · /)).toBeInTheDocument();
-    expect(within(v3).getByText('le dossier devient éligible IDA')).toBeInTheDocument();
+    expect(within(v3).queryByText(/visa/i)).not.toBeInTheDocument();
     expect(within(v3).getByText('Hors IDA → Éligible IDA')).toBeInTheDocument();
     expect(within(v3).getByText('Hors IDA → À apparier')).toBeInTheDocument();
 
@@ -644,7 +640,7 @@ describe('Fiche dossier — historique des versions', () => {
           requestedAt: '2026-11-08T12:00:00.000Z',
         }),
         revision({ id: 'rev-e', version: undefined, status: 'EXPIREE', adverseCompany: 'SAA', adverseResponse: 'EXPIREE', adverseDecidedAt: '2026-11-07T00:00:00.000Z', requestedAt: '2026-10-20T12:00:00.000Z' }),
-        revision({ id: 'rev-1', version: 1, signals: ['MONTANT_SOUS_PLAFOND'], validatedBy: 'Admin UAR', decidedAt: '2026-10-01T10:00:00.000Z', requestedAt: '2026-10-01T09:00:00.000Z' }),
+        revision({ id: 'rev-1', version: 1, signals: ['MONTANT_SOUS_PLAFOND'], decidedAt: '2026-10-01T10:00:00.000Z', requestedAt: '2026-10-01T09:00:00.000Z' }),
       ],
     });
     const page = await openDetail();
@@ -658,12 +654,10 @@ describe('Fiche dossier — historique des versions', () => {
     expect(within(waiting).getByText('En attente de l’adverse')).toBeInTheDocument();
     expect(within(waiting).getByText('SAA')).toBeInTheDocument();
     expect(within(waiting).getByText('Échéance de la réponse de l’adverse')).toBeInTheDocument();
-    expect(within(waiting).getByText('Après l’acceptation de l’adverse')).toBeInTheDocument();
 
     expect(within(refused).getByText('Refusée par l’adverse')).toBeInTheDocument();
     expect(within(refused).getByText(/^Refusée · Correspondant SAA · /)).toBeInTheDocument();
     expect(within(refused).getByText('Expertise contestée')).toBeInTheDocument();
-    expect(within(refused).getByText('Sans objet')).toBeInTheDocument();
 
     expect(within(expired).getByText('Expirée (silence de l’adverse)')).toBeInTheDocument();
     expect(within(expired).getByText(/^Expirée \(silence au-delà du délai\) · /)).toBeInTheDocument();

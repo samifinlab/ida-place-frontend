@@ -1,12 +1,14 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { AdverseDeadline, formatAt, RevisionChanges, RevisionStatusTag, useImportColumns } from '@/components/dossier/rectification-shared';
+import { ReactNode, useEffect, useState } from 'react';
+import { RevisionChangeLines, RevisionStatusTag, useImportColumns } from '@/components/dossier/rectification-shared';
 import { FolioHeader } from '@/components/FolioHeader';
-import { SearchField } from '@/components/ui/SearchField';
+import { CellMain, CellSub } from '@/components/ui/Cell';
+import { SearchInput } from '@/components/ui/SearchField';
 import { Column, Table } from '@/components/ui/Table';
 import { Tabs } from '@/components/ui/Tabs';
 import { Tag } from '@/components/ui/Tag';
@@ -14,9 +16,12 @@ import { useI18n } from '@/i18n/provider';
 import { TranslationKey } from '@/i18n/translations';
 import { apiGet } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
-import { counterpartCompany, normalizeRectificationList, parseRectificationFilter, rectificationHref } from '@/lib/rectification';
+import { formatDate, formatTime } from '@/lib/date-format';
+import { counterpartCompany, isAdverseDeadlineSoon, normalizeRectificationList, parseRectificationFilter, rectificationHref } from '@/lib/rectification';
 import { isCompanyActor } from '@/lib/recours-actions';
 import { RECTIFICATION_FILTERS, RectificationFilter, RectificationItem } from '@/lib/types';
+
+type SortKey = 'requestedAt' | 'deadline';
 
 const PAGE_SIZE = 6; // pagination fixe 6/p (A.5)
 /** Dernier filtre choisi, rétabli au retour d'une page de détail (mémoire de l'onglet du navigateur). */
@@ -40,6 +45,24 @@ function writeFilterMemory(filter: RectificationFilter) {
   }
 }
 
+/** Date (CellMain, poids 500) puis heure (CellSub) ; demande close : date en encre secondaire. */
+function DateCell({ iso, muted = false, children }: { iso?: string; muted?: boolean; children?: ReactNode }) {
+  const date = formatDate(iso);
+  if (!date) return null;
+  const time = formatTime(iso);
+  return (
+    <>
+      <CellMain className={muted ? 'is-date rx-date-closed' : 'is-date'}>{date}</CellMain>
+      {time || children ? (
+        <CellSub>
+          {time}
+          {children ? <> {children}</> : null}
+        </CellSub>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Écran « Rectifications » (retours client 30/11) : TOUTES les demandes de rectification de l'appelant
  * (`GET /rectifications`, périmètre appliqué par le serveur), filtrées par statut (envoyées, reçues,
@@ -47,7 +70,7 @@ function writeFilterMemory(filter: RectificationFilter) {
  * ouvre la demande sur sa propre page (`/rectifications/[id]`), où l'adverse l'accepte ou la refuse.
  */
 export default function RectificationsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { me } = useAuth();
   const router = useRouter();
   const columns = useImportColumns();
@@ -58,6 +81,8 @@ export default function RectificationsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
+  // Retour client 16/12 : tri par en-tête (« Créée le » par défaut, plus récentes d'abord ; « Échéance »).
+  const [sort, setSort] = useState<{ key: SortKey; order: 'asc' | 'desc' }>({ key: 'requestedAt', order: 'desc' });
 
   // Filtre mémorisé rétabli après le montage (jamais au rendu serveur : pas d'écart d'hydratation).
   useEffect(() => {
@@ -75,7 +100,7 @@ export default function RectificationsPage() {
   const activeFilter = filters.includes(filter) ? filter : 'TOUTES';
 
   const query = useQuery({
-    queryKey: ['rectifications', 'list', activeFilter, page, q],
+    queryKey: ['rectifications', 'list', activeFilter, page, q, sort.key, sort.order],
     queryFn: async () =>
       normalizeRectificationList(
         await apiGet<unknown>('/rectifications', {
@@ -83,6 +108,8 @@ export default function RectificationsPage() {
           page,
           pageSize: PAGE_SIZE,
           q: q || undefined,
+          sort: sort.key === 'deadline' ? 'adverseDeadline' : 'requestedAt',
+          order: sort.order,
         }),
         page,
       ),
@@ -97,6 +124,13 @@ export default function RectificationsPage() {
     writeFilterMemory(next);
   }
 
+  // Même colonne : l'ordre s'inverse ; autre colonne : échéances les plus proches, créations les plus récentes d'abord.
+  function changeSort(key: string) {
+    if (key !== 'requestedAt' && key !== 'deadline') return;
+    setSort((cur) => (cur.key === key ? { key, order: cur.order === 'asc' ? 'desc' : 'asc' } : { key, order: key === 'deadline' ? 'asc' : 'desc' }));
+    setPage(1);
+  }
+
   const open = (r: RectificationItem) => router.push(rectificationHref(r.id));
   const counts = query.data?.counts;
 
@@ -107,7 +141,7 @@ export default function RectificationsPage() {
       render: (r) => {
         const ref = r.claimRef || r.claimId;
         return (
-          <Link href={rectificationHref(r.id)} className="mono rx-row-link" aria-label={t('rectifications.row.open').replace('{ref}', ref)} onClick={(e) => e.stopPropagation()}>
+          <Link href={rectificationHref(r.id)} className="cell-main rx-row-link" aria-label={t('rectifications.row.open').replace('{ref}', ref)} onClick={(e) => e.stopPropagation()}>
             {ref}
           </Link>
         );
@@ -118,28 +152,30 @@ export default function RectificationsPage() {
           {
             key: 'direction',
             header: t('rectifications.col.direction'),
-            render: (r: RectificationItem) => (r.direction ? <Tag tone={r.direction === 'RECUE' ? 'info' : 'a'}>{t(`rectifications.direction.${r.direction}` as TranslationKey)}</Tag> : null),
+            render: (r: RectificationItem) =>
+              r.direction ? (
+                <span className={`dir-pill ${r.direction === 'RECUE' ? 'in' : 'out'}`}>
+                  {r.direction === 'RECUE' ? <ArrowDownLeft size={14} strokeWidth={2.2} aria-hidden="true" /> : <ArrowUpRight size={14} strokeWidth={2.2} aria-hidden="true" />}
+                  {t(`rectifications.direction.${r.direction}` as TranslationKey)}
+                </span>
+              ) : null,
           },
         ]
       : []),
     {
       key: 'company',
       header: t('rectifications.col.company'),
-      render: (r) => <span className="mono">{counterpartCompany(r)}</span>,
+      render: (r) => <CellMain className="is-date">{counterpartCompany(r)}</CellMain>,
     },
     {
       key: 'changes',
       header: t('rectifications.col.changes'),
-      render: (r) => (
-        <div className="rx-changes">
-          <RevisionChanges changes={r.changes} label={columns.label} />
-        </div>
-      ),
+      render: (r) => <RevisionChangeLines changes={r.changes} label={columns.label} />,
     },
     {
       key: 'motif',
       header: t('rectifications.col.motif'),
-      render: (r) => t(`rectification.motif.${r.motif}` as TranslationKey),
+      render: (r) => <span className="rx-motif">{t(`rectification.motif.${r.motif}` as TranslationKey)}</span>,
     },
     {
       key: 'status',
@@ -149,23 +185,33 @@ export default function RectificationsPage() {
     {
       key: 'deadline',
       header: t('rectifications.col.deadline'),
-      render: (r) => (r.status === 'A_ACCEPTER_ADVERSE' ? <AdverseDeadline deadline={r.adverseDeadline} /> : <span className="rx-muted">{formatAt(r.adverseDeadline)}</span>),
+      sortable: true,
+      render: (r) => {
+        const pending = r.status === 'A_ACCEPTER_ADVERSE';
+        return (
+          <DateCell iso={r.adverseDeadline} muted={!pending}>
+            {pending && isAdverseDeadlineSoon(r.adverseDeadline) ? <Tag tone="ko">{t('rectification.adverse.deadline.soon')}</Tag> : null}
+          </DateCell>
+        );
+      },
     },
     {
       key: 'requestedAt',
       header: t('rectifications.col.requestedAt'),
-      render: (r) => formatAt(r.requestedAt),
+      sortable: true,
+      render: (r) => <DateCell iso={r.requestedAt} />,
     },
   ];
 
   return (
-    <div className="rx-screen">
+    <div className="rx-screen list-screen">
       <FolioHeader title={t('rectifications.title')} />
 
       {/* Onglets selon le profil (la place n'a ni envoyées ni reçues) : affichés une fois le profil connu. */}
       {me ? (
         <div className="rx-toolbar">
           <Tabs
+            variant="pill"
             ariaLabel={t('rectifications.filter.label')}
             items={filters.map((f) => ({
               key: f,
@@ -175,7 +221,7 @@ export default function RectificationsPage() {
             activeKey={activeFilter}
             onChange={changeFilter}
           />
-          <SearchField
+          <SearchInput
             value={search}
             onChange={(v) => {
               setSearch(v);
@@ -186,14 +232,14 @@ export default function RectificationsPage() {
         </div>
       ) : null}
 
-      <div className="sheet">
-        <div className="sheet-head">
-          <span>
+      <div className="sheet list-card">
+        <div className="list-card-head">
+          <h2 className="list-card-title">
             {t('rectifications.list.title')}
-            {query.data ? ` (${query.data.total})` : ''}
-          </span>
+            {query.data ? <span className="list-count">{query.data.total.toLocaleString(locale)}</span> : null}
+          </h2>
         </div>
-        <div className="sheet-body flush rx-table">
+        <div className="rx-table">
           {query.isLoading || !restored || !me ? (
             <p className="pad">{t('common.loading')}</p>
           ) : query.error || !query.data ? (
@@ -216,6 +262,9 @@ export default function RectificationsPage() {
               onRowClick={open}
               getRowKey={(r) => r.id}
               emptyLabel={t('rectifications.list.empty')}
+              sort={sort}
+              onSortChange={changeSort}
+              variant="list"
             />
           )}
         </div>

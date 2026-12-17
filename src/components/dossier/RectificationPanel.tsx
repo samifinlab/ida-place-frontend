@@ -57,8 +57,8 @@ import { displayServerText } from '@/lib/blank-value';
 /**
  * Rectification d'un dossier importé (avis de l'expert métier 2026-11-09, lot 1). Depuis l'anti-doublon,
  * un dossier ne se corrige plus par un nouvel import. Le back rejoue toutes les règles et reste seul juge.
- * Lot 2 : sous recours, éligibilité et montants deviennent une demande (visa de la place, précédé de
- * l'acceptation de l'adverse si elle lui est défavorable) ; l'issue de l'envoi est expliquée.
+ * Lot 2 : sous recours, éligibilité et montants deviennent une demande, appliquée dès
+ * l'acceptation de l'adverse si elle lui est défavorable ; l'issue de l'envoi est expliquée.
  *
  * Fiche dossier en page entière (retour client 2026-11-17) : les trois briques sont posées séparément
  * par `DossierDetail` — le bouton « Rectifier » dans la carte d'en-tête, l'historique des versions dans
@@ -82,16 +82,15 @@ export function useRevisionHistory(claimId: string) {
 
 /** Message d'issue d'une demande selon le statut renvoyé par le back. */
 function outcomeMessage(rev: ClaimRevisionView, t: (key: TranslationKey) => string, locale: string, kind: 'outcome' | 'toast'): string {
-  if (rev.status === 'APPLIQUEE') return t(kind === 'outcome' ? 'rectification.outcome.applied' : 'rectification.toast.applied').replace('{version}', rev.version !== undefined ? String(rev.version) : '');
   if (rev.status === 'A_ACCEPTER_ADVERSE') {
     return t(kind === 'outcome' ? 'rectification.outcome.adverse' : 'rectification.toast.adverse')
       .replace('{company}', rev.adverseCompany ?? '')
       .replace('{deadline}', formatDay(rev.adverseDeadline, locale));
   }
-  return t(kind === 'outcome' ? 'rectification.outcome.visa' : 'rectification.toast.pending').replace('{reasons}', (rev.visaReasons ?? []).join(', '));
+  return t(kind === 'outcome' ? 'rectification.outcome.applied' : 'rectification.toast.applied').replace('{version}', rev.version !== undefined ? String(rev.version) : '');
 }
 
-/** Lot 2 — issue de la demande, affichée après l'envoi : appliquée, au visa de la place, ou soumise à l'adverse. */
+/** Lot 2 — issue de la demande, affichée après l'envoi : appliquée ou soumise à l'adverse. */
 export function RectificationOutcome({ rev }: { rev: ClaimRevisionView }) {
   const { t, locale } = useI18n();
   return (
@@ -187,7 +186,7 @@ export function RectificationDialog({
     mutationFn: (body: RectificationRequest) => apiPost<ClaimRevisionView>(apiPath`/claims/${claim.id}/rectifications`, body),
     onSuccess: (rev) => {
       toast(outcomeMessage(rev, t, locale, 'toast'), rev.status === 'APPLIQUEE' ? 'ok' : 'warn');
-      // Fiche, liste et historique relus (`['claims', …]`) ; la file de visa et celle de l'adverse aussi.
+      // Fiche, liste et historique relus (`['claims', …]`) ; la file de l'adverse aussi.
       void queryClient.invalidateQueries({ queryKey: ['claims'] });
       void queryClient.invalidateQueries({ queryKey: ['rectifications'] });
       onDone(rev);
@@ -234,13 +233,12 @@ export function RectificationDialog({
     onError: (err: unknown) => toast(describeApiError(err, t, t('documents.attachments.toast.uploadError')), 'ko'),
   });
 
-  // Aide de l'icône « i » (retour client 2026-11-17, `InfoTip`) : règle du visa hors recours (sous recours,
-  // c'est l'encadré orangé qui la donne), puis la voie de correction des champs d'identité.
-  // Retours 22/11 : plus de visa de la place — la note sur le visa n'a plus lieu d'être.
+  // Aide de l'icône « i » (retour client 2026-11-17, `InfoTip`) : voie de correction des champs d'identité
+  // (retours 22/11 puis 16/12 : plus aucun visa de la place).
   const help = [t('rectification.form.identityNote'), t('rectification.form.otherNote')].join('\n\n');
 
   // Pendant un envoi (rectification ou pièce), la fenêtre ne se ferme pas (Annuler, croix, Échap) : l'issue
-  // — appliquée, au visa, ou les blocages renvoyés par le back — doit rester lisible.
+  // — appliquée, soumise à l'adverse, ou les blocages renvoyés par le back — doit rester lisible.
   const busy = mutation.isPending || uploadMutation.isPending;
   const close = () => {
     if (!busy) onClose();
@@ -313,7 +311,7 @@ export function RectificationDialog({
                 <div className="rect-field-head">
                   {/* L'unité est rappelée dans la saisie (« DA ») : le libellé du modèle d'import est allégé de « (DA) ». */}
                   <span className="rect-field-name">{amount ? label.replace(/\s*\(DA\)\s*$/, '') : label}</span>
-                  {/* Seule la catégorie « Procédure » est signalée : elle exige un visa et une pièce. */}
+                  {/* Seule la catégorie « Procédure » est signalée : elle exige une pièce. */}
                   {cat === 'C3e' ? <Tag tone="warn">{t(`rectification.category.${cat}` as TranslationKey)}</Tag> : null}
                   <button type="button" className="rect-field-remove" aria-label={`${t('rectification.form.remove')} : ${label}`} title={t('rectification.form.remove')} onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}>
                     <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
@@ -499,9 +497,9 @@ function ValueInput({ def, amount, ariaLabel, value, onChange }: { def: ClaimCol
 /**
  * Carte « Historique des versions » — frise (retours 23/11, maquette « Détail du dossier ») : du plus
  * récent au plus ancien (ordre du back). La version la plus récente et toute version encore en attente
- * (visa, adverse) sont dépliées ; les autres se déplient au clic et résument les champs modifiés.
+ * (adverse) sont dépliées ; les autres se déplient au clic et résument les champs modifiés.
  * Chaque version : changements « avant barré → après », motif, demandeur, pièce justificative, puis
- * verdict et état (« inchangés » le cas échéant) et les compléments (adverse, visa, rejet, alertes).
+ * verdict et état (« inchangés » le cas échéant) et les compléments (adverse, rejet, alertes).
  * Le pied de frise rappelle la version initiale (création du dossier).
  */
 export function RevisionHistory({ claimId, createdAt }: { claimId: string; createdAt?: string }) {
@@ -513,7 +511,7 @@ export function RevisionHistory({ claimId, createdAt }: { claimId: string; creat
   const titleId = useId();
   const currentId = revisions.find((r) => r.status === 'APPLIQUEE')?.id;
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
-  const defaultOpen = (rev: ClaimRevisionView, i: number) => i === 0 || rev.status === 'A_VALIDER' || rev.status === 'A_ACCEPTER_ADVERSE';
+  const defaultOpen = (rev: ClaimRevisionView, i: number) => i === 0 || rev.status === 'A_ACCEPTER_ADVERSE';
 
   return (
     <section className="dd-card" aria-labelledby={titleId}>

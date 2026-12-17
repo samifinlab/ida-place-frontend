@@ -634,7 +634,7 @@ export interface CancellationPreview {
 
 /* ===================== Rectification d'un dossier importé (avis de l'expert métier 2026-11-09, lot 1) =====================
  * Forme exacte de `ClaimRevisionView` et de `RectifyClaimDto` (back `claims/claim-rectification.service.ts`,
- * `claims/dto/claim-rectification.dto.ts`). Versions immuables ; visa de la place à quatre yeux (`rectifyApprove`).
+ * `claims/dto/claim-rectification.dto.ts`). Versions immuables ; seule la compagnie adverse accepte ou refuse (plus de visa de la place, 16/12).
  */
 
 export const RECTIFICATION_MOTIFS = ['ERREUR_SAISIE', 'PIECE_RECUE', 'RAPPORT_EXPERTISE', 'DEMANDE_ASSURE', 'CORRECTION_REFERENTIEL', 'DECISION_COMMISSION', 'AUTRE'] as const;
@@ -671,7 +671,6 @@ export interface ClaimRevisionView {
   motifText?: string;
   /** Pièce justificative déjà déposée sur le dossier. */
   documentId?: string;
-  visaReasons?: string[];
   verdictBefore?: string;
   verdictAfter?: string;
   stateBefore?: string;
@@ -681,7 +680,6 @@ export interface ClaimRevisionView {
   /** Lot 2 — compagnie déclarante qui a demandé la rectification. */
   requestedForCompany?: string;
   requestedAt: string;
-  validatedBy?: string;
   decidedAt?: string;
   rejectReason?: string;
   /** Lot 2 — compagnie adverse (débitrice du recours) appelée à accepter une demande qui lui est défavorable. */
@@ -966,6 +964,8 @@ export interface MatchQueueItem {
    */
   agencyA?: string;
   agencyB?: string;
+  /** Retour client 16/12 : immatriculation du véhicule B telle que la déclaration A la donne. */
+  declaredPlateB?: string;
 }
 
 /**

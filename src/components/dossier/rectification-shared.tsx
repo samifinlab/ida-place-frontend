@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Tag, TagTone } from "@/components/ui/Tag";
 import { useI18n } from "@/i18n/provider";
@@ -25,7 +26,7 @@ import {
 import { displayServerText } from "@/lib/blank-value";
 
 /**
- * Briques partagées par la rectification d'un dossier (fiche dossier) et la file de visa de la
+ * Briques partagées par la rectification d'un dossier (fiche dossier) et l'écran des rectifications de la
  * place (`/rectifications`) — avis de l'expert métier 2026-11-09, lots 1 et 2 (acceptation de
  * l'adverse, signaux fraude). Classes existantes uniquement (`note`, `cm-dl`, `cm-hint`, `Tag`).
  */
@@ -154,6 +155,67 @@ export function RevisionChanges({
   );
 }
 
+/** Unité finale d'un libellé de colonne (« Montant réclamé (DA) » → libellé « Montant réclamé », unité « DA »). */
+export function splitUnit(label: string): { text: string; unit?: string } {
+  const m = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(label);
+  return m ? { text: m[1], unit: m[2] } : { text: label };
+}
+
+/** Nombre avec une espace comme séparateur des milliers (« 64 800 »), espace insécable avant l'unité. */
+export function toNumber(v: unknown): number {
+  return typeof v === "number" ? v : typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN;
+}
+
+export function formatWithUnit(v: unknown, unit: string | undefined, fallback: string): string {
+  const n = toNumber(v);
+  if (!unit || !Number.isFinite(n)) return fallback;
+  const [int, dec] = String(Math.abs(n)).split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${n < 0 ? "-" : ""}${grouped}${dec ? `,${dec}` : ""} ${unit}`;
+}
+
+/**
+ * Modèle de liste (16/12) — changements d'une demande : libellé du champ (sans unité), puis « avant → après »
+ * (ancienne valeur en encre secondaire, nouvelle en demi-gras), un bloc par champ.
+ */
+export function RevisionChangeLines({
+  changes,
+  label,
+}: {
+  changes: ClaimRevisionChange[];
+  label: (field: string) => string;
+}) {
+  const { t } = useI18n();
+  const yes = t("common.yes");
+  const no = t("common.no");
+  const empty = t("common.notSet");
+  return (
+    <div className="rx-change-list">
+      {changes.map((ch) => {
+        const { text, unit } = splitUnit(label(ch.field));
+        const before = formatWithUnit(ch.before, unit, formatRevisionValue(ch.before, yes, no, empty));
+        const after = formatWithUnit(ch.after, unit, formatRevisionValue(ch.after, yes, no, empty));
+        return (
+          <div className="rx-change" key={ch.field}>
+            <span className="cell-sub rx-change-label">{text}</span>
+            {ch.masked ? (
+              <span className="rx-change-values">
+                <span className="rx-change-before">{t("rectification.history.masked")}</span>
+              </span>
+            ) : (
+              <span className="rx-change-values">
+                <span className="rx-change-before">{before}</span>
+                <ArrowRight size={14} strokeWidth={2} aria-label="→" className="rx-change-arrow" />
+                <span className="rx-change-after">{after}</span>
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Liste de blocages (`details.blocking` d'un 409) ou d'erreurs de valeur (`details.errors` d'un 400). */
 export function IssueList({
   title,
@@ -203,7 +265,7 @@ export function DocumentName({
   return doc ? <>{doc.filename}</> : <span className="mono">{documentId}</span>;
 }
 
-/** Détail d'une version : motif, pièce, demandeur, visa, verdict et état avant → après, rejet. */
+/** Détail d'une version : motif, pièce, demandeur, réponse de l'adverse, verdict et état avant → après, rejet. */
 export function RevisionFacts({
   rev,
   documents,
@@ -215,16 +277,6 @@ export function RevisionFacts({
 }) {
   const { t, locale } = useI18n();
   const tOr = useTranslateOr();
-  const visa =
-    rev.status === "A_VALIDER"
-      ? t("rectification.history.visa.awaiting")
-      : rev.status === "A_ACCEPTER_ADVERSE"
-        ? t("rectification.history.visa.afterAdverse")
-        : rev.status === "REFUSEE_ADVERSE" || rev.status === "EXPIREE"
-          ? t("rectification.history.visa.none")
-          : rev.validatedBy
-            ? `${rev.validatedBy} · ${formatAt(rev.decidedAt, locale)}`
-            : t("rectification.history.visa.direct");
   const adverseAnswer = rev.adverseResponse
     ? [
         tOr(
@@ -250,7 +302,6 @@ export function RevisionFacts({
 
   if (extrasOnly) {
     // Retours 23/11 (frise « Historique des versions ») : seuls les compléments propres à la version.
-    const showVisa = rev.status !== "APPLIQUEE" || !!rev.validatedBy;
     const rows = [
       rev.adverseCompany ? (
         <Fact key="adv" label={t("rectification.history.adverse")}>
@@ -274,16 +325,6 @@ export function RevisionFacts({
       rev.adverseReason ? (
         <Fact key="advr" label={t("rectification.history.adverseReason")}>
           {rev.adverseReason}
-        </Fact>
-      ) : null,
-      showVisa ? (
-        <Fact key="visa" label={t("rectification.history.visa")}>
-          {visa}
-        </Fact>
-      ) : null,
-      rev.visaReasons && rev.visaReasons.length > 0 ? (
-        <Fact key="visar" label={t("rectification.history.visaReasons")}>
-          {rev.visaReasons.join(" · ")}
         </Fact>
       ) : null,
       rev.status === "REJETEE" && rev.rejectReason ? (
@@ -340,12 +381,6 @@ export function RevisionFacts({
       {rev.adverseReason ? (
         <Fact label={t("rectification.history.adverseReason")}>
           {rev.adverseReason}
-        </Fact>
-      ) : null}
-      <Fact label={t("rectification.history.visa")}>{visa}</Fact>
-      {rev.visaReasons && rev.visaReasons.length > 0 ? (
-        <Fact label={t("rectification.history.visaReasons")}>
-          {rev.visaReasons.join(" · ")}
         </Fact>
       ) : null}
       <Fact label={t("rectification.history.verdict")}>

@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { CircleCheck, Timer, TriangleAlert, Undo2 } from 'lucide-react';
+import { CircleCheck, Undo2 } from 'lucide-react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { CancelPaymentDialog, MarkPaidDialog } from '@/components/payments/PaymentDialogs';
 import { formatDay, formatDzd } from '@/components/payments/format';
-import { LabeledSelect } from '@/components/referential/fields';
+import { CellMain, CellSub } from '@/components/ui/Cell';
 import { CoChip } from '@/components/ui/CoChip';
-import { Kpi, KpiRow } from '@/components/ui/Kpi';
-import { SearchField } from '@/components/ui/SearchField';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { SearchInput } from '@/components/ui/SearchField';
 import { Column, Table } from '@/components/ui/Table';
 import { Tag } from '@/components/ui/Tag';
 import { useI18n } from '@/i18n/provider';
@@ -24,40 +24,40 @@ const PAGE_SIZE = 6; // pagination fixe 6/p — A.5
 const FILTERS = ['TOUS', 'NON_PAYE', 'EN_RETARD', 'PAYE'] as const;
 type Filter = (typeof FILTERS)[number];
 
-/** Délai restant / retard / payé le — calculé par le serveur ; texte + icône, jamais la seule couleur. */
+/**
+ * Délai restant (modèle de liste 16/12), calculé par le serveur : « 8 jours » sur « avant le JJ/MM/AAAA » ; en retard,
+ * « En retard de N jours » en rouge ; payé : « — » (la date du paiement reste en infobulle).
+ */
 function DelayCell({ row }: { row: PaymentRow }) {
   const { t, locale } = useI18n();
   if (row.status === 'PAYE') {
+    const paid = row.paidOn ? t('payments.delay.paidOn').replace('{date}', formatDay(row.paidOn, locale)) : undefined;
     return (
-      <span className="py-paid">
-        {t('payments.delay.paidOn').replace('{date}', formatDay(row.paidOn, locale))}
-        {row.paidLateDays ? <span className="py-paid-late"> {t('payments.delay.paidLate').replace('{n}', String(row.paidLateDays))}</span> : null}
+      <span className="py-none" title={paid}>
+        —{paid ? <span className="sr-only"> {paid}</span> : null}
       </span>
     );
   }
-  if (row.tone === 'INCONNU') return <Tag tone="a">{t('payments.delay.unknown')}</Tag>;
+  if (row.tone === 'INCONNU') return <CellMain className="is-date py-muted">{t('payments.delay.unknown')}</CellMain>;
   if (row.tone === 'RETARD') {
-    return (
-      <Tag tone="ko">
-        <TriangleAlert size={12} aria-hidden="true" />
-        {row.overdueDays} {t('exchanges.countdown.overdue')}
-      </Tag>
-    );
+    const n = row.overdueDays ?? 0;
+    return <CellMain className="is-date py-overdue">{(n === 1 ? t('payments.delay.lateOne') : t('payments.delay.late')).replace('{n}', String(n))}</CellMain>;
   }
-  if (row.remainingDays === 0) {
-    return (
-      <Tag tone="warn">
-        <TriangleAlert size={12} aria-hidden="true" />
-        {t('payments.delay.today')}
-      </Tag>
-    );
-  }
+  const n = row.remainingDays ?? 0;
   return (
-    <Tag tone={row.tone === 'BIENTOT' ? 'warn' : 'a'}>
-      {row.tone === 'BIENTOT' ? <TriangleAlert size={12} aria-hidden="true" /> : <Timer size={12} aria-hidden="true" />}
-      {row.remainingDays} {t('exchanges.countdown.remaining')}
-    </Tag>
+    <>
+      <CellMain className="is-date">{n === 0 ? t('payments.delay.today') : (n === 1 ? t('payments.delay.dayOne') : t('payments.delay.days')).replace('{n}', String(n))}</CellMain>
+      {row.dueOn ? <CellSub>{t('payments.delay.before').replace('{date}', formatDay(row.dueOn, locale))}</CellSub> : null}
+    </>
   );
+}
+
+/** « Décembre 2026 » : mois en cours (jour du serveur, à Alger), première lettre en capitale. */
+function monthLabel(today: string, locale: string): string {
+  const d = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return '';
+  const label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
 /**
@@ -91,36 +91,39 @@ export default function PaiementsPage() {
 
   const filterLabel = (f: Filter): string => {
     const label = t(`payments.filter.${f}` as TranslationKey);
-    if (!counters) return label;
-    const n = f === 'TOUS' ? counters.total : f === 'NON_PAYE' ? counters.unpaid : f === 'EN_RETARD' ? counters.overdue : counters.paid;
+    // Modèle de liste 16/12 : « Tous » sans compteur.
+    if (!counters || f === 'TOUS') return label;
+    const n = f === 'NON_PAYE' ? counters.unpaid : f === 'EN_RETARD' ? counters.overdue : counters.paid;
     return `${label} (${n})`;
   };
 
   const actionColumn: Column<PaymentRow> = {
     key: 'action',
     header: t('payments.col.action'),
-    align: 'center',
+    headerHidden: true,
+    align: 'right',
+    // « Marquer payé » : bouton secondaire, absent d'une ligne payée (où reste « Annuler le paiement »).
     render: (r) =>
       !r.canRecord ? null : r.status === 'PAYE' ? (
-        <button type="button" className="btn-outline py-action" onClick={() => setCancelling(r)} aria-label={`${t('payments.action.cancel')} ${r.claimRef ?? ''}`}>
-          <Undo2 size={14} aria-hidden="true" />
+        <button type="button" className="py-btn" onClick={() => setCancelling(r)} aria-label={`${t('payments.action.cancel')} ${r.claimRef ?? ''}`}>
+          <Undo2 size={16} aria-hidden="true" />
           {t('payments.action.cancel')}
         </button>
       ) : (
-        <button type="button" className="btn-primary py-action" onClick={() => setPaying(r)} aria-label={`${t('payments.action.markPaid')} ${r.claimRef ?? ''}`}>
-          <CircleCheck size={14} aria-hidden="true" />
+        <button type="button" className="py-btn py-btn-pay" onClick={() => setPaying(r)} aria-label={`${t('payments.action.markPaid')} ${r.claimRef ?? ''}`}>
+          <CircleCheck size={16} aria-hidden="true" />
           {t('payments.action.markPaid')}
         </button>
       ),
   };
 
   const columns: Column<PaymentRow>[] = [
-    { key: 'settledOn', header: t('payments.col.settledAt'), render: (r) => <span className="mono">{formatDay(r.settledOn, locale)}</span> },
+    { key: 'settledOn', header: t('payments.col.settledAt'), render: (r) => <CellMain className="is-date">{formatDay(r.settledOn, locale)}</CellMain> },
     {
       key: 'claimRef',
       header: t('payments.col.claim'),
       render: (r) => (
-        <Link className="mono py-link" href={`/dossiers/${encodeURIComponent(r.claimId)}`}>
+        <Link className="py-link" href={`/dossiers/${encodeURIComponent(r.claimId)}`}>
           {r.claimRef ?? r.recoursReference}
         </Link>
       ),
@@ -128,22 +131,33 @@ export default function PaiementsPage() {
     {
       key: 'client',
       header: t('payments.col.client'),
-      render: (r) => (r.clientName ? <span className="py-client" title={r.clientName}>{r.clientName}</span> : <span className="muted">{t('payments.client.unknown')}</span>),
+      render: (r) =>
+        r.clientName ? (
+          <CellMain className="is-date py-client">{r.clientName}</CellMain>
+        ) : (
+          <CellMain className="is-date py-muted">{t('payments.client.unknown')}</CellMain>
+        ),
     },
     ...(!companyRole ? [{ key: 'company', header: t('payments.col.company'), render: (r: PaymentRow) => <CoChip code={r.company} /> }] : []),
-    { key: 'amount', header: t('payments.col.amount'), align: 'right', render: (r) => <span className="mono">{formatDzd(r.amount, locale)}</span> },
+    { key: 'amount', header: t('payments.col.amount'), align: 'right', render: (r) => <CellMain className="py-amount">{formatDzd(r.amount, locale)}</CellMain> },
     {
       key: 'status',
       header: t('payments.col.status'),
-      align: 'center',
-      render: (r) => <Tag tone={r.status === 'PAYE' ? 'ok' : r.tone === 'RETARD' ? 'ko' : 'warn'}>{t(`payments.status.${r.status}` as TranslationKey)}</Tag>,
+      render: (r) =>
+        r.status === 'PAYE' ? (
+          <Tag tone="ok">{t('payments.status.PAYE')}</Tag>
+        ) : r.tone === 'RETARD' ? (
+          <Tag tone="ko">{t('payments.status.EN_RETARD')}</Tag>
+        ) : (
+          <Tag tone="warn">{t('payments.status.NON_PAYE')}</Tag>
+        ),
     },
-    { key: 'delay', header: t('payments.col.delay'), align: 'center', render: (r) => <DelayCell row={r} /> },
+    { key: 'delay', header: t('payments.col.delay'), render: (r) => <DelayCell row={r} /> },
     ...(canRecordPayments ? [actionColumn] : []),
   ];
 
   return (
-    <div className="py-screen">
+    <div className="py-screen list-screen">
       <FolioHeader title={t('payments.title')} subtitle={t('payments.subtitle')} />
       {companyRole && !canRecordPayments ? (
         <p className="note py-readonly" role="status">
@@ -152,17 +166,16 @@ export default function PaiementsPage() {
       ) : null}
 
       {counters ? (
-        <KpiRow>
-          <Kpi value={String(counters.unpaid)} label={t('payments.kpi.toPay')} extra={formatDzd(counters.unpaidAmount, locale)} />
-          <Kpi value={String(counters.overdue)} label={t('payments.kpi.overdue')} />
-          <Kpi value={String(counters.dueSoon)} label={t('payments.kpi.dueSoon')} />
-          <Kpi value={String(counters.paidThisMonth)} label={t('payments.kpi.paidMonth')} />
-        </KpiRow>
+        <div className="list-kpis">
+          <ListKpi value={counters.unpaid} label={t('payments.kpi.toPay')} detail={t('payments.kpi.toPay.detail').replace('{amount}', formatDzd(counters.unpaidAmount, locale))} />
+          <ListKpi value={counters.overdue} label={t('payments.kpi.overdue')} detail={t('payments.kpi.overdue.detail')} />
+          <ListKpi value={counters.dueSoon} label={t('payments.kpi.dueSoon')} detail={t('payments.kpi.dueSoon.detail')} />
+          <ListKpi value={counters.paidThisMonth} label={t('payments.kpi.paidMonth')} detail={monthLabel(today, locale)} />
+        </div>
       ) : null}
 
-      <div className="sheet">
-        <div className="sheet-body py-toolbar">
-          <SearchField
+      <div className="sheet list-filters">
+          <SearchInput
             value={search}
             onChange={(v) => {
               setSearch(v);
@@ -170,22 +183,25 @@ export default function PaiementsPage() {
             }}
             placeholder={t('payments.search.placeholder')}
           />
-          <div style={{ minWidth: 220 }}>
-            <LabeledSelect
-              label={t('payments.filter.status')}
-              value={filter}
-              onChange={(v) => {
-                setFilter(v as Filter);
-                setPage(1);
-              }}
-              options={FILTERS.map((f) => ({ value: f, label: filterLabel(f) }))}
-            />
-          </div>
-        </div>
+          <FilterSelect
+            label={t('payments.filter.status')}
+            value={filter}
+            onChange={(v) => {
+              setFilter(v as Filter);
+              setPage(1);
+            }}
+            options={FILTERS.map((f) => ({ value: f, label: filterLabel(f) }))}
+          />
       </div>
 
-      <div className="sheet" style={{ marginTop: 'var(--s-3)' }}>
-        <div className="sheet-body flush">
+      <div className="sheet list-card">
+        <div className="list-card-head">
+          <h2 className="list-card-title">
+            {t('payments.list.title')}
+            {data ? <span className="list-count">{data.total.toLocaleString(locale)}</span> : null}
+          </h2>
+        </div>
+        <div>
           {query.isLoading ? (
             <p className="pad">{t('common.loading')}</p>
           ) : query.error || !data ? (
@@ -204,7 +220,7 @@ export default function PaiementsPage() {
               pageSize={PAGE_SIZE}
               onPageChange={setPage}
               getRowKey={(r) => r.recoursId}
-              getRowClassName={(r) => (r.status === 'NON_PAYE' && r.tone === 'RETARD' ? 'py-late' : undefined)}
+              variant="list"
               emptyLabel={search.trim() ? t('payments.empty.search') : filter === 'PAYE' ? t('payments.empty.paid') : t('payments.empty.unpaid')}
             />
           )}
@@ -213,6 +229,18 @@ export default function PaiementsPage() {
 
       <MarkPaidDialog row={paying} today={today} onClose={() => setPaying(null)} />
       <CancelPaymentDialog row={cancelling} onClose={() => setCancelling(null)} />
+    </div>
+  );
+}
+
+/** Carte de synthèse du modèle de liste (16/12) : valeur, libellé, ligne de détail. */
+function ListKpi({ value, label, detail }: { value: number; label: string; detail?: string }) {
+  const { locale } = useI18n();
+  return (
+    <div className="list-kpi">
+      <span className="list-kpi-value">{value.toLocaleString(locale)}</span>
+      <span className="list-kpi-label">{label}</span>
+      {detail ? <span className="list-kpi-detail">{detail}</span> : null}
     </div>
   );
 }

@@ -64,26 +64,29 @@ describe('PaiementsPage — suivi du paiement des assurés', () => {
     });
     renderWithProviders(<PaiementsPage />);
     await waitFor(() => expect(screen.getByText('ECN-SAA-0001')).toBeInTheDocument());
-    for (const header of ['Date de règlement', 'N° de dossier', 'Nom et prénom du client', 'Montant', 'État du paiement', 'Délai restant', 'Action']) {
+    for (const header of ['Date de règlement', 'N° de dossier', 'Client', 'Montant', 'État du paiement', 'Délai restant', 'Action']) {
       expect(screen.getAllByText(header).length).toBeGreaterThan(0);
     }
     const late = screen.getByText('ECN-SAA-0001').closest('tr')!;
-    expect(late).toHaveClass('py-late');
-    expect(within(late).getByText(/3\s+j de retard/)).toBeInTheDocument();
-    expect(within(late).getByText('Non payé')).toBeInTheDocument();
+    // Modèle de liste 16/12 : retard en rouge (« En retard de N jours ») et pastille « En retard ».
+    expect(within(late).getByText('En retard de 3 jours')).toHaveClass('py-overdue');
+    expect(within(late).getByText('En retard')).toBeInTheDocument();
     const soon = screen.getByText('ECN-SAA-0002').closest('tr')!;
-    expect(soon).not.toHaveClass('py-late');
-    expect(within(soon).getByText(/6\s+j restants/)).toBeInTheDocument();
+    expect(within(soon).getByText('6 jours')).toBeInTheDocument();
+    expect(within(soon).getByText('avant le 11/11/2026')).toBeInTheDocument();
+    expect(within(soon).getByText('Non payé')).toBeInTheDocument();
     const paid = screen.getByText('ECN-SAA-0003').closest('tr')!;
     expect(within(paid).getByText('Payé')).toBeInTheDocument();
+    // Payé : « — » ; la date de paiement reste lue par les lecteurs d'écran (et au survol).
     expect(within(paid).getByText(/Payé le 13\/11\/2026/)).toBeInTheDocument();
-    expect(within(paid).getByText('(2 j de retard)')).toBeInTheDocument();
+    expect(within(paid).queryByRole('button', { name: /Marquer payé/ })).not.toBeInTheDocument();
     expect(within(paid).getByText('Identité non renseignée')).toBeInTheDocument();
     expect(within(paid).getByRole('button', { name: /Annuler le paiement/ })).toBeInTheDocument();
     // Filtres Payés / Non payés avec compteurs
     expect(screen.getByRole('option', { name: 'Non payés (2)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Payés (1)' })).toBeInTheDocument();
-    expect(screen.getByText('En retard', { selector: '.kpi-label' })).toBeInTheDocument();
+    expect(screen.getByText('En retard', { selector: '.list-kpi-label' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Tous' })).toBeInTheDocument();
   });
 
   it('recherche et filtre transmis au serveur', async () => {
@@ -100,7 +103,7 @@ describe('PaiementsPage — suivi du paiement des assurés', () => {
     await waitFor(() => expect(screen.getByText('ECN-SAA-0001')).toBeInTheDocument());
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'PAYE' } });
     await waitFor(() => expect(seen.some((u) => u.searchParams.get('status') === 'PAYE')).toBe(true));
-    fireEvent.change(screen.getByPlaceholderText('Rechercher : n° de dossier, nom et prénom, date (JJ/MM/AAAA)'), { target: { value: 'benali' } });
+    fireEvent.change(screen.getByPlaceholderText('Rechercher : dossier, client, date'), { target: { value: 'benali' } });
     await waitFor(() => expect(seen.some((u) => u.searchParams.get('q') === 'benali')).toBe(true), { timeout: 3000 });
   });
 

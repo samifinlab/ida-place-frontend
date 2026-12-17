@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { FolioHeader } from '@/components/FolioHeader';
 import { PartiesBlock, SameCompanyAgencies } from '@/components/matching/PartiesBlock';
-import { ScoreMeter, StatusPill, useRecoursByClaim } from '@/components/matching/matching-shared';
+import { dossierNumber, ScoreMeter, StatusPill, useRecoursByClaim } from '@/components/matching/matching-shared';
 import { apiErrorMessage } from '@/components/referential/fields';
 import { CoChip } from '@/components/ui/CoChip';
 import { AttachmentsPanel } from '@/components/documents/AttachmentsPanel';
@@ -427,8 +427,8 @@ export function MatchingDetail({ id }: { id: string }) {
             {selected ? (
               <>
                 {' '}
-                <span className="mono mt-panel-id" title={selected.id}>
-                  {selected.reference}
+                <span className="mt-panel-id" title={selected.id}>
+                  {dossierNumber(selected)}
                 </span>
               </>
             ) : null}

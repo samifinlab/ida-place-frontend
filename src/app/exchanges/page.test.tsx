@@ -95,7 +95,7 @@ describe('Registre des recours (/exchanges)', () => {
     pushMock.mockClear();
   });
 
-  it('affiche la file des recours : créancier et débiteur séparés, montant, sans colonne d’échéance (client 10/12)', async () => {
+  it('affiche la file des recours : parties A et B (créancier / débiteur indiqué), montant, sans colonne d’échéance (client 16/12)', async () => {
     mockExchangesApi(ME_WITH_EXCHANGE, [recoursItem()]);
     renderWithProviders(<ExchangesPage />);
 
@@ -104,11 +104,12 @@ describe('Registre des recours (/exchanges)', () => {
     expect(within(table).getByText('c-1')).toBeInTheDocument();
     expect(within(table).getByText(/150\s?000/)).toBeInTheDocument();
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent ?? '');
-    expect(headers).toEqual(expect.arrayContaining(['Créancier', 'Débiteur']));
+    expect(headers).toEqual(expect.arrayContaining(['Partie A', 'Partie B']));
     expect(headers.some((h) => /échéance|→/i.test(h))).toBe(false);
     const cells = within(table.querySelector('tbody tr') as HTMLElement).getAllByRole('cell');
-    expect(cells[headers.indexOf('Créancier')].querySelector('.party-sub')).toHaveTextContent('CAAT');
-    expect(cells[headers.indexOf('Débiteur')].querySelector('.party-sub')).toHaveTextContent('SAA');
+    // Recours présenté par A : A est créancière, B débitrice.
+    expect(cells[headers.indexOf('Partie A')]).toHaveTextContent(/CAAT.*Créancier/);
+    expect(cells[headers.indexOf('Partie B')]).toHaveTextContent(/SAA.*Débiteur/);
   });
 
   // Retour client 2026-11-10 : plus d'onglets (ils débordaient) — liste déroulante « État » comme l'onglet Dossiers.
